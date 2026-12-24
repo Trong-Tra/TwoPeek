@@ -25,7 +25,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): the ridge` — live timeline: 16 slots, leader bands, batch half-bars, reveal/settle pills, current-slot pulse.
 - [ ] `feat(ui): sealed chips` — commits drop into the half of the leader whose turn they landed in (spring motion).
 - [ ] `feat(ui): settle moment` — chips slide onto one price line; price counts up once; next batch rolls in.
-- [ ] `feat(3d): book-fold hero` — R3F scene: one page per leader, orders land on their leader's page, book slams shut at settle, reopens with matched orders on one price line. Driven by real batch state; static fallback for reduced motion and no-WebGL.
+- [x] `feat(story): scroll film` — landing page `/`: one batch in 3D across nine scroll chapters (slot → leader → batch → seal → half view → block → reveal → settle → broadcast), Play button, price from `lib/clearing.ts`. Replaces the book-fold hero.
 - [ ] `feat(ui): seal panel` — amount, min-receive, limit, bond line, Seal button states idle → sealed → revealed → filled.
 - [ ] `feat(ui): leader-saw stats` — "Leader A saw n of N", "Leader B saw…", clearing price card.
 - [ ] `feat(ui): receipt page` — `/receipt/[id]`.
