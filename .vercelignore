@@ -1,0 +1,7 @@
+.claude/
+.impeccable/
+.next/
+out/
+node_modules/
+*.keypair.json
+.env*
