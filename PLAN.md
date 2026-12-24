@@ -19,7 +19,7 @@ Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Nex
 Every screen works with the mock feed so the demo never depends on devnet.
 
 - [x] `feat(core): batch model` — `lib/batch.ts`: `Schedule { leaderSpan, batchLen, offset }`, slot → batch / offset / leader turn, phase (commit/reveal/settle), `spansTwoTurns`. With tests.
-- [ ] `feat(core): clearing price` — `lib/clearing.ts`: uniform-price clearing (max volume, then min imbalance, then market pressure), short side fills in full, long side pro-rata with floor leftovers in reveal order. bigint. Tests with hand-worked numbers.
+- [x] `feat(core): clearing price` — `lib/clearing.ts`: uniform-price clearing (max volume, then min imbalance, then market pressure), short side fills in full, long side pro-rata with floor leftovers in reveal order. bigint. Tests with hand-worked numbers.
 - [ ] `feat(feed): richer mock` — leaders per turn (fake short addresses), sealed commits per slot, reveal and settle events.
 - [ ] `feat(ui): app frame` — top bar (mark, nav, network pill with live slot, wallet button placeholder), responsive two-column layout.
 - [ ] `feat(ui): the ridge` — live timeline: 16 slots, leader bands, batch half-bars, reveal/settle pills, current-slot pulse.
