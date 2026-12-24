@@ -6,7 +6,7 @@ Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Nex
 
 - [x] `chore: reset to next.js` — fresh repo; AGENTS.md, PLAN.md, PRODUCT.md, README.md for the new stack; keep logo and `scripts/shot.mjs`.
 - [x] `chore: scaffold next.js` — App Router, TypeScript strict, Tailwind, ESLint, `output: 'export'`; scripts `dev`, `build`, `lint`, `typecheck`, `test`.
-- [ ] `chore: add vitest` — config + one smoke test.
+- [x] `chore: add vitest` — config; first tests landed with the batch model.
 - [ ] `feat(ui): fonts and tokens` — next/font (Space Grotesk, Inter, JetBrains Mono); brand colours as CSS variables + Tailwind theme.
 - [ ] `chore: add brand assets` — `public/logo/TwoPeek-logo-{dark,light}.svg`, `docs/design/tokens.json` (from the brand kit).
 - [ ] `feat(feed): mock slot clock` — `lib/feed/` store (400 ms slots, `?speed=`), `useSlot()` hook via `useSyncExternalStore`.
@@ -18,7 +18,7 @@ Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Nex
 
 Every screen works with the mock feed so the demo never depends on devnet.
 
-- [ ] `feat(core): batch model` — `lib/batch.ts`: `Schedule { leaderSpan, batchLen, offset }`, slot → batch / offset / leader turn, phase (commit/reveal/settle), `spansTwoTurns`. With tests.
+- [x] `feat(core): batch model` — `lib/batch.ts`: `Schedule { leaderSpan, batchLen, offset }`, slot → batch / offset / leader turn, phase (commit/reveal/settle), `spansTwoTurns`. With tests.
 - [ ] `feat(core): clearing price` — `lib/clearing.ts`: uniform-price clearing (max volume, then min imbalance, then market pressure), short side fills in full, long side pro-rata with floor leftovers in reveal order. bigint. Tests with hand-worked numbers.
 - [ ] `feat(feed): richer mock` — leaders per turn (fake short addresses), sealed commits per slot, reveal and settle events.
 - [ ] `feat(ui): app frame` — top bar (mark, nav, network pill with live slot, wallet button placeholder), responsive two-column layout.
