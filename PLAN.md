@@ -1,0 +1,80 @@
+# PLAN.md — TwoPeek build plan
+
+Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Next.js on Dec 24. Order of work: **wow UI first on mock data → live chain data → wallet → on-chain program**. Each `- [ ]` is roughly one commit. Tick it in the commit that finishes it.
+
+## M0 · Skeleton (Dec 24–25)
+
+- [x] `chore: reset to next.js` — fresh repo; AGENTS.md, PLAN.md, PRODUCT.md, README.md for the new stack; keep logo and `scripts/shot.mjs`.
+- [ ] `chore: scaffold next.js` — App Router, TypeScript strict, Tailwind, ESLint, `output: 'export'`; scripts `dev`, `build`, `lint`, `typecheck`, `test`.
+- [ ] `chore: add vitest` — config + one smoke test.
+- [ ] `feat(ui): fonts and tokens` — next/font (Space Grotesk, Inter, JetBrains Mono); brand colours as CSS variables + Tailwind theme.
+- [ ] `chore: add brand assets` — `public/logo/TwoPeek-logo-{dark,light}.svg`, `docs/design/tokens.json` (from the brand kit).
+- [ ] `feat(feed): mock slot clock` — `lib/feed/` store (400 ms slots, `?speed=`), `useSlot()` hook via `useSyncExternalStore`.
+- [ ] `feat(ui): starter page` — wordmark, live slot/batch readout, 8-slot strip coloured by leader turn.
+
+**Exit:** `npm run dev` shows the starter page with the strip moving; lint, typecheck, test and build pass.
+
+## M1 · The wow UI on mock data (Dec 26 – Jan 1)
+
+Every screen works with the mock feed so the demo never depends on devnet.
+
+- [ ] `feat(core): batch model` — `lib/batch.ts`: `Schedule { leaderSpan, batchLen, offset }`, slot → batch / offset / leader turn, phase (commit/reveal/settle), `spansTwoTurns`. With tests.
+- [ ] `feat(core): clearing price` — `lib/clearing.ts`: uniform-price clearing (max volume, then min imbalance, then market pressure), short side fills in full, long side pro-rata with floor leftovers in reveal order. bigint. Tests with hand-worked numbers.
+- [ ] `feat(feed): richer mock` — leaders per turn (fake short addresses), sealed commits per slot, reveal and settle events.
+- [ ] `feat(ui): app frame` — top bar (mark, nav, network pill with live slot, wallet button placeholder), responsive two-column layout.
+- [ ] `feat(ui): the ridge` — live timeline: 16 slots, leader bands, batch half-bars, reveal/settle pills, current-slot pulse.
+- [ ] `feat(ui): sealed chips` — commits drop into the half of the leader whose turn they landed in (spring motion).
+- [ ] `feat(ui): settle moment` — chips slide onto one price line; price counts up once; next batch rolls in.
+- [ ] `feat(3d): book-fold hero` — R3F scene: one page per leader, orders land on their leader's page, book slams shut at settle, reopens with matched orders on one price line. Driven by real batch state; static fallback for reduced motion and no-WebGL.
+- [ ] `feat(ui): seal panel` — amount, min-receive, limit, bond line, Seal button states idle → sealed → revealed → filled.
+- [ ] `feat(ui): leader-saw stats` — "Leader A saw n of N", "Leader B saw…", clearing price card.
+- [ ] `feat(ui): receipt page` — `/receipt/[id]`.
+- [ ] `feat(ui): replay page` — `/replay`: three lanes, 4-step stepper, totals bars with source line.
+- [ ] `polish(ui): motion + reduced motion` — audit every animation.
+- [ ] `test: screenshots` — reference PNGs of each page at 1440×900 and 390×844 under `docs/design/shots/`.
+
+**Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
+
+## M2 · Live read-only chain data (Jan 2–5)
+
+- [ ] `feat(feed): rpc slots` — `slotSubscribe` (RPC URL from `?rpc=` or env); fall back to mock with a visible "mock" pill.
+- [ ] `feat(feed): leader schedule` — `getSlotLeaders` per window; real leader identities, shortened.
+- [ ] `feat(feed): skipped slots` — `getBlocks` for the window; skipped slots shown hatched.
+- [ ] `feat(ui): orphan rule visual` — if surviving slots cover < 2 leader turns, show "rolls to next batch".
+
+## M3 · Wallet (Jan 6–7)
+
+- [ ] `feat(wallet): wallet-standard connect` — Phantom/Solflare via wallet-adapter; button shows `7xKq…9fP2`.
+- [ ] `feat(wallet): deposit/withdraw ui` — pre-funded balance panel (so commits move no tokens).
+
+## M4 · Research data in the app (Jan 8)
+
+- [ ] `feat(data): replay dataset` — researcher's final `top_cases_for_slide.csv` → compact JSON in `public/data/`; Replay reads real per-case numbers. Sealed figures labelled provisional until the rerun lands.
+
+## M5 · On-chain program (Jan 8–13)
+
+- [ ] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `batch_len`, `offset`.
+- [ ] `feat(program): deposit/withdraw` — per-user vault balances.
+- [ ] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
+- [ ] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
+- [ ] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
+- [ ] `feat(program): claim` — users pull fills.
+- [ ] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
+- [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
+- [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
+- [ ] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover.
+
+## M6 · Ship (Jan 14–16)
+
+- [ ] `chore: deploy` — static hosting of `out/`, devnet program id in config.
+- [ ] `docs: readme + demo script` — how it works in 5 lines, limits stated honestly.
+- [ ] Demo video (2–3 min) and pitch deck numbers checked against the researcher's final run.
+
+## Cut list if behind (in this order)
+
+M5 claim/relayer → M3 deposit UI → M2 orphan visual → M4 (keep static numbers) → 3D hero (keep the 2D settle moment). Never cut the rest of M1.
+
+## Open questions
+
+- Reveal windows across two turns add latency (~1.6 s at 4-slot turns). Show it honestly in the UI.
+- Pending from researcher: rerun of the sealed 3.61 SOL figure; 4- vs 2-slot leader window replay.

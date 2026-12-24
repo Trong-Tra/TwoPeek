@@ -1,0 +1,9 @@
+{
+  "name": "twopeek",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

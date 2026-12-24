@@ -1,0 +1,13 @@
+.cache/
+dist/
+out/
+.next/
+node_modules/
+next-env.d.ts
+*.tsbuildinfo
+*.keypair.json
+.env
+.env*.local
+target/
+.DS_Store
+.claude/settings.local.json
