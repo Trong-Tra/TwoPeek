@@ -11,3 +11,4 @@ next-env.d.ts
 target/
 .DS_Store
 .claude/settings.local.json
+.vercel
