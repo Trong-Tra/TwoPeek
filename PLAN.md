@@ -35,12 +35,18 @@ Every screen works with the mock feed so the demo never depends on devnet.
 
 **Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
 
-## M2 · Live read-only chain data (Jan 2–5)
+## M2 · Real chain data and the Blood feed server (Jan 2–5)
 
-- [ ] `feat(feed): rpc slots` — `slotSubscribe` (RPC URL from `?rpc=` or env); fall back to mock with a visible "mock" pill.
-- [ ] `feat(feed): leader schedule` — `getSlotLeaders` per window; real leader identities, shortened.
-- [ ] `feat(feed): skipped slots` — `getBlocks` for the window; skipped slots shown hatched.
-- [ ] `feat(ui): orphan rule visual` — if surviving slots cover < 2 leader turns, show "rolls to next batch".
+Read-only. Mainnet slots and leaders (public data); nothing is signed.
+
+- [ ] `feat(feed): recent replay` — `lib/feed`: fetch the last few minutes of real slots (`getBlocks`), leaders (`getSlotLeaders`) and block times from public RPC; play them back at 400 ms per slot; pill `replay · N min ago`.
+- [ ] `feat(data): bundled snapshot` — `scripts/snapshot.mjs` writes `public/data/snapshot.json` (real recent window); offline fallback with pill `replay · recorded <date>`. A scheduled GitHub Action refreshes it daily once the repo has a remote.
+- [ ] `chore: add blood skill` — `.claude/skills/blood/` from Blood v0.0.22, with Blood's MIT LICENSE.
+- [ ] `spike(server): blood feed server` — `server/`: connect to RPC over `wss` (Blood's pre-alpha TLS), `slotSubscribe`, serve `/feed` (SSE) and `/health`. Measure binary size, RAM, cold start, 30-minute connection stability. Findings in `docs/blood-notes.md`.
+- [ ] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
+- [ ] `chore(server): dockerfile + render` — build and run on Render's free web service; `/health` for wake-up pings.
+- [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
+- [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
 
 ## M3 · Wallet (Jan 6–7)
 
@@ -72,7 +78,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 
 ## Cut list if behind (in this order)
 
-M5 claim/relayer → M3 deposit UI → M2 orphan visual → M4 (keep static numbers) → 3D hero (keep the 2D settle moment). Never cut the rest of M1.
+M5 claim/relayer → M3 deposit UI → M2 orphan visual → M2 live mode (keep replay) → M4 (keep static numbers) → 3D hero (keep the 2D settle moment). Never cut the rest of M1.
 
 ## Open questions
 

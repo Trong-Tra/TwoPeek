@@ -10,14 +10,25 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 - **Styling:** Tailwind CSS; brand tokens live as CSS variables in `app/globals.css`. Fonts via `next/font`: Space Grotesk (display), Inter (body), JetBrains Mono (numbers, addresses).
 - **Motion:** Motion (`motion/react`) for UI; React Three Fiber + drei for the 3D hero. Every animation has a reduced-motion path (`prefers-reduced-motion`).
 - **Chain:** `@solana/web3.js` for RPC and websockets; Wallet Standard via `@solana/wallet-adapter-react`. Devnet only for now.
+- **Feed server: Blood** (blood-lang.org), pinned to **v0.0.22**, in `server/`. A small native binary that subscribes to Solana RPC, computes batch state and streams it to the site (SSE). Deployed from a Dockerfile to Render's free tier. Chosen on purpose: we are early adopters of Blood and report what we find upstream.
 - **On-chain program: Anchor (Rust)**, later (PLAN.md M5).
 - **Tests:** Vitest for logic, Playwright for screenshots and e2e.
+
+## Blood rules (pre-alpha language; read before writing any `.blood`)
+
+- Load the Blood skill from `.claude/skills/blood/SKILL.md` (copied from the Blood repo at tag v0.0.22, `skills/blood/`). Follow its "Write this / Not" table: `pub`/`priv` on every item, `let x: T = ..` then reassign (no `let mut`), `"$x ${expr}"`, `.Some(x)`/`.None`, `fn f() -> T needs {..} fails {..}`, `//` comments only.
+- Look things up, don't guess: `blood guide <topic>`, `blood show --docs SYM`, `blood map --sig 'std.*'`.
+- Blood's crypto and TLS are unaudited pre-alpha (its own docs say so). The server is read-only and holds no keys; keep it that way unless the user decides otherwise.
+- **Blood is a deliberate choice, not a risk to engineer around.** No fallback to another server stack, no papering over odd behaviour.
+- **When Blood behaves unexpectedly, stop and ask the user.** Compiler crash, unexplained diagnostic, wrong result, runtime trap, TLS/socket failure, or a big gap between expected and measured performance. Report in chat: what you ran, what you expected (with the doc line), what happened (exact output), the smallest reproducing `.blood` snippet, and whether it looks like a Blood bug or our misuse. Then wait; the user decides whether to file it upstream (github.com/anomalyco/blood). Log every case in `docs/blood-notes.md` with its outcome so it is never asked twice.
 
 ## Architecture rules
 
 - `app/` = routes and layouts only. `components/` = UI. `lib/` = pure logic and data (`batch.ts`, `clearing.ts`, `feed/`), with `*.test.ts` beside each file.
 - Logic in `lib/` is pure TypeScript with no React or browser imports, so it is testable and can be checked against the program's vectors.
-- Chain-derived state flows: RPC / mock → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly.
+- `server/` = Blood package for the feed server, with `*_tests.blood` beside its logic files and a `Dockerfile`.
+- Chain-derived state flows: feed source → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly. Sources, best first: **live** (Blood server), **replay** (the last minutes of real slots fetched from public RPC and played back at slot speed), **offline** (a bundled snapshot of real data). The UI always labels which one is showing.
+- Slots, leaders and skips are real data; orders stay simulated until the program exists (M5). Say so on screen.
 - `LEADER_SPAN` (4 today; SIMD-0497 may make it 2) and batch length are values, never hardcoded in logic.
 - Use `bigint` for slots and token amounts in base units; never floats for money.
 - Client components (`'use client'`) only where state, effects or the 3D canvas need them.
