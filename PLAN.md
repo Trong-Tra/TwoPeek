@@ -39,7 +39,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 
 Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
-- [ ] `feat(feed): recent replay` — `lib/feed`: fetch the last few minutes of real slots (`getBlocks`), leaders (`getSlotLeaders`) and block times from public RPC; play them back at 400 ms per slot; pill `replay · N min ago`.
+- [x] `feat(feed): recent replay` — `lib/feed`: fetch the last few minutes of real slots (`getBlocks`), leaders (`getSlotLeaders`) and block times from public RPC; play them back at 400 ms per slot; pill `devnet replay · N s behind`. Browser default is devnet: public mainnet RPC answers 403 to browser origins, so mainnet arrives via the feed server.
 - [ ] `feat(data): bundled snapshot` — `scripts/snapshot.mjs` writes `public/data/snapshot.json` (real recent window); offline fallback with pill `replay · recorded <date>`. A scheduled GitHub Action refreshes it daily once the repo has a remote.
 - [ ] `chore: add blood skill` — `.claude/skills/blood/` from Blood v0.0.22, with Blood's MIT LICENSE.
 - [ ] `spike(server): blood feed server` — `server/`: connect to RPC over `wss` (Blood's pre-alpha TLS), `slotSubscribe`, serve `/feed` (SSE) and `/health`. Measure binary size, RAM, cold start, 30-minute connection stability. Findings in `docs/blood-notes.md`.

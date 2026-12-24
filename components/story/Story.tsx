@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildScenario, formatPrice } from "@/lib/story/scenario";
 import { CHAPTERS, RANGES, chapterAt, local, type ChapterId } from "@/lib/story/timeline";
+import { FeedPill } from "@/components/feed/FeedPill";
 import { Scene } from "./Scene";
 
 const FIRST_SLOT = 312_448_000;
@@ -184,7 +185,7 @@ export function Story() {
           <span className="font-display text-lg font-semibold tracking-tight">TwoPeek</span>
         </a>
         <div className="flex items-center gap-3">
-          <span className="hidden rounded-full border border-line px-3 py-1 font-mono text-[11px] text-muted sm:inline">mock orders · demo</span>
+          <FeedPill />
           <button
             type="button"
             onClick={playing ? stop : play}
@@ -221,7 +222,11 @@ export function Story() {
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-right font-mono text-[11px] tabular-nums text-muted">slot {slot.toLocaleString("en-US")}</p>
+        <p className="mt-6 text-right font-mono text-[10px] leading-relaxed text-muted/70">
+          film slot {slot.toLocaleString("en-US")}
+          <br />
+          orders are simulated
+        </p>
       </nav>
 
       <div id="top" className="relative z-10" style={{ height: `${FILM_VH}vh` }}>
