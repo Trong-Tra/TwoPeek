@@ -5,7 +5,7 @@ Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Nex
 ## M0 · Skeleton (Dec 24–25)
 
 - [x] `chore: reset to next.js` — fresh repo; AGENTS.md, PLAN.md, PRODUCT.md, README.md for the new stack; keep logo and `scripts/shot.mjs`.
-- [ ] `chore: scaffold next.js` — App Router, TypeScript strict, Tailwind, ESLint, `output: 'export'`; scripts `dev`, `build`, `lint`, `typecheck`, `test`.
+- [x] `chore: scaffold next.js` — App Router, TypeScript strict, Tailwind, ESLint, `output: 'export'`; scripts `dev`, `build`, `lint`, `typecheck`, `test`.
 - [ ] `chore: add vitest` — config + one smoke test.
 - [ ] `feat(ui): fonts and tokens` — next/font (Space Grotesk, Inter, JetBrains Mono); brand colours as CSS variables + Tailwind theme.
 - [ ] `chore: add brand assets` — `public/logo/TwoPeek-logo-{dark,light}.svg`, `docs/design/tokens.json` (from the brand kit).
