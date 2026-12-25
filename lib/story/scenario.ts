@@ -1,6 +1,7 @@
 // Mock orders for the scroll film. The clearing price shown is computed by
 // lib/clearing.ts from these orders, never typed in by hand.
 import { clear, type Order } from "../clearing";
+import { rng } from "../rng";
 
 export type Leader = "A" | "B";
 
@@ -29,18 +30,6 @@ export type Scenario = {
   minLimit: bigint;
   maxLimit: bigint;
 };
-
-/** Deterministic PRNG (mulberry32). */
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Prices are in cents of USDC per SOL. */
 export function buildScenario({ n = 44, seed = 39056, batchLen = 8, leaderSpan = 4 } = {}): Scenario {
