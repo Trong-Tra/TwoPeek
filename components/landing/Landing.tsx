@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { Block } from "./Block";
+import { Forks } from "./Forks";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Seal } from "./Seal";
@@ -14,6 +15,7 @@ export function Landing() {
       <SplitIt />
       <Seal />
       <Block />
+      <Forks />
     </main>
   );
 }
