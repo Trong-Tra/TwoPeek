@@ -1,0 +1,19 @@
+namespace feed
+
+// Minimal TwoPeek feed server spike: /health only, to measure size, memory and start-up.
+pub layer Feed: http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/health", 0)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(answer) { return answer }
+        http.Response.text(200, "ok\n")
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Feed } {
+        http.serve(8787)?
+    }
+}
