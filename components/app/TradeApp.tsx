@@ -10,6 +10,7 @@ import { CandleChart } from "./CandleChart";
 import { Orders } from "./Orders";
 import { RecentBatches } from "./RecentBatches";
 import { SwapCard } from "./SwapCard";
+import { Venue } from "./Venue";
 import { marketPriceError, useMarket } from "./useMarket";
 
 const FRAMES = [
@@ -135,7 +136,7 @@ export function TradeApp() {
                 around it are simulated until the TwoPeek program is on chain.
               </p>
             </section>
-            <div className="order-3 min-w-0 lg:order-none">
+            <div className="order-4 min-w-0 lg:order-none">
               <Orders orders={m.mine} />
             </div>
           </div>
@@ -143,7 +144,10 @@ export function TradeApp() {
             <div className="order-2 lg:order-none">
               <SwapCard slot={m.slot} last={last} />
             </div>
-            <div className="order-4 lg:order-none">
+            <div className="order-3 lg:order-none">
+              <Venue />
+            </div>
+            <div className="order-5 lg:order-none">
               <RecentBatches ticks={m.ticks} />
             </div>
           </div>
