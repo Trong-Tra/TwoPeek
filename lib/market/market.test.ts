@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCandles, type Tick } from "./candles";
-import { simulateBatch, simulateOrders } from "./sim";
+import { scaleOf, simulateBatch, simulateOrders } from "./sim";
 
 describe("simulated batches", () => {
   it("are deterministic per batch id and cross near the reference", () => {
@@ -14,6 +14,17 @@ describe("simulated batches", () => {
   it("fills a user's marketable buy and reports it first", () => {
     const r = simulateBatch(42n, 6174n, [{ side: "buy", size: 50n, limit: 6300n }]);
     expect(r.fills[0]).toBe(50n);
+  });
+
+  it("scales steps and sizes with the price level, leaving SOL as it was", () => {
+    expect(scaleOf(6174n)).toBe(1n);
+    const btc = 4961216n; // $49,612.16
+    expect(scaleOf(btc)).toBe(827n);
+    const r = simulateBatch(42n, btc);
+    expect(r.price).not.toBeNull();
+    // Within 0.5% of the reference, like SOL's ±15 cents on $61.
+    expect(Math.abs(Number(r.price! - btc)) / Number(btc)).toBeLessThan(0.005);
+    expect(simulateOrders(42n, btc).every((o) => o.size >= 1n)).toBe(true);
   });
 
   it("leaves a user's far-away limit unfilled", () => {

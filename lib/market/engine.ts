@@ -7,7 +7,7 @@ import type { Side } from "../clearing";
 import type { FeedSlot } from "../feed/window";
 import { rng } from "../rng";
 import type { Tick } from "./candles";
-import { simulateBatch, simulateOrders } from "./sim";
+import { scaleOf, simulateBatch, simulateOrders } from "./sim";
 
 export type OrderStatus = "sealed" | "revealed" | "filled" | "unfilled";
 
@@ -54,7 +54,7 @@ function warmUp(m: Market, s: Schedule): Market {
     const id = last - BigInt(i);
     const res = simulateBatch(id, p);
     ticks.push({ id, price: res.price, volume: res.volume, rolled: false, warm: true });
-    p += BigInt(Math.round((r() - 0.5) * 6));
+    p += BigInt(Math.round((r() - 0.5) * 6)) * scaleOf(p);
   }
   return { ...m, ticks: ticks.reverse() };
 }
