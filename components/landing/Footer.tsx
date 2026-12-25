@@ -9,6 +9,7 @@ const COLS: { title: string; items: Item[] }[] = [
       { label: "How it works", href: "/#problem" },
       { label: "Swap", href: "/app" },
       { label: "How it's built", href: "/#stack" },
+      { label: "Docs", href: "/docs" },
     ],
   },
   {

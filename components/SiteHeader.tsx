@@ -12,6 +12,7 @@ import { FeedPill } from "@/components/feed/FeedPill";
 const NAV = [
   { href: "/", label: "How it works" },
   { href: "/app", label: "Swap" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function SiteHeader() {
