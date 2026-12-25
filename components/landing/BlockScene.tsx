@@ -150,10 +150,11 @@ function BatchBar({ p }: { p: MotionValue<number> }) {
 
 function Rig({ p, reduced }: { p: MotionValue<number>; reduced: boolean }) {
   const { camera, size } = useThree();
+  const portrait = size.width / size.height < 1;
   useFrame((state) => {
     const v = p.get();
     const t = reduced ? 0 : state.clock.elapsedTime;
-    const pull = size.width / size.height < 1 ? 1.9 : 1;
+    const pull = portrait ? 2.3 : 1;
     // Start close and above the commit slots, pull back along the chain as it locks.
     const a = ramp(v, 0.35, 0.95);
     camera.position.set((1.2 - a * 2.2 + Math.sin(t * 0.2) * 0.2) * pull, (5 - a * 1.8) * pull, (10 + a * 4) * pull);
@@ -163,10 +164,12 @@ function Rig({ p, reduced }: { p: MotionValue<number>; reduced: boolean }) {
 }
 
 export function BlockScene({ p, reduced }: { p: MotionValue<number>; reduced: boolean }) {
+  const portrait = useThree((s) => s.size.width / s.size.height < 1);
   return (
     <>
       <color attach="background" args={["#04060b"]} />
-      <fog attach="fog" args={["#04060b", 10, 26]} />
+      {/* Fog scales with how far back the camera sits, so portrait screens still see the chain. */}
+      <fog key={portrait ? "p" : "l"} attach="fog" args={["#04060b", portrait ? 24 : 10, portrait ? 70 : 26]} />
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 8, 5]} intensity={1.1} />
       <Rig p={p} reduced={reduced} />
