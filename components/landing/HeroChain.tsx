@@ -3,12 +3,13 @@
 // The hero's 3D: real slots from the feed, one block each, flowing left as the
 // chain advances. Colour = leader turn; hollow = skipped. Under the blocks, each
 // batch's commit window (k from each of two leaders) and its reveal.
+import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { DEFAULT_SCHEDULE as S, batchById, targetBatch, turnOf } from "@/lib/batch";
-import type { FeedSlot } from "@/lib/feed/window";
+import { shortAddress, type FeedSlot } from "@/lib/feed/window";
 
 const GAP = 1.32;
 const A = new THREE.Color("#4f8dff");
@@ -73,6 +74,50 @@ function WindowBar({ from, to, y, h, open, cur }: { from: bigint; to: bigint; y:
   );
 }
 
+/**
+ * A leader: a gem above its turn's four slots, shining a cone of light down on
+ * them while it is producing. Past leaders dim and their light goes out.
+ */
+function LeaderGem({ x, color, active, name, reduced }: { x: number; color: THREE.Color; active: boolean; name: string; reduced: boolean }) {
+  const gem = useRef<THREE.Mesh>(null);
+  const cone = useRef<THREE.MeshBasicMaterial>(null);
+  const label = useRef<HTMLDivElement>(null);
+  const glow = useMemo(() => color.clone().multiplyScalar(2.2), [color]);
+  useFrame((state, dt) => {
+    const k = Math.min(1, dt * 4);
+    const g = gem.current;
+    if (g) {
+      const t = reduced ? 0 : state.clock.elapsedTime;
+      g.rotation.y = t * 0.9 + x;
+      g.position.y = 2.75 + (active && !reduced ? Math.sin(t * 2.2) * 0.08 : 0);
+      const target = active ? 1 : 0.55;
+      g.scale.setScalar(g.scale.x + (target - g.scale.x) * k);
+    }
+    const c = cone.current;
+    if (c) c.opacity += ((active ? 0.055 : 0) - c.opacity) * k;
+    const l = label.current;
+    if (l) l.style.opacity = active ? "1" : "0.45";
+  });
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh ref={gem} position={[0, 2.75, 0]} scale={0.01}>
+        <octahedronGeometry args={[0.3]} />
+        <meshBasicMaterial color={active ? glow : color} toneMapped={false} />
+      </mesh>
+      {/* Cone from the gem down over the turn's four slots. */}
+      <mesh position={[0, 1.55, 0]}>
+        <coneGeometry args={[2.55, 2.4, 48, 1, true]} />
+        <meshBasicMaterial ref={cone} color={color} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <Html position={[0, 3.35, 0]} center zIndexRange={[5, 0]}>
+        <div ref={label} className="pointer-events-none whitespace-nowrap font-mono text-[10px] tracking-wide text-text/90">
+          {name}
+        </div>
+      </Html>
+    </group>
+  );
+}
+
 function Rig({ reduced }: { reduced: boolean }) {
   const { camera, size } = useThree();
   useEffect(() => {
@@ -130,6 +175,19 @@ export function HeroChain({ slots, reduced }: { slots: FeedSlot[]; reduced: bool
     return out;
   }, [slots, cur]);
 
+  // One gem per leader turn that has a slot on screen; the current turn is lit.
+  const leaders = useMemo(() => {
+    if (cur === null || !slots.length) return [];
+    const span = BigInt(S.leaderSpan);
+    const now = turnOf(S, cur);
+    const out: { turn: bigint; x: number; name: string }[] = [];
+    for (let t = turnOf(S, slots[0].slot); t <= now; t++) {
+      const who = slots.find((s) => turnOf(S, s.slot) === t)?.leader ?? "";
+      out.push({ turn: t, x: (Number(t * span - cur) + (S.leaderSpan - 1) / 2) * GAP, name: who ? shortAddress(who) : "" });
+    }
+    return out;
+  }, [slots, cur]);
+
   return (
     <>
       <fog attach="fog" args={["#04060b", 12, 34]} />
@@ -141,6 +199,10 @@ export function HeroChain({ slots, reduced }: { slots: FeedSlot[]; reduced: bool
         {cur !== null &&
           slots.map((s) => (
             <Block key={String(s.slot)} slot={s.slot} x={Number(s.slot - cur) * GAP} head={s.slot === cur} skipped={s.skipped} />
+          ))}
+        {cur !== null &&
+          leaders.map((l) => (
+            <LeaderGem key={String(l.turn)} x={l.x} color={colorOf(l.turn * BigInt(S.leaderSpan))} active={l.turn === turnOf(S, cur)} name={l.name} reduced={reduced} />
           ))}
         {cur !== null &&
           bars.map((b) => (

@@ -148,6 +148,52 @@ function BatchBar({ p }: { p: MotionValue<number> }) {
   );
 }
 
+/** Leaders A and B above their four slots; their light is on while sealed orders land. */
+function Leaders({ p, reduced }: { p: MotionValue<number>; reduced: boolean }) {
+  const gems = useRef<(THREE.Mesh | null)[]>([]);
+  const cones = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  useFrame((state, dt) => {
+    const v = p.get();
+    const t = reduced ? 0 : state.clock.elapsedTime;
+    const k = Math.min(1, dt * 5);
+    for (let i = 0; i < 2; i++) {
+      const g = gems.current[i];
+      if (g) {
+        g.rotation.y = t * 0.9 + i;
+        g.position.y = 2.25 + (reduced ? 0 : Math.sin(t * 2 + i) * 0.06);
+      }
+      // A lights first, then B, while orders drop in; both go out as the batch closes.
+      const on = v > 0.02 + i * 0.12 && v < 0.44 ? 1 : 0;
+      const c = cones.current[i];
+      if (c) c.opacity += (on * 0.018 - c.opacity) * k;
+    }
+  });
+  return (
+    <>
+      {[0, 1].map((i) => (
+        <group key={i} position={[(X(i * 4) + X(i * 4 + 3)) / 2, 0, 0]}>
+          <mesh ref={(m) => void (gems.current[i] = m)} position={[0, 2.25, 0]}>
+            <octahedronGeometry args={[0.24]} />
+            <meshBasicMaterial color={COLORS[i].clone().multiplyScalar(2)} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 1.2, 0]}>
+            <coneGeometry args={[2.7, 2.1, 48, 1, true]} />
+            <meshBasicMaterial
+              ref={(m) => void (cones.current[i] = m)}
+              color={COLORS[i]}
+              transparent
+              opacity={0}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
 function Rig({ p, reduced }: { p: MotionValue<number>; reduced: boolean }) {
   const { camera, size } = useThree();
   const portrait = size.width / size.height < 1;
@@ -178,6 +224,7 @@ export function BlockScene({ p, reduced }: { p: MotionValue<number>; reduced: bo
       <Links p={p} />
       <BatchBar p={p} />
       <Chips p={p} />
+      <Leaders p={p} reduced={reduced} />
       <gridHelper args={[40, 40, "#111827", "#0a0f19"]} position={[0, -0.8, 0]} />
       <EffectComposer multisampling={0}>
         <Bloom intensity={1} luminanceThreshold={0.3} mipmapBlur />
