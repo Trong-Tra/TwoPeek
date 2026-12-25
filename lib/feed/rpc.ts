@@ -49,3 +49,10 @@ export async function fetchWindow(url: string, start: bigint, n: number, signal?
   const [startTime, endTime] = await Promise.all([time(first?.slot), time(last?.slot)]);
   return { slots, startTime, endTime };
 }
+
+/** An account's raw data, or null if it doesn't exist. */
+export async function fetchAccount(url: string, address: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+  const r = await call<{ value: { data: [string, string] } | null }>(url, "getAccountInfo", [address, { encoding: "base64", commitment: "confirmed" }], signal);
+  if (!r.value) return null;
+  return Uint8Array.from(atob(r.value.data[0]), (c) => c.charCodeAt(0));
+}

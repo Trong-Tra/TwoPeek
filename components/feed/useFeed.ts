@@ -10,6 +10,7 @@ const SERVER: FeedSnapshot = { mode: "loading", current: null, recent: [], behin
 
 let replay: Replay | null = null;
 let cluster = "devnet";
+let rpcUrl = DEFAULT_RPC;
 let stats: StatsState = emptyStats();
 const statsListeners = new Set<() => void>();
 const EMPTY_STATS = emptyStats().stats;
@@ -19,6 +20,7 @@ function getReplay(): Replay {
   if (!replay) {
     const url = new URLSearchParams(location.search).get("rpc") ?? process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC;
     cluster = clusterOf(url);
+    rpcUrl = url;
     replay = createReplay({ latestSlot: () => latestSlot(url), fetchWindow: (s, n) => fetchWindow(url, s, n) });
     const r = replay;
     r.subscribe(() => {
@@ -35,6 +37,15 @@ function getReplay(): Replay {
 }
 
 const noop = () => () => {};
+
+/** The page's shared replay (client only). */
+export const feedReplay = () => getReplay();
+
+/** The RPC URL the feed reads (client only). */
+export const feedRpc = () => {
+  getReplay();
+  return rpcUrl;
+};
 
 /** Which cluster the feed reads (client only). */
 export const feedCluster = () => cluster;
