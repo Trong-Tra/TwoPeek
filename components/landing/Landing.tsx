@@ -7,6 +7,7 @@ import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Seal } from "./Seal";
 import { Settle } from "./Settle";
+import { Stack } from "./Stack";
 import { SplitIt } from "./SplitIt";
 import { UnderTheHood } from "./UnderTheHood";
 
@@ -23,6 +24,7 @@ export function Landing() {
       <Forks />
       <Settle />
       <UnderTheHood />
+      <Stack />
       <Footer />
     </main>
   );
