@@ -81,3 +81,20 @@ export function poolCents(
   else den *= 10n ** BigInt(-shift);
   return num / den;
 }
+
+/**
+ * Price of one base token in quote, in hundredths of quote. Orca orders a
+ * pool's mints by address, so the base may be token A or token B.
+ */
+export function baseCents(p: Whirlpool, baseIsA: boolean, baseDecimals: number, quoteDecimals: number): bigint {
+  if (baseIsA) return poolCents(p, baseDecimals, quoteDecimals);
+  // A is the quote: invert. base in quote = 2^128 / √p² × 10^(decB − decA), B = base.
+  const shift = baseDecimals - quoteDecimals;
+  const sq = p.sqrtPriceX64 * p.sqrtPriceX64;
+  if (sq === 0n) return 0n;
+  let num = (1n << 128n) * 100n;
+  let den = sq;
+  if (shift >= 0) num *= 10n ** BigInt(shift);
+  else den *= 10n ** BigInt(-shift);
+  return num / den;
+}
