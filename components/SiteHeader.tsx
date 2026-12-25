@@ -5,7 +5,7 @@ import { FeedPill } from "@/components/feed/FeedPill";
 /** Top bar shared by every page: mark, the live feed pill, and the way in. */
 export function SiteHeader() {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 bg-gradient-to-b from-bg via-bg/85 to-transparent px-5 pb-6 pt-4 sm:px-8">
+    <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 bg-gradient-to-b from-bg/90 via-bg/60 to-transparent px-5 pb-6 pt-4 sm:px-8">
       <Link href="/" className="flex shrink-0 items-center gap-2.5">
         <Image src="/logo/TwoPeek-logo-light.svg" alt="" width={18} height={25} priority />
         <span className="font-display text-lg font-semibold tracking-tight">TwoPeek</span>

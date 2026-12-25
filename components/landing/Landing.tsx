@@ -1,3 +1,4 @@
+import { Backdrop } from "@/components/Backdrop";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Block } from "./Block";
 import { Footer } from "./Footer";
@@ -11,7 +12,8 @@ import { UnderTheHood } from "./UnderTheHood";
 
 export function Landing() {
   return (
-    <main className="relative">
+    <main className="relative isolate">
+      <Backdrop />
       <SiteHeader />
       <Hero />
       <Problem />

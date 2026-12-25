@@ -89,3 +89,15 @@ body {
   outline-offset: 6px;
   border-radius: 6px;
 }
+
+/* Ambient light pools drift on long loops. */
+@keyframes backdrop-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(6vw, 4vh, 0) scale(1.08); }
+  66% { transform: translate3d(-4vw, 7vh, 0) scale(0.95); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+.backdrop-drift {
+  animation: backdrop-drift 40s ease-in-out infinite;
+  will-change: transform;
+}

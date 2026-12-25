@@ -132,7 +132,6 @@ export function HeroChain({ slots, reduced }: { slots: FeedSlot[]; reduced: bool
 
   return (
     <>
-      <color attach="background" args={["#04060b"]} />
       <fog attach="fog" args={["#04060b", 12, 34]} />
       <ambientLight intensity={0.35} />
       <directionalLight position={[4, 8, 6]} intensity={1.1} />

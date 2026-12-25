@@ -167,7 +167,6 @@ export function BlockScene({ p, reduced }: { p: MotionValue<number>; reduced: bo
   const portrait = useThree((s) => s.size.width / s.size.height < 1);
   return (
     <>
-      <color attach="background" args={["#04060b"]} />
       {/* Fog scales with how far back the camera sits, so portrait screens still see the chain. */}
       <fog key={portrait ? "p" : "l"} attach="fog" args={["#04060b", portrait ? 24 : 10, portrait ? 70 : 26]} />
       <ambientLight intensity={0.35} />

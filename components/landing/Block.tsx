@@ -36,12 +36,12 @@ export function Block() {
             dpr={[1, 2]}
             gl={{ antialias: false, powerPreference: "high-performance" }}
             camera={{ fov: 36, near: 0.1, far: 100, position: [1.5, 4.2, 7.5] }}
-            fallback={<div className="h-full bg-bg" />}
+            fallback={null}
           >
             <BlockScene p={p} reduced={reduced} />
           </Canvas>
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/80 via-bg/30 to-transparent" />
         <div className="relative flex h-full flex-col justify-between px-5 pb-16 pt-24 sm:px-10 lg:px-16">
           <h2 className="max-w-[16ch] font-display text-3xl font-semibold leading-[1.05] tracking-[-0.02em] text-balance sm:text-5xl">
             Four slots, two leaders, one closed batch.

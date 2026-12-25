@@ -41,19 +41,21 @@ export function Hero() {
   const inView = useInView(ref);
   return (
     <section ref={ref} className="relative h-[100svh] min-h-[640px] overflow-hidden">
+      {/* A pool of light where new blocks arrive. */}
+      <div aria-hidden className="pointer-events-none absolute right-[4vw] top-[30%] h-[55vh] w-[45vw] rounded-full bg-[radial-gradient(closest-side,rgba(79,141,255,0.16),rgba(31,209,189,0.06)_55%,transparent)]" />
       <div className="absolute inset-0" aria-hidden>
         <Canvas
           frameloop={inView ? "always" : "never"}
           dpr={[1, 2]}
           gl={{ antialias: false, powerPreference: "high-performance" }}
           camera={{ fov: 36, near: 0.1, far: 120, position: [2.6, 2.4, 9.5] }}
-          fallback={<div className="h-full bg-bg" />}
+          fallback={null}
         >
           <HeroChain slots={feed.recent} reduced={reduced} />
         </Canvas>
       </div>
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[52vw] bg-gradient-to-r from-bg via-bg/70 to-transparent md:block" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[50vw] bg-gradient-to-r from-bg/90 via-bg/60 to-transparent md:block" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg/70 to-transparent" />
 
       <div className="relative z-10 flex h-full flex-col justify-start px-5 pt-28 sm:px-10 md:justify-center md:pt-0 lg:px-16">
         <h1 className="max-w-[13ch] font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.03em] text-balance sm:text-6xl lg:text-7xl">
