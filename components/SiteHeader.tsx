@@ -1,0 +1,16 @@
+import Image from "next/image";
+import Link from "next/link";
+import { FeedPill } from "@/components/feed/FeedPill";
+
+/** Top bar shared by every page: mark, the live feed pill, and the way in. */
+export function SiteHeader() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 border-b border-transparent px-5 py-4 sm:px-8">
+      <Link href="/" className="flex shrink-0 items-center gap-2.5">
+        <Image src="/logo/TwoPeek-logo-light.svg" alt="" width={18} height={25} priority />
+        <span className="font-display text-lg font-semibold tracking-tight">TwoPeek</span>
+      </Link>
+      <FeedPill />
+    </header>
+  );
+}

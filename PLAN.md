@@ -28,7 +28,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [x] `feat(story): scroll film` — landing page `/`: one batch in 3D across nine scroll chapters (slot → leader → batch → seal → half view → block → reveal → settle → broadcast), Play button, price from `lib/clearing.ts`. Replaces the book-fold hero.
 - [x] `feat(core): k-k-k batches and the fork rule` — one batch per leader handover: k slots from each of two leaders (k = 1..leaderSpan), then `revealLen` of reveal. `settleOutcome`: surviving commit slots must cover ≥ 2 turns, else the batch rolls.
 - [ ] Landing redesign (replaces the long film; 3D in two places, 2D carries the story; each section ≤ ~2 screens, one commit each):
-  - [ ] `feat(landing): live hero` — real slots stream past as 3D blocks from the feed; headline; Open the app.
+  - [x] `feat(landing): live hero` — real slots stream past as 3D blocks from the feed; headline; Open the app.
   - [ ] `feat(landing): the problem` — 2D scroll-scrub of one leader seeing and sandwiching an order.
   - [ ] `feat(landing): split it` — interactive k slider (1–4) reshaping the commit and reveal windows across two leaders.
   - [ ] `feat(landing): seal` — order card scrambles into a hash and drops into the ribbon.
