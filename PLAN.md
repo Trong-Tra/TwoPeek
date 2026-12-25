@@ -26,6 +26,19 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): sealed chips` — commits drop into the half of the leader whose turn they landed in (spring motion).
 - [ ] `feat(ui): settle moment` — chips slide onto one price line; price counts up once; next batch rolls in.
 - [x] `feat(story): scroll film` — landing page `/`: one batch in 3D across nine scroll chapters (slot → leader → batch → seal → half view → block → reveal → settle → broadcast), Play button, price from `lib/clearing.ts`. Replaces the book-fold hero.
+- [x] `feat(core): k-k-k batches and the fork rule` — one batch per leader handover: k slots from each of two leaders (k = 1..leaderSpan), then `revealLen` of reveal. `settleOutcome`: surviving commit slots must cover ≥ 2 turns, else the batch rolls.
+- [ ] Landing redesign (replaces the long film; 3D in two places, 2D carries the story; each section ≤ ~2 screens, one commit each):
+  - [ ] `feat(landing): live hero` — real slots stream past as 3D blocks from the feed; headline; Open the app.
+  - [ ] `feat(landing): the problem` — 2D scroll-scrub of one leader seeing and sandwiching an order.
+  - [ ] `feat(landing): split it` — interactive k slider (1–4) reshaping the commit and reveal windows across two leaders.
+  - [ ] `feat(landing): seal` — order card scrambles into a hash and drops into the ribbon.
+  - [ ] `feat(landing): the block` — short 3D pin: sealed slots harden into chained cubes.
+  - [ ] `feat(landing): forks` — 2D branch diagram, two cases: settles vs rolls to next batch.
+  - [ ] `feat(landing): settle` — demand/supply curves cross; price drops onto a mini candle chart.
+  - [ ] `feat(landing): under the hood` — live feed numbers (Blood server once it exists; labelled replay until then).
+  - [ ] `feat(landing): footer cta` — what is real, what is simulated.
+- [ ] `feat(core): batch candles` — OHLC from batch clearing prices, rolled batches as gaps, volume per batch. With tests.
+- [ ] `feat(app): swap screen` — `/app`: candle chart, swap card (pay/receive, limit, min receive, bond, Seal), live batch strip, order tracker, recent batches. Price follows Pyth SOL/USD; orders simulated and labelled.
 - [ ] `feat(ui): seal panel` — amount, min-receive, limit, bond line, Seal button states idle → sealed → revealed → filled.
 - [ ] `feat(ui): leader-saw stats` — "Leader A saw n of N", "Leader B saw…", clearing price card.
 - [ ] `feat(ui): receipt page` — `/receipt/[id]`.
@@ -44,6 +57,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `chore: add blood skill` — `.claude/skills/blood/` from Blood v0.0.22, with Blood's MIT LICENSE.
 - [ ] `spike(server): blood feed server` — `server/`: connect to RPC over `wss` (Blood's pre-alpha TLS), `slotSubscribe`, serve `/feed` (SSE) and `/health`. Measure binary size, RAM, cold start, 30-minute connection stability. Findings in `docs/blood-notes.md`.
 - [ ] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
+- [ ] `feat(server): pyth price` — read SOL/USD from Pyth and stream it; the simulated orders follow it.
 - [ ] `chore(server): dockerfile + render` — build and run on Render's free web service; `/health` for wake-up pings.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
@@ -59,7 +73,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M5 · On-chain program (Jan 8–13)
 
-- [ ] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `batch_len`, `offset`.
+- [ ] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `per_leader` (k = 1..leader_span), `reveal_len`.
 - [ ] `feat(program): deposit/withdraw` — per-user vault balances.
 - [ ] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
 - [ ] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
