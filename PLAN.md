@@ -44,6 +44,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): receipt page` — `/receipt/[id]`.
 - [ ] `feat(ui): replay page` — `/replay`: three lanes, 4-step stepper, totals bars with source line.
 - [ ] `polish(ui): motion + reduced motion` — audit every animation.
+- [x] `feat(docs): docs site` — `/docs`: tabs, sidebar, on-this-page; pages for the basics, the model, 2-slot leaders (SIMD-0497), the feed, and an update log.
 - [ ] `test: screenshots` — reference PNGs of each page at 1440×900 and 390×844 under `docs/design/shots/`.
 
 **Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
@@ -59,6 +60,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
 - [ ] `feat(server): pyth price` — read SOL/USD from Pyth and stream it; the simulated orders follow it.
 - [ ] `chore(server): dockerfile + render` — build and run on Render's free web service; `/health` for wake-up pings.
+- [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
 
