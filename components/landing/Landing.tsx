@@ -1,11 +1,13 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { Block } from "./Block";
+import { Footer } from "./Footer";
 import { Forks } from "./Forks";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Seal } from "./Seal";
 import { Settle } from "./Settle";
 import { SplitIt } from "./SplitIt";
+import { UnderTheHood } from "./UnderTheHood";
 
 export function Landing() {
   return (
@@ -18,6 +20,8 @@ export function Landing() {
       <Block />
       <Forks />
       <Settle />
+      <UnderTheHood />
+      <Footer />
     </main>
   );
 }

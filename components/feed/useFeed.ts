@@ -3,11 +3,16 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createReplay, type FeedSnapshot, type Replay } from "@/lib/feed/replay";
 import { DEFAULT_RPC, clusterOf, fetchWindow, latestSlot } from "@/lib/feed/rpc";
+import { addSlot, emptyStats, type FeedStats, type StatsState } from "@/lib/feed/stats";
+import { DEFAULT_SCHEDULE } from "@/lib/batch";
 
 const SERVER: FeedSnapshot = { mode: "loading", current: null, recent: [], behindMs: null, error: null };
 
 let replay: Replay | null = null;
 let cluster = "devnet";
+let stats: StatsState = emptyStats();
+const statsListeners = new Set<() => void>();
+const EMPTY_STATS = emptyStats().stats;
 
 /** One shared replay per page. RPC URL: `?rpc=` or NEXT_PUBLIC_RPC_URL, else public mainnet. */
 function getReplay(): Replay {
@@ -15,6 +20,16 @@ function getReplay(): Replay {
     const url = new URLSearchParams(location.search).get("rpc") ?? process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC;
     cluster = clusterOf(url);
     replay = createReplay({ latestSlot: () => latestSlot(url), fetchWindow: (s, n) => fetchWindow(url, s, n) });
+    const r = replay;
+    r.subscribe(() => {
+      const cur = r.getSnapshot().current;
+      if (!cur) return;
+      const next = addSlot(stats, cur, DEFAULT_SCHEDULE);
+      if (next !== stats) {
+        stats = next;
+        statsListeners.forEach((l) => l());
+      }
+    });
   }
   return replay;
 }
@@ -32,5 +47,21 @@ export function useFeed(): FeedSnapshot {
     typeof window === "undefined" ? noop : (fn) => getReplay().subscribe(fn),
     () => (typeof window === "undefined" ? SERVER : getReplay().getSnapshot()),
     () => SERVER,
+  );
+}
+
+/** Running stats over the real slots watched on this page. */
+export function useFeedStats(): FeedStats {
+  useEffect(() => {
+    void getReplay().start();
+  }, []);
+  return useSyncExternalStore(
+    (fn) => {
+      getReplay();
+      statsListeners.add(fn);
+      return () => statsListeners.delete(fn);
+    },
+    () => stats.stats,
+    () => EMPTY_STATS,
   );
 }
