@@ -11,7 +11,7 @@ import { Orders } from "./Orders";
 import { RecentBatches } from "./RecentBatches";
 import { SwapCard } from "./SwapCard";
 import { Venue } from "./Venue";
-import { marketPriceError, useMarket } from "./useMarket";
+import { marketPriceError, useMarket, useMarkets } from "./useMarket";
 
 const FRAMES = [
   { per: 1, label: "1 batch" },
@@ -20,7 +20,11 @@ const FRAMES = [
 ];
 
 export function TradeApp() {
-  const m = useMarket();
+  const defs = useMarkets();
+  const [pair, setPair] = useState("SOL/USDC");
+  const def = defs.find((d) => d.pair === pair) ?? defs[0];
+  const base = def.base;
+  const m = useMarket(def.pair);
   const [per, setPer] = useState(10);
   const priced = m.ticks.filter((t) => t.price !== null);
   const last = priced.length ? priced[priced.length - 1].price : null;
@@ -32,7 +36,7 @@ export function TradeApp() {
   const live = m.ticks.filter((t) => !t.warm);
   const rolled = live.filter((t) => t.rolled).length;
   const open = m.slot !== null ? targetBatch(S, m.slot) : null;
-  const err = marketPriceError();
+  const err = marketPriceError(def.pair);
   const at =
     m.refTime !== null
       ? new Date(m.refTime * 1000).toLocaleTimeString("en-GB")
@@ -47,14 +51,31 @@ export function TradeApp() {
           {/* Phones: chart, swap, your orders, recent (wrappers dissolve, order sorts). Desktop: two columns. */}
           <div className="contents lg:block lg:min-w-0 lg:space-y-5">
             <section
-              aria-label="SOL/USDC chart"
+              aria-label={`${def.pair} chart`}
               className="order-1 min-w-0 rounded-2xl border border-line bg-surface/60 lg:order-none"
             >
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-5 py-4">
                 <div>
-                  <h1 className="font-display text-lg font-semibold tracking-tight">
-                    SOL / USDC
-                  </h1>
+                  {defs.length > 1 ? (
+                    <div role="tablist" aria-label="Pair" className="flex gap-1">
+                      {defs.map((d) => (
+                        <button
+                          key={d.pair}
+                          type="button"
+                          role="tab"
+                          aria-selected={d.pair === def.pair}
+                          onClick={() => setPair(d.pair)}
+                          className={`rounded-lg px-3 py-1 font-display text-lg font-semibold tracking-tight transition ${d.pair === def.pair ? "bg-text/10 text-text" : "text-muted hover:text-text"}`}
+                        >
+                          {d.base} <span className="text-muted">/ USDC</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <h1 className="font-display text-lg font-semibold tracking-tight">
+                      {def.base} / USDC
+                    </h1>
+                  )}
                   <p className="mt-1 flex items-baseline gap-3">
                     <span className="font-display text-3xl font-semibold tabular-nums">
                       {last !== null ? formatUnits(last, 2) : "…"}
@@ -72,7 +93,7 @@ export function TradeApp() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
                   <span>
-                    Pyth SOL/USD{" "}
+                    Pyth {base}/USD{" "}
                     <b className="font-mono font-normal tabular-nums text-text">
                       {m.ref !== null
                         ? formatUnits(m.ref, 2)
@@ -113,6 +134,7 @@ export function TradeApp() {
               </div>
               <div className="px-2 pb-2 pt-3">
                 <CandleChart
+                  pair={def.pair}
                   ticks={m.ticks}
                   per={per}
                   refPrice={m.ref}
@@ -132,23 +154,23 @@ export function TradeApp() {
               </div>
               <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-muted">
                 Each batch window and every rolled batch come from real devnet
-                slots. The price follows Pyth&apos;s live SOL/USD; the orders
+                slots. The price follows Pyth&apos;s live {base}/USD; the orders
                 around it are simulated until the TwoPeek program is on chain.
               </p>
             </section>
             <div className="order-4 min-w-0 lg:order-none">
-              <Orders orders={m.mine} />
+              <Orders orders={m.mine} base={base} />
             </div>
           </div>
           <div className="contents lg:block lg:space-y-5">
             <div className="order-2 lg:order-none">
-              <SwapCard slot={m.slot} last={last} />
+              <SwapCard key={def.pair} pair={def.pair} base={base} slot={m.slot} last={last} />
             </div>
             <div className="order-3 lg:order-none">
-              <Venue />
+              <Venue def={def} refPrice={m.ref} />
             </div>
             <div className="order-5 lg:order-none">
-              <RecentBatches ticks={m.ticks} />
+              <RecentBatches ticks={m.ticks} base={base} />
             </div>
           </div>
         </div>

@@ -54,14 +54,14 @@ function BatchStrip({ slot }: { slot: bigint | null }) {
   );
 }
 
-export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | null }) {
+export function SwapCard({ pair, base, slot, last }: { pair: string; base: string; slot: bigint | null; last: bigint | null }) {
   const [side, setSide] = useState<Side>("buy");
-  const [amount, setAmount] = useState("1.5");
+  const [amount, setAmount] = useState(base === "SOL" ? "1.5" : base === "BTC" ? "0.01" : "0.1");
   const [limitText, setLimitText] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  const size = parseUnits(amount, 2); // lots of 0.01 SOL
+  const size = parseUnits(amount, 2); // lots of 0.01 base
   const suggested = last === null ? null : side === "buy" ? last + (last * 5n) / 1000n : last - (last * 5n) / 1000n;
   const limit = limitText ? parseUnits(limitText, 2) : suggested;
   const quote = size !== null && limit !== null ? size * limit : null; // lots × cents = 1e-4 USDC
@@ -71,7 +71,7 @@ export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | n
     if (!valid || slot === null) return;
     setBusy(true);
     const b = targetBatch(S, slot);
-    await sealOrder({ side, size: size!, limit: limit! });
+    await sealOrder(pair, { side, size: size!, limit: limit! });
     setBusy(false);
     setNote(`Sealed into batch #${b.id.toLocaleString("en-US")}. It reveals when the window closes.`);
   }
@@ -93,7 +93,7 @@ export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | n
             }}
             className={`rounded-full py-1.5 font-medium capitalize transition ${side === s ? (s === "buy" ? "bg-buy text-bg" : "bg-sell text-bg") : "text-muted hover:text-text"}`}
           >
-            {s} SOL
+            {s} {base}
           </button>
         ))}
       </div>
@@ -101,7 +101,7 @@ export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | n
       <label className="mt-4 block rounded-xl border border-line bg-bg/50 p-4 focus-within:border-muted">
         <span className="flex justify-between text-xs text-muted">
           <span>{side === "buy" ? "You buy" : "You sell"}</span>
-          <span>SOL</span>
+          <span>{base}</span>
         </span>
         <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={field} placeholder="0.00" aria-invalid={amount !== "" && size === null} />
       </label>
@@ -109,7 +109,7 @@ export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | n
       <label className="mt-2 block rounded-xl border border-line bg-bg/50 p-4 focus-within:border-muted">
         <span className="flex justify-between text-xs text-muted">
           <span>{side === "buy" ? "Pay at most" : "Sell for at least"}</span>
-          <span>USDC per SOL</span>
+          <span>USDC per {base}</span>
         </span>
         <input
           inputMode="decimal"

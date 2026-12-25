@@ -15,7 +15,7 @@ function Step({ on, done, label }: { on: boolean; done: boolean; label: string }
   );
 }
 
-export function Orders({ orders }: { orders: MyOrder[] }) {
+export function Orders({ orders, base }: { orders: MyOrder[]; base: string }) {
   return (
     <section aria-label="Your orders" className="rounded-2xl border border-line bg-surface/60">
       <h2 className="border-b border-line px-5 py-3 text-sm font-medium">Your orders</h2>
@@ -29,7 +29,7 @@ export function Orders({ orders }: { orders: MyOrder[] }) {
               <li key={o.id} className="grid gap-2 px-5 py-3 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
                 <div className="min-w-0">
                   <p>
-                    <span className={o.side === "buy" ? "text-buy" : "text-sell"}>{o.side}</span> {formatUnits(o.size, 2)} SOL{" "}
+                    <span className={o.side === "buy" ? "text-buy" : "text-sell"}>{o.side}</span> {formatUnits(o.size, 2)} {base}{" "}
                     <span className="text-muted">
                       {o.side === "buy" ? "≤" : "≥"} {formatUnits(o.limit, 2)}
                     </span>

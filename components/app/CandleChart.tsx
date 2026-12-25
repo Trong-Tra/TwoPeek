@@ -30,7 +30,7 @@ function useWidth() {
 
 export type OpenBatch = { id: bigint; sealed: number; phase: string } | null;
 
-export function CandleChart({ ticks, per, refPrice, open }: { ticks: Tick[]; per: number; refPrice: bigint | null; open: OpenBatch }) {
+export function CandleChart({ ticks, per, refPrice, open, pair = "SOL/USDC" }: { ticks: Tick[]; per: number; refPrice: bigint | null; open: OpenBatch; pair?: string }) {
   const [box, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const plotW = width - AXIS_W;
@@ -72,7 +72,7 @@ export function CandleChart({ ticks, per, refPrice, open }: { ticks: Tick[]; per
         }}
         onMouseLeave={() => setHover(null)}
         role="img"
-        aria-label={last?.close ? `SOL/USDC batch candles, last batch price ${usd(last.close)}` : "SOL/USDC batch candles, waiting for data"}
+        aria-label={last?.close ? `${pair} batch candles, last batch price ${usd(last.close)}` : `${pair} batch candles, waiting for data`}
       >
         {grid.filter((g) => !last?.close || Math.abs(y(g) - y(last.close)) > 16).map((g) => (
           <g key={String(g)}>

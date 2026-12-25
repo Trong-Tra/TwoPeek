@@ -4,7 +4,7 @@ import type { Tick } from "@/lib/market/candles";
 import { formatUnits } from "@/lib/market/units";
 
 /** The last batches that closed on real slots this visit: price, or rolled. */
-export function RecentBatches({ ticks }: { ticks: Tick[] }) {
+export function RecentBatches({ ticks, base }: { ticks: Tick[]; base: string }) {
   const live = ticks.filter((t) => !t.warm).slice(-12).reverse();
   return (
     <section aria-label="Recent batches" className="rounded-2xl border border-line bg-surface/60">
@@ -24,7 +24,7 @@ export function RecentBatches({ ticks }: { ticks: Tick[] }) {
                 <span className="text-muted">no cross</span>
               ) : (
                 <span>
-                  <span className="text-price">{formatUnits(t.price, 2)}</span> <span className="text-muted">· {formatUnits(t.volume, 2)} SOL</span>
+                  <span className="text-price">{formatUnits(t.price, 2)}</span> <span className="text-muted">· {formatUnits(t.volume, 2)} {base}</span>
                 </span>
               )}
             </li>
