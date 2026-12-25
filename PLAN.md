@@ -34,7 +34,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
   - [x] `feat(landing): seal` — order card scrambles into a hash and drops into the ribbon.
   - [x] `feat(landing): the block` — short 3D pin: sealed slots harden into chained cubes.
   - [x] `feat(landing): forks` — 2D branch diagram, two cases: settles vs rolls to next batch.
-  - [ ] `feat(landing): settle` — demand/supply curves cross; price drops onto a mini candle chart.
+  - [x] `feat(landing): settle` — demand/supply curves cross; price drops onto a mini candle chart.
   - [ ] `feat(landing): under the hood` — live feed numbers (Blood server once it exists; labelled replay until then).
   - [ ] `feat(landing): footer cta` — what is real, what is simulated.
 - [ ] `feat(core): batch candles` — OHLC from batch clearing prices, rolled batches as gaps, volume per batch. With tests.

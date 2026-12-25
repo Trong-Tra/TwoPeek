@@ -4,6 +4,7 @@ import { Forks } from "./Forks";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Seal } from "./Seal";
+import { Settle } from "./Settle";
 import { SplitIt } from "./SplitIt";
 
 export function Landing() {
@@ -16,6 +17,7 @@ export function Landing() {
       <Seal />
       <Block />
       <Forks />
+      <Settle />
     </main>
   );
 }
