@@ -1,38 +1,57 @@
 "use client";
 
-// Client store for /app: feeds real slots (from the shared replay) and the
-// Pyth SOL/USD price (polled from RPC) into the pure market engine.
+// Client store for /app, one market engine per pair. Real slots (from the
+// shared replay) drive every pair; each pair's Pyth price is polled from RPC.
+// The pair list is loaded from public/data/pools.<source>.json.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
 import { fetchAccount } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
-import { SOL_USD_FEED, decodePriceUpdate, toCents } from "@/lib/market/pyth";
-import { feedReplay, feedRpc } from "@/components/feed/useFeed";
+import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
+import { decodePriceUpdate, toCents } from "@/lib/market/pyth";
+import { feedCluster, feedReplay, feedRpc } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
 
-let market: Market = emptyMarket();
-let priceError: string | null = null;
+let defs: MarketDef[] = FALLBACK;
+const markets = new Map<string, Market>();
+const errors = new Map<string, string | null>();
 const listeners = new Set<() => void>();
 let started = false;
 let n = 0;
 
 const emit = () => listeners.forEach((l) => l());
-const set = (m: Market) => {
-  if (m === market) return;
-  market = m;
+const set = (pair: string, m: Market) => {
+  if (markets.get(pair) === m) return;
+  markets.set(pair, m);
   emit();
 };
+const get = (pair: string) => markets.get(pair) ?? emptyMarket();
 
-async function pollPrice() {
+/** Which pools file to read: `?pools=` (e.g. local), else the feed's cluster. */
+export function poolsSource(): string {
+  return new URLSearchParams(location.search).get("pools") ?? feedCluster();
+}
+
+async function loadDefs() {
   try {
-    const data = await fetchAccount(feedRpc(), SOL_USD_FEED);
+    const r = await fetch(`/data/pools.${poolsSource()}.json`);
+    defs = marketsFrom(r.ok ? ((await r.json()) as PoolsFile) : null);
+  } catch {
+    defs = FALLBACK;
+  }
+  emit();
+}
+
+async function pollPrice(d: MarketDef) {
+  try {
+    const data = await fetchAccount(feedRpc(), d.pyth);
     if (!data) throw new Error("price account not found");
     const p = decodePriceUpdate(data);
-    priceError = null;
-    set(onPrice(market, S, toCents(p), p.publishTime));
+    errors.set(d.pair, null);
+    set(d.pair, onPrice(get(d.pair), S, toCents(p), p.publishTime));
   } catch (e) {
-    priceError = e instanceof Error ? e.message : String(e);
+    errors.set(d.pair, e instanceof Error ? e.message : String(e));
     emit();
   }
 }
@@ -43,35 +62,49 @@ function start() {
   const r = feedReplay();
   r.subscribe(() => {
     const cur = r.getSnapshot().current;
-    if (cur) set(onSlot(market, S, cur));
+    if (cur) for (const d of defs) set(d.pair, onSlot(get(d.pair), S, cur));
   });
   void r.start();
-  void pollPrice();
-  setInterval(() => void pollPrice(), PRICE_MS);
+  void loadDefs().then(() => {
+    const poll = () => defs.forEach((d) => void pollPrice(d));
+    poll();
+    setInterval(poll, PRICE_MS);
+  });
 }
 
 const EMPTY = emptyMarket();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
 
-export function useMarket(): Market {
+/** The pairs on offer. */
+export function useMarkets(): MarketDef[] {
   useEffect(start, []);
   return useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => market,
+    subscribe,
+    () => defs,
+    () => FALLBACK,
+  );
+}
+
+export function useMarket(pair: string): Market {
+  useEffect(start, []);
+  return useSyncExternalStore(
+    subscribe,
+    () => markets.get(pair) ?? EMPTY,
     () => EMPTY,
   );
 }
 
-export const marketPriceError = () => priceError;
+export const marketPriceError = (pair: string) => errors.get(pair) ?? null;
 
 const toHex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Hashes the order with a fresh salt (in this browser) and seals it into the open batch. */
-export async function sealOrder(o: Omit<NewOrder, "hash">): Promise<void> {
+/** Hashes the order with a fresh salt (in this browser) and seals it into the pair's open batch. */
+export async function sealOrder(pair: string, o: Omit<NewOrder, "hash">): Promise<void> {
   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
-  const msg = `${o.side}|${o.size}|${o.limit}|${salt}`;
+  const msg = `${pair}|${o.side}|${o.size}|${o.limit}|${salt}`;
   const hash = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg)));
-  set(seal(market, S, { ...o, hash }, `o${++n}`));
+  set(pair, seal(get(pair), S, { ...o, hash }, `o${++n}`));
 }
