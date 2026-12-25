@@ -1,12 +1,13 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { Hero } from "./Hero";
+import { Problem } from "./Problem";
 
 export function Landing() {
   return (
     <main className="relative">
       <SiteHeader />
       <Hero />
-      <div id="problem" />
+      <Problem />
     </main>
   );
 }
