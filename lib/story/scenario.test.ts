@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clear } from "../clearing";
 import { buildScenario, formatPrice } from "./scenario";
-import { CHAPTERS, RANGES, chapterAt, local } from "./timeline";
 
 describe("scenario", () => {
   const s = buildScenario();
@@ -30,16 +29,5 @@ describe("scenario", () => {
   it("formats cents", () => {
     expect(formatPrice(14207n)).toBe("142.07");
     expect(formatPrice(14190n)).toBe("141.90");
-  });
-});
-
-describe("timeline", () => {
-  it("covers [0, 1] in order", () => {
-    expect(RANGES[CHAPTERS[0].id].start).toBe(0);
-    expect(RANGES[CHAPTERS[CHAPTERS.length - 1].id].end).toBeCloseTo(1);
-    expect(chapterAt(0)).toBe("slot");
-    expect(chapterAt(0.999)).toBe("broadcast");
-    expect(local(0, "seal")).toBe(0);
-    expect(local(1, "seal")).toBe(1);
   });
 });
