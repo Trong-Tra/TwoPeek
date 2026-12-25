@@ -20,6 +20,8 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@orca-so/whirlpools": "^8.0.1",
+    "@solana/kit": "^5.5.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
