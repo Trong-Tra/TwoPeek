@@ -37,7 +37,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
   - [x] `feat(landing): settle` — demand/supply curves cross; price drops onto a mini candle chart.
   - [x] `feat(landing): under the hood` — live feed numbers (Blood server once it exists; labelled replay until then).
   - [x] `feat(landing): footer cta` — what is real, what is simulated.
-- [ ] `feat(core): batch candles` — OHLC from batch clearing prices, rolled batches as gaps, volume per batch. With tests.
+- [x] `feat(core): batch candles` — OHLC from batch clearing prices, rolled batches as gaps, volume per batch. With tests.
 - [ ] `feat(app): swap screen` — `/app`: candle chart, swap card (pay/receive, limit, min receive, bond, Seal), live batch strip, order tracker, recent batches. Price follows Pyth SOL/USD; orders simulated and labelled.
 - [ ] `feat(ui): seal panel` — amount, min-receive, limit, bond line, Seal button states idle → sealed → revealed → filled.
 - [ ] `feat(ui): leader-saw stats` — "Leader A saw n of N", "Leader B saw…", clearing price card.
