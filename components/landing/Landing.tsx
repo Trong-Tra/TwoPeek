@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
+import { SplitIt } from "./SplitIt";
 
 export function Landing() {
   return (
@@ -8,6 +9,7 @@ export function Landing() {
       <SiteHeader />
       <Hero />
       <Problem />
+      <SplitIt />
     </main>
   );
 }
