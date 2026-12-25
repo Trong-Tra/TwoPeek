@@ -1,7 +1,8 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useReducedMotion } from "motion/react";
+import { useInView, useReducedMotion } from "motion/react";
+import { useRef } from "react";
 import { DEFAULT_SCHEDULE as S, phaseAt, targetBatch } from "@/lib/batch";
 import { shortAddress } from "@/lib/feed/window";
 import { feedCluster, useFeed } from "@/components/feed/useFeed";
@@ -36,10 +37,13 @@ function Readout() {
 export function Hero() {
   const reduced = useReducedMotion() ?? false;
   const feed = useFeed();
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref);
   return (
-    <section className="relative h-[100svh] min-h-[640px] overflow-hidden">
+    <section ref={ref} className="relative h-[100svh] min-h-[640px] overflow-hidden">
       <div className="absolute inset-0" aria-hidden>
         <Canvas
+          frameloop={inView ? "always" : "never"}
           dpr={[1, 2]}
           gl={{ antialias: false, powerPreference: "high-performance" }}
           camera={{ fov: 36, near: 0.1, far: 120, position: [2.6, 2.4, 9.5] }}

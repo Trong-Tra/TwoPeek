@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
+import { Block } from "./Block";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Seal } from "./Seal";
@@ -12,6 +13,7 @@ export function Landing() {
       <Problem />
       <SplitIt />
       <Seal />
+      <Block />
     </main>
   );
 }
