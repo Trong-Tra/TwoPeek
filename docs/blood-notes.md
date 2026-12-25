@@ -29,3 +29,16 @@ Ran `blood pkg add http` (and with `--caps …`). It printed the `Dep { … }` a
 ### `blood lint` shows advice from the `tls` dependency
 
 `blood lint` in `server/` passes on our code but lists `advice` lints (`large_copy_struct`, `unused_fails`, `unmarked_copy`) inside `tls.*`. Advice only, no errors. **Outcome:** noted; ask the user whether to mention it upstream when we file the first real report.
+
+### 2026-12-25 · the same `/health` in Node, for reference
+
+`node:http` server answering `/health`, Node v24.10.0, same machine, same `ab` run.
+
+| What | Blood | Node |
+|---|---|---|
+| On disk | 667 KB binary | 112 MB `node` runtime + script |
+| Start to listening | 1.4–4.6 ms | 34–58 ms |
+| Memory idle / after load | 1.9 / 2.0 MB | 54.8 / 76.3 MB |
+| Throughput | 42,289 req/s | 42,324 req/s |
+
+Throughput is a tie: one `ab` process at 32 connections is likely the limit, not either server. The landing page shows these numbers with this caveat.
