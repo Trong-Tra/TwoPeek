@@ -8,6 +8,7 @@ const LOG: { date: string; items: string[] }[] = [
   {
     date: "Dec 25, 2026",
     items: [
+      "The swap screen reads Orca's live SOL / devUSDC pool on devnet: where a batch's leftover will route.",
       "Docs open, with a page on 2-slot leaders (SIMD-0497).",
       "The leader span is read from the real schedule; batch rules are tested with 2-slot leaders.",
       "First Blood feed server step: one route, measured.",
