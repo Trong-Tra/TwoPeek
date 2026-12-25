@@ -31,7 +31,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
   - [x] `feat(landing): live hero` — real slots stream past as 3D blocks from the feed; headline; Open the app.
   - [x] `feat(landing): the problem` — 2D scroll-scrub of one leader seeing and sandwiching an order.
   - [x] `feat(landing): split it` — interactive k slider (1–4) reshaping the commit and reveal windows across two leaders.
-  - [ ] `feat(landing): seal` — order card scrambles into a hash and drops into the ribbon.
+  - [x] `feat(landing): seal` — order card scrambles into a hash and drops into the ribbon.
   - [ ] `feat(landing): the block` — short 3D pin: sealed slots harden into chained cubes.
   - [ ] `feat(landing): forks` — 2D branch diagram, two cases: settles vs rolls to next batch.
   - [ ] `feat(landing): settle` — demand/supply curves cross; price drops onto a mini candle chart.
