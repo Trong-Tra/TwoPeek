@@ -21,16 +21,6 @@ const COLS: { title: string; items: Item[] }[] = [
       { label: "Anchor", href: "https://www.anchor-lang.com", note: "next" },
     ],
   },
-  {
-    title: "Project",
-    items: [
-      { label: "Solana Winter Challenge", note: "Superteam VN" },
-      {
-        label: "SolMEV research",
-        href: "https://github.com/TanVi3001/SolanaMEV",
-      },
-    ],
-  },
 ];
 
 function Entry({ i }: { i: Item }) {
@@ -68,7 +58,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line px-5 pb-10 pt-20 sm:px-10 lg:px-16">
       <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-[1.6fr_1fr_1fr]">
           <div className="col-span-2 lg:col-span-1">
             <Link
               href="/"
