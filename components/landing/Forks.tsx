@@ -23,7 +23,13 @@ const X = (i: number) => 20 + i * (W + 12);
 const BASE_Y = 120;
 
 export function Forks() {
-  const [dropped, setDropped] = useState<bigint[]>([3n]);
+  const [dropped, setDroppedRaw] = useState<bigint[]>([3n]);
+  // Animate the outcome only after the visitor changes something (keeps hydration identical).
+  const [touched, setTouched] = useState(false);
+  const setDropped: typeof setDroppedRaw = (v) => {
+    setTouched(true);
+    setDroppedRaw(v);
+  };
   const reduced = useReducedMotion() ?? false;
   const o = settleOutcome(S, BATCH, (s) => !dropped.includes(s));
   const produced = SLOTS.filter((s) => !dropped.includes(s));
@@ -130,7 +136,7 @@ export function Forks() {
           <div className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-line pt-6">
             <motion.p
               key={o.result}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
+              initial={touched && !reduced ? { opacity: 0, y: 8 } : false}
               animate={{ opacity: 1, y: 0 }}
               transition={t}
               className={`font-display text-3xl font-semibold ${o.result === "settles" ? "text-price" : "text-sell"}`}
