@@ -68,9 +68,12 @@ export function Hero() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
-            href="#problem"
+            href="/app"
             className="rounded-full bg-text px-5 py-2.5 font-display text-sm font-semibold text-bg transition hover:bg-price active:scale-[0.97]"
           >
+            Open the app
+          </a>
+          <a href="#problem" className="rounded-full border border-line px-5 py-2.5 font-display text-sm font-semibold text-text transition hover:border-muted">
             See how it works
           </a>
         </div>

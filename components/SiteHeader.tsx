@@ -10,7 +10,19 @@ export function SiteHeader() {
         <Image src="/logo/TwoPeek-logo-light.svg" alt="" width={18} height={25} priority />
         <span className="font-display text-lg font-semibold tracking-tight">TwoPeek</span>
       </Link>
-      <FeedPill />
+      <div className="flex items-center gap-3 sm:gap-5">
+        <nav className="flex items-center gap-4 text-sm text-muted" aria-label="Main">
+          <Link href="/" className="transition hover:text-text">
+            How it works
+          </Link>
+          <Link href="/app" className="rounded-full border border-line px-3 py-1 text-text transition hover:border-muted">
+            Open app
+          </Link>
+        </nav>
+        <div className="hidden md:block">
+          <FeedPill />
+        </div>
+      </div>
     </header>
   );
 }
