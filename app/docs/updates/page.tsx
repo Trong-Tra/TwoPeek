@@ -8,6 +8,7 @@ const LOG: { date: string; items: string[] }[] = [
   {
     date: "Dec 25, 2026",
     items: [
+      "Orca test markets: a script opens SOL, BTC and ETH pools on Orca at Pyth's price; the swap screen gets pair tabs and each pair's pool. Proven on a local copy of devnet; going on devnet next.",
       "The swap screen reads Orca's live SOL / devUSDC pool on devnet: where a batch's leftover will route.",
       "Docs open, with a page on 2-slot leaders (SIMD-0497).",
       "The leader span is read from the real schedule; batch rules are tested with 2-slot leaders.",
