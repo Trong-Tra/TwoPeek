@@ -1,149 +1,79 @@
 "use client";
 
 // The language behind the server, in its own world: one black card in Blood's
-// colours. The code on it is a sketch of our idea, not the server's, and it acts
-// that idea out: it bursts into sealed orders, both halves open, one price is left.
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+// colours holds the order Solana's leaders take turns in, and runs through eight slots.
+import { useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BLOOD } from "@/lib/blood";
 import { Rise, Words } from "../Reveal";
-import { CORNER, EASE, GUTTER, H2, LEAD, SCREEN } from "../type";
-import { openBurst, runBurst, SAYS } from "./burst";
-import type { FromBurst, ToBurst } from "./burstWorker";
+import { CORNER, GUTTER, H2, LEAD, SCREEN } from "../type";
 import { BloodMark } from "./Mark";
 import { Races, Source } from "./Races";
-import { shoot, type Bit } from "./shoot";
 
-const CODE: Bit[][] = [
-  [[BLOOD.red, "let"], [BLOOD.name, " batch"], [BLOOD.mark, " = "], [BLOOD.red, "all"], [BLOOD.mark, " {"]],
-  [[BLOOD.name, "  open"], [BLOOD.mark, "("], [BLOOD.value, "first_half"], [BLOOD.mark, ")"], [BLOOD.red, "?"], [BLOOD.mark, ","]],
-  [[BLOOD.name, "  open"], [BLOOD.mark, "("], [BLOOD.value, "second_half"], [BLOOD.mark, ")"], [BLOOD.red, "?"], [BLOOD.mark, ","]],
-  [[BLOOD.mark, "}"]],
-  [[BLOOD.name, "settle"], [BLOOD.mark, "("], [BLOOD.value, "batch"], [BLOOD.mark, ")"]],
-];
+const K = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD.red }}>{children}</span>;
+const T = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD.type }}>{children}</span>;
+const V = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD.value }}>{children}</span>;
+const F = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD.name }}>{children}</span>;
+const S = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD.mark }}>{children}</span>;
 
-function Card() {
-  const card = useRef<HTMLDivElement>(null);
-  const room = useRef<HTMLDivElement>(null);
-  const home = useRef<HTMLDivElement>(null);
-  const near = useInView(card, { margin: "120% 0px", once: true });
-  const seen = useInView(card, { amount: 0.4 });
-  const still = useReducedMotion() ?? false;
-  const [flat, setFlat] = useState(false);
-  const [says, setSays] = useState(0);
-  const [size, setSize] = useState("");
-  const turn = useRef<((on: boolean) => void) | null>(null);
-  const wanted = useRef(false);
-  const plain = still || flat;
+const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
+const BEAT_MS = 700;
 
-  useEffect(() => {
-    const el = card.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setSize(`${el.offsetWidth} ${el.offsetHeight}`));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Set up well before the card is on screen, so it is ready when you arrive.
-  useEffect(() => {
-    const [el, area, sheets] = [card.current, room.current, home.current];
-    if (!near || plain || !size || !el || !area || !sheets) return;
-    let gone = false;
-    let stop = () => {};
-    // A fresh canvas each time: one that was handed over can't be used again.
-    const sheet = document.createElement("canvas");
-    sheet.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
-    sheets.append(sheet);
-    const mono = getComputedStyle(area).fontFamily;
-    const display = getComputedStyle(document.querySelector("h2")!).fontFamily;
-    // A stand-in font that is missing on this computer counts as a failure, and does no harm.
-    void Promise.allSettled([document.fonts.load(`500 40px ${mono}`), document.fonts.load(`600 40px ${display}`)]).then(() => {
-      if (gone) return;
-      const shots = shoot({
-        size: { w: el.offsetWidth, h: el.offsetHeight },
-        dpr: Math.min(devicePixelRatio, 2),
-        box: { x: area.offsetLeft, y: area.offsetTop, w: area.offsetWidth, h: area.offsetHeight },
-        code: CODE,
-        word: "One price",
-        mono,
-        display,
-      });
-      const hear = (n: FromBurst) => (n < 0 ? setFlat(true) : setSays(n));
-      if (typeof sheet.transferControlToOffscreen === "function") {
-        const worker = new Worker(new URL("./burstWorker.ts", import.meta.url), { type: "module" });
-        const send = (m: ToBurst, move: Transferable[] = []) => worker.postMessage(m, move);
-        worker.onmessage = (e: MessageEvent<FromBurst>) => hear(e.data);
-        worker.onerror = () => setFlat(true);
-        const canvas = sheet.transferControlToOffscreen();
-        send({ canvas, shots }, [canvas, shots.code.data.buffer, shots.word.data.buffer]);
-        turn.current = (on) => send({ on });
-        stop = () => worker.terminate();
-      } else {
-        const burst = openBurst(sheet, shots);
-        if (!burst) return setFlat(true);
-        turn.current = runBurst(burst, hear);
-        stop = () => {
-          turn.current?.(false);
-          burst.close();
-        };
-      }
-      setSays(0);
-      turn.current(wanted.current);
-    });
-    return () => {
-      gone = true;
-      stop();
-      turn.current = null;
-      sheet.remove();
-    };
-  }, [near, plain, size]);
-
-  useEffect(() => {
-    wanted.current = seen;
-    turn.current?.(seen);
-  }, [seen]);
-
-  const text = plain ? "settle.blood" : SAYS[says][1];
+/** Their red stamp behind a piece of code, edges like ink on paper. */
+function Stamp({ on, children }: { on: boolean; children: ReactNode }) {
   return (
-    <div ref={card} className={`relative flex min-h-[340px] flex-1 flex-col overflow-hidden ${CORNER} p-6 sm:p-8`} style={{ background: BLOOD.black, color: BLOOD.text }}>
-      <svg width="0" height="0" className="absolute" aria-hidden>
-        <filter id="blood-mark" x="-6%" y="-6%" width="112%" height="112%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.05 0.065" numOctaves="2" seed="3" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
-      <div ref={home} className="absolute inset-0" aria-hidden />
+    <span className="relative isolate -mx-[0.4ch] px-[0.4ch]">
+      <span
+        className={`absolute inset-x-0 inset-y-[0.1em] -z-10 origin-left transition-transform duration-300 ease-out ${on ? "scale-x-100" : "scale-x-0"}`}
+        style={{ background: BLOOD.red, filter: "url(#blood-ink)" }}
+      />
+      {children}
+    </span>
+  );
+}
 
-      <div className="relative flex items-center justify-between" style={{ color: BLOOD.red }}>
-        <BloodMark className="h-7 text-[28px] sm:h-8 sm:text-[32px]" rough="blood-mark" />
-        <span className="grid justify-items-end font-mono text-[13px]" style={{ color: BLOOD.type }} aria-hidden>
-          <AnimatePresence initial={false}>
-            <motion.span key={text + says} className="col-start-1 row-start-1" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35, ease: EASE }}>
-              {text}
-            </motion.span>
-          </AnimatePresence>
+/** One arm of the match; the one in use is stamped. */
+function Arm({ from, slot, gives }: { from: number; slot: number; gives: string }) {
+  const on = slot >= from && slot < from + 4;
+  return (
+    <>
+      {"        "}
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i}>
+          {i > 0 && <S>{" | "}</S>}
+          <Stamp on={slot === from + i}>
+            <span className="transition-colors duration-200" style={{ color: slot === from + i ? BLOOD.black : BLOOD.value }}>
+              {from + i}
+            </span>
+          </Stamp>
         </span>
-      </div>
-      <div ref={room} className="mt-6 flex min-h-0 flex-1 items-center font-mono sm:mt-7">
-        <pre className={plain ? "text-[clamp(18px,2.4vw,40px)] font-medium leading-[1.4]" : "sr-only"}>
-          <code>
-            {CODE.map((line, n) => (
-              <span key={n} className="block">
-                {line.map(([color, code], k) => (
-                  <span key={k} style={{ color }}>
-                    {code}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </code>
-        </pre>
-      </div>
-    </div>
+      ))}
+      <S>{" => "}</S>
+      <span className="transition-colors duration-200" style={{ color: on ? BLOOD.name : BLOOD.value }}>
+        {gives}
+      </span>
+    </>
   );
 }
 
 export function Blood() {
+  const card = useRef<HTMLDivElement>(null);
+  const seen = useInView(card, { amount: 0.4 });
+  const still = useReducedMotion() ?? false;
+  const [slot, setSlot] = useState(1);
+  useEffect(() => {
+    if (!seen || still) return;
+    const id = setInterval(() => setSlot((s) => (s % 8) + 1), BEAT_MS);
+    return () => clearInterval(id);
+  }, [seen, still]);
+  const line = (n: number, code: ReactNode) => (
+    <span key={n} className="block">
+      <span className="mr-[2.5ch] hidden w-[2ch] sm:inline-block text-right" style={{ color: "#4d4d4d" }}>
+        {n}
+      </span>
+      {code}
+    </span>
+  );
   return (
     <section data-stop="Built with Blood" className={`relative grid gap-12 bg-bg lg:grid-cols-[1fr_1.12fr] lg:gap-16 ${SCREEN} ${GUTTER}`}>
       <div className="flex flex-col justify-between gap-10 lg:py-6">
@@ -153,13 +83,64 @@ export function Blood() {
         <Rise className="max-w-[44ch]">
           <p className={LEAD}>
             A Solana slot lasts 0.4 seconds. We’re writing the server that follows every one of them in Blood, a new language that compiles to native
-            code. Here is our idea in it: both halves of a sealed batch open together, and every order gets one price.
+            code. Here is Solana’s turn order in it: four slots for one leader, four for the next.
           </p>
           <Source className="mt-4" />
         </Rise>
       </div>
       <div className="flex min-w-0 flex-col justify-between gap-8 lg:pb-2">
-        <Card />
+        <div ref={card} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${CORNER} p-6 sm:p-8`} style={{ background: BLOOD.black, color: BLOOD.text }}>
+          <svg width="0" height="0" className="absolute" aria-hidden>
+            <filter id="blood-ink" x="-12%" y="-25%" width="124%" height="150%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.055 0.085" numOctaves="2" seed="7" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <filter id="blood-mark" x="-6%" y="-6%" width="112%" height="112%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.05 0.065" numOctaves="2" seed="3" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </svg>
+          <div className="flex items-center justify-between" style={{ color: BLOOD.red }}>
+            <BloodMark className="h-7 text-[28px] sm:h-8 sm:text-[32px]" rough="blood-mark" />
+            <span className="font-mono text-[13px]" style={{ color: BLOOD.mark }}>
+              turns.blood
+            </span>
+          </div>
+          <pre className="my-auto overflow-x-auto py-6 font-mono text-[11px] leading-[1.75] [font-variant-ligatures:none] [scrollbar-width:none] sm:text-[15px] lg:py-3 lg:text-[clamp(13px,min(2.5vh,1.25vw),21px)]">
+            <code>
+              {[
+                <>
+                  <K>type</K> Slot <S>=</S> <T>u8</T> <K>where</K> <K>self</K> <S>{">="}</S> <V>1</V> <S>&&</S> <K>self</K> <S>{"<="}</S> <V>8</V>
+                </>,
+                " ",
+                <>
+                  <K>fn</K> <F>leader</F>
+                  <S>(</S>slot<S>:</S> <T>Slot</T>
+                  <S>) -&gt;</S> <T>str</T> <S>{"{"}</S>
+                </>,
+                <>
+                  {"    "}
+                  <K>match</K> slot <S>{"{"}</S>
+                </>,
+                <Arm key="a" from={1} slot={slot} gives={'"A"'} />,
+                <Arm key="b" from={5} slot={slot} gives={'"B"'} />,
+                <S key="c">{"    }"}</S>,
+                <S key="d">{"}"}</S>,
+              ].map((c, i) => line(i + 1, c))}
+            </code>
+          </pre>
+          <div className="flex items-end justify-between gap-6 font-mono text-[13px]" aria-hidden>
+            <span className="grid grid-cols-8 gap-1.5">
+              {SLOTS.map((s) => (
+                <span key={s} className="h-2 w-5 transition-colors duration-200 sm:w-8" style={{ background: s === slot ? BLOOD.red : s < slot ? "#8d8b88" : "#2b2b2b" }} />
+              ))}
+            </span>
+            <span className="whitespace-nowrap">
+              <span style={{ color: BLOOD.mark }}>leader({slot}) = </span>
+              <span style={{ color: BLOOD.name }}>{slot > 4 ? "B" : "A"}</span>
+            </span>
+          </div>
+        </div>
         <Races />
       </div>
     </section>
