@@ -89,7 +89,7 @@ pub fn vault_token(vault: &Pubkey, mint: &Pubkey) -> Pubkey {
 /// 4-2-2 market with 0.01-base lots and a 0.01 SOL bond.
 pub fn world() -> World {
     let mut svm = LiteSVM::new();
-    svm.add_program_from_file(twopeek::ID, concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/deploy/twopeek.so")).unwrap();
+    svm.add_program_from_file(twopeek::ID, concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/test-sbf/twopeek.so")).unwrap();
     let payer = Keypair::new();
     svm.airdrop(&payer.pubkey(), 100 * SOL).unwrap();
     let base = new_mint(&mut svm, &payer, 9);
