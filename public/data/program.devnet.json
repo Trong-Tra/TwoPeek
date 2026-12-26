@@ -1,0 +1,39 @@
+{
+  "cluster": "devnet",
+  "program": "7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA",
+  "markets": [
+    {
+      "pair": "SOL/USDC",
+      "market": "6v55reKDQ2xm4qSvGxrotJT1zeS8mZfQRd69jcRrVax4",
+      "base": "HTwPU8qxXPGUeTChjVYWoosJ1vL2bLEqNFdLJu9s4RGT",
+      "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+      "baseLot": "10000000",
+      "leaderSpan": 4,
+      "perLeader": 2,
+      "revealLen": 2,
+      "bond": "10000000"
+    },
+    {
+      "pair": "BTC/USDC",
+      "market": "2aNfa6bZUFTLeaEhUjoU9XGEEtjMmeEGxYSvpjZzVW3m",
+      "base": "51coeQhr1wG7pvEq1udVapbkSt7QyegoeNX7zPkUZ8Dc",
+      "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+      "baseLot": "1000000",
+      "leaderSpan": 4,
+      "perLeader": 2,
+      "revealLen": 2,
+      "bond": "10000000"
+    },
+    {
+      "pair": "ETH/USDC",
+      "market": "2SsaPDXRiJ2N1NdxmRPuhe4AHBRocy6VpwkHkLwq1cPF",
+      "base": "7yCPAobrKHcbFwKdwvEw5Xyi4xt9RXKTQaM6G1Ymwh4T",
+      "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+      "baseLot": "1000000",
+      "leaderSpan": 4,
+      "perLeader": 2,
+      "revealLen": 2,
+      "bond": "10000000"
+    }
+  ]
+}
