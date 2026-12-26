@@ -1,9 +1,10 @@
 "use client";
 
-// The batch being filled now. A line crosses the first leader's block on the
-// left, then the second's on the right, and orders land where it is. When the
-// window closes, both sides move into the middle, open, and settle onto one
-// line: one price.
+// The batch being filled now, on one quiet panel. Sealed orders take the next
+// free place in the first leader's rows, on the left, then in the second's, on
+// the right; a bar under each counts down its two slots. When the window
+// closes, both sides move into the middle, open, and settle onto one line: one
+// price. Colour only says whose turn an order came in.
 
 import { useReducedMotion } from "motion/react";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
@@ -14,19 +15,19 @@ import { sealedSoFar, type Market } from "@/lib/market/engine";
 import { simulateOrders } from "@/lib/market/sim";
 import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
-import { rng } from "@/lib/rng";
 import { Digits } from "./Digits";
 import { FLIGHT_MS, type Point } from "./fly";
 
 const SLOT_MS = 400;
 const WINDOW = 2 * S.perLeader; // slots taking orders
-/** Labels sit above the balls. */
-const TOP = 92;
-const { you: YOU, ink: INK } = palette;
-/** Other orders are see-through, so yours, solid with a white rim, stands out. */
-const OTHERS = 0.5;
+/** Labels sit above the orders, the slot bars below them. */
+const TOP = 96;
+const FOOT = 44;
+/** The most places a side needs, your own orders included. */
+const PLACES = 20;
+const { you: YOU, ink: INK, leaderA, leaderB } = palette;
 
-type Ball = { x: number; y: number; r: number; size: number; alpha: number; u: number; v: number; at: number; mine: boolean; born: boolean };
+type Ball = { x: number; y: number; r: number; alpha: number; side: 0 | 1; place: number; at: number; mine: boolean; born: boolean };
 type Group = { balls: Ball[]; mine: Set<string> };
 
 export type StageHandle = {
@@ -34,24 +35,50 @@ export type StageHandle = {
   aim(id: string): Point | null;
 };
 
-/** Where moment `p` (0 to 1) of the window sits: the left block, then the right one. */
-const xAt = (p: number, third: number) => 2 * third * p + (p < 0.5 ? 0 : third);
-
 const newGroup = (id: bigint): Group => {
   const n = simulateOrders(id, 14_000n).length;
-  const r = rng(Number(id % 2_147_483_647n) ^ 0x3b1);
-  return {
-    mine: new Set(),
-    balls: Array.from({ length: n }, (_, i) => ({ x: 0, y: 0, r: 0, size: 5 + r() * 3, alpha: 1, u: r(), v: r(), at: (i + 0.15 + r() * 0.7) / n, mine: false, born: false })),
-  };
+  const balls: Ball[] = [];
+  // As many in each slot as the counters above say.
+  for (let slot = 0; slot < WINDOW; slot++) {
+    const from = Math.round((n * slot) / WINDOW);
+    const to = Math.round((n * (slot + 1)) / WINDOW);
+    for (let i = from; i < to; i++) {
+      balls.push({ x: 0, y: 0, r: 0, alpha: 1, side: slot < S.perLeader ? 0 : 1, place: 0, at: (slot + (i - from + 0.5) / (to - from)) / WINDOW, mine: false, born: false });
+    }
+  }
+  return { mine: new Set(), balls };
 };
+
+/** The panel's measures at a given size: three columns, and rows of places in the outer two. */
+function layout(W: number, H: number) {
+  const pad = W < 560 ? 16 : 20;
+  const third = W / 3;
+  const w = third - 2 * pad;
+  const r = W < 560 ? 4 : 6.5;
+  const cols = Math.floor((w - 2 * r) / (r * 3.3)) + 1;
+  const step = (w - 2 * r) / (cols - 1);
+  const rows = Math.ceil(PLACES / cols);
+  const mid = (TOP + H - FOOT) / 2;
+  const rowStep = Math.min(step, (H - FOOT - TOP - 2 * r) / (rows - 1));
+  const y0 = mid - ((rows - 1) * rowStep) / 2;
+  return {
+    pad, third, w, r, step: rowStep, mid,
+    places: cols * rows,
+    /** Where place `i` on a side is. Past the last one, orders share it. */
+    at(side: 0 | 1, i: number): Point {
+      const k = Math.min(i, cols * rows - 1);
+      return { x: side * 2 * third + pad + r + (k % cols) * step, y: y0 + Math.floor(k / cols) * rowStep };
+    },
+  };
+}
 
 export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
   const still = useReducedMotion() ?? false;
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const groups = useRef(new Map<bigint, Group>());
   const clock = useRef<{ slot: bigint; since: number } | null>(null);
-  const landing = useRef(new Map<string, { p: number; y: number; when: number }>());
+  const landing = useRef(new Map<string, { side: 0 | 1; when: number }>());
 
   useImperativeHandle(ref, () => ({
     aim(id) {
@@ -61,11 +88,12 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
       const rect = el.getBoundingClientRect();
       const b = targetBatch(S, c.slot);
       const p = (Number(c.slot - b.commitStart) + Math.min(1, (performance.now() - c.since) / SLOT_MS) + FLIGHT_MS / SLOT_MS) / WINDOW;
-      const at = Math.min(0.96, p);
-      const x = xAt(at, rect.width / 3);
-      const y = TOP + (rect.height - TOP) * 0.45;
-      landing.current.set(id, { p: at, y, when: performance.now() + FLIGHT_MS });
-      return { x: rect.left + x, y: rect.top + y };
+      const side = p < 0.5 ? 0 : 1;
+      // The place that will be free when it lands.
+      const before = groups.current.get(b.id)?.balls.filter((q) => q.side === side && (q.mine || q.at < p)).length ?? 0;
+      const to = layout(el.clientWidth, el.clientHeight).at(side, before);
+      landing.current.set(id, { side, when: performance.now() + FLIGHT_MS });
+      return { x: rect.left + to.x, y: rect.top + to.y };
     },
   }));
 
@@ -85,7 +113,7 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
     ro.observe(el);
-    const groups = new Map<bigint, Group>();
+    const all = groups.current;
     let prev = performance.now();
     let raf = requestAnimationFrame(function frame(now) {
       raf = requestAnimationFrame(frame);
@@ -96,22 +124,56 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
       if (clock.current?.slot !== mk.slot) clock.current = { slot: mk.slot, since: now };
       const t = Math.min(1, (now - clock.current.since) / SLOT_MS);
       const cur = targetBatch(S, mk.slot).id;
-      const third = W / 3;
-      const area = H - TOP - 22;
-      const lineY = TOP + area * 0.62;
-      for (const id of [cur - 1n, cur]) if (!groups.has(id)) groups.set(id, newGroup(id));
+      const L = layout(W, H);
+      for (const id of [cur - 1n, cur]) if (!all.has(id)) all.set(id, newGroup(id));
       g.clearRect(0, 0, W, H);
 
       const p = (Number(mk.slot - batchById(S, cur).commitStart) + t) / WINDOW;
-      if (!still) {
-        // The line fades at the ends of each block, so it never seems to jump.
-        const u = (p * 2) % 1;
-        g.globalAlpha = 0.75 * Math.max(0, Math.min(1, u * 6, (1 - u) * 6));
-        g.fillStyle = INK;
-        g.fillRect(xAt(p, third) - 1, 0, 2, H);
-      }
 
-      for (const [id, grp] of groups) {
+      // Empty places, and the line the price settles on.
+      g.fillStyle = INK;
+      g.globalAlpha = 0.1;
+      for (const side of [0, 1] as const) {
+        for (let i = 0; i < L.places; i++) {
+          const { x, y } = L.at(side, i);
+          g.beginPath();
+          g.arc(x, y, 2, 0, 7);
+          g.fill();
+        }
+      }
+      g.fillRect(L.third + L.pad, L.mid - 0.5, L.w, 1);
+
+      // One bar per slot: two to seal with each leader, two to open. They fill
+      // as time runs, then fade while the next batch starts.
+      const bar = (column: number, i: number, of: number, from: number, colour: string) => {
+        const gap = 4;
+        const bw = (L.w - gap * (of - 1)) / of;
+        const x = column * L.third + L.pad + i * (bw + gap);
+        const draw = (alpha: number, share: number) => {
+          if (alpha <= 0 || share <= 0) return;
+          g.save();
+          g.beginPath();
+          g.roundRect(x, H - 24, bw, 4, 2);
+          g.clip();
+          g.globalAlpha = alpha;
+          g.fillRect(x, H - 24, bw * share, 4);
+          g.restore();
+        };
+        g.fillStyle = INK;
+        draw(0.1, 1);
+        g.fillStyle = colour;
+        const now = p * WINDOW;
+        // Full since the last batch, until this one has begun.
+        draw(1 - now / 0.8, 1);
+        draw(1, Math.min(1, now - from));
+      };
+      for (let i = 0; i < S.perLeader; i++) {
+        bar(0, i, S.perLeader, i, leaderA);
+        bar(2, i, S.perLeader, S.perLeader + i, leaderB);
+      }
+      for (let i = 0; i < S.revealLen; i++) bar(1, i, S.revealLen, i, INK);
+
+      for (const [id, grp] of all) {
         const b = batchById(S, id);
         for (const o of mk.mine) {
           if (o.batch !== id || grp.mine.has(o.id)) continue;
@@ -119,57 +181,55 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
           if (l && now < l.when) continue;
           grp.mine.add(o.id);
           landing.current.delete(o.id);
-          grp.balls.push({ x: xAt(l?.p ?? 0.25, third), y: l?.y ?? lineY, r: 11, size: 11, alpha: 1, u: 0.5, v: 0.5, at: l?.p ?? 0.25, mine: true, born: true });
+          const side = l?.side ?? (p < 0.5 ? 0 : 1);
+          const place = grp.balls.filter((q) => q.born && q.side === side).length;
+          grp.balls.push({ ...L.at(side, place), r: L.r * 1.7, alpha: 1, side, place, at: p, mine: true, born: true });
         }
         const closed = mk.slot >= b.commitEnd;
         const done = mk.slot >= b.revealEnd;
         const gone = id < cur - 1n;
         const rolled = done && mk.ticks.findLast((x) => x.id === id)?.rolled === true;
         const k = 1 - Math.exp(-dt * (still ? 60 : 9));
+        const line = closed ? grp.balls.filter((q) => q.born).sort((a, b) => a.side - b.side || a.place - b.place) : [];
         let seen = false;
-        for (const q of grp.balls) {
-          if (!q.born) {
-            if (!closed && p < q.at) continue;
-            q.born = true;
-            q.x = xAt(q.at, third);
-            q.y = TOP + q.v * area;
-          }
-          const left = q.at < 0.5 ? 0 : 2 * third;
-          let tx = Math.max(left + 12, Math.min(left + third - 12, xAt(q.at, third)));
-          let ty = TOP + q.v * area;
-          let a = 1;
-          if (closed) {
-            tx = third + 26 + q.u * (third - 52);
-            if (done) ty = lineY;
-          }
-          if (rolled) {
-            ty = H + 30;
-            a = 0;
-          } else if (gone) {
-            // Together at last: the line closes up on its middle as it fades.
-            tx = 1.5 * third + (tx - 1.5 * third) * 0.25;
-            a = 0;
-          }
-          // Each ball moves at its own pace, so the crowd flows instead of sliding as a block.
-          const kk = Math.min(1, k * (0.6 + q.u * 0.9));
-          q.x += (tx - q.x) * kk;
-          q.y += (ty - q.y) * kk;
-          q.r += (q.size - q.r) * Math.min(1, k * 1.6);
-          q.alpha += (a - q.alpha) * k;
-          if (q.alpha < 0.02) continue;
-          seen = true;
-          g.globalAlpha = q.mine ? q.alpha : q.alpha * OTHERS;
-          g.fillStyle = q.mine ? YOU : INK;
-          g.beginPath();
-          g.arc(q.x, q.y, q.r, 0, 7);
-          g.fill();
-          if (q.mine) {
-            g.lineWidth = 3;
-            g.strokeStyle = "#fff";
-            g.stroke();
+        // Yours is drawn last, on top.
+        for (const mine of [false, true]) {
+          for (const q of grp.balls) {
+            if (q.mine !== mine) continue;
+            if (!q.born) {
+              if (!closed && p < q.at) continue;
+              q.place = grp.balls.filter((o) => o.born && o.side === q.side).length;
+              q.born = true;
+              Object.assign(q, L.at(q.side, q.place));
+            }
+            let to = L.at(q.side, q.place);
+            if (closed) {
+              const j = line.indexOf(q);
+              // Three rows on arrival, one line once the price is known.
+              to = { x: L.third + L.pad + L.r + (Math.max(0, j) / Math.max(1, line.length - 1)) * (L.w - 2 * L.r), y: L.mid + (done ? 0 : ((j % 3) - 1) * L.step) };
+            }
+            const away = gone || rolled;
+            // Each moves at its own pace, so the row flows instead of sliding as a block.
+            const kk = Math.min(1, k * (0.75 + ((q.place * 7) % 5) * 0.12));
+            q.x += (to.x - q.x) * kk;
+            q.y += (to.y - q.y) * kk;
+            q.r += ((mine ? L.r * 1.45 : L.r) - q.r) * Math.min(1, k * 1.6);
+            q.alpha += ((away ? 0 : 1) - q.alpha) * k;
+            if (q.alpha < 0.02) continue;
+            seen = true;
+            g.globalAlpha = q.alpha;
+            g.fillStyle = mine ? YOU : q.side ? leaderB : leaderA;
+            g.beginPath();
+            g.arc(q.x, q.y, q.r, 0, 7);
+            g.fill();
+            if (mine) {
+              g.lineWidth = 3;
+              g.strokeStyle = "#fff";
+              g.stroke();
+            }
           }
         }
-        if (gone && !seen) groups.delete(id);
+        if (gone && !seen) all.delete(id);
       }
       g.globalAlpha = 1;
     });
@@ -183,22 +243,22 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
   const total = b && m.slot !== null ? sealedSoFar(S, b.id, m.slot, m.ref) + m.mine.filter((o) => o.batch === b.id).length : 0;
   const first = b && m.slot !== null ? sealedSoFar(S, b.id, m.slot < b.commitStart + BigInt(S.perLeader) ? m.slot : b.commitStart + BigInt(S.perLeader) - 1n, m.ref) : 0;
   const last = m.ticks[m.ticks.length - 1];
-  const half = "flex flex-col p-4 sm:p-5";
-  const count = "mt-0.5 font-display text-[1.75rem] font-medium leading-none tracking-[-0.045em]";
-  const unit = "text-[15px] font-normal tracking-normal opacity-75";
+  const name = "flex items-center gap-2 truncate text-muted";
+  const count = "mt-1 font-display text-[1.75rem] font-medium leading-none tracking-[-0.045em]";
+  const unit = "text-[15px] font-normal tracking-normal text-muted";
   return (
     <section aria-label="The batch taking orders now" className="h-full min-w-0">
-      <div ref={box} className={`relative grid h-full min-h-[13rem] grid-cols-3 overflow-hidden text-[13px] sm:text-[15px] ${CORNER}`}>
-        <div className={`${half} bg-leader-a text-on`}>
-          <p className="truncate font-medium">First leader</p>
+      <div ref={box} className={`relative grid h-full min-h-[13rem] grid-cols-3 overflow-hidden bg-mist text-[13px] sm:text-[15px] ${CORNER}`}>
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className={name}><span className="size-2.5 shrink-0 rounded-full bg-leader-a max-sm:hidden" aria-hidden />First leader</p>
           <p className={count}><Digits text={String(first)} /> <span className={unit}>sealed</span></p>
         </div>
-        <div className={`${half} bg-mist`}>
-          <p className="truncate font-medium">{last?.rolled ? "Rolled over" : "One price"}</p>
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className={name}>{last?.rolled ? "Rolled over" : "One price"}</p>
           <p className={count}>{last?.rolled ? <span className="block text-[13px] leading-snug tracking-normal text-muted">One leader left, so these orders join the next batch.</span> : <Digits text={last?.price ? formatUnits(last.price, 2) : "0.00"} />}</p>
         </div>
-        <div className={`${half} bg-leader-b text-on`}>
-          <p className="truncate font-medium">Second leader</p>
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className={name}><span className="size-2.5 shrink-0 rounded-full bg-leader-b max-sm:hidden" aria-hidden />Second leader</p>
           <p className={count}><Digits text={String(Math.max(0, total - first))} /> <span className={unit}>sealed</span></p>
         </div>
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />

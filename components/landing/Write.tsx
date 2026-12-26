@@ -40,7 +40,7 @@ export function Write() {
   const c = useCommitment(`${side}|${size}|${limit}`);
   const hash = c?.hash ?? "·".repeat(64);
   return (
-    <section data-stop className="bg-mist">
+    <section data-stop="Write an order" className="bg-mist">
       <div className={`grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16 ${SCREEN} ${GUTTER}`}>
         <div className="grid gap-3 max-lg:order-2 sm:grid-cols-2">
           <div className={`flex flex-col bg-white p-6 sm:p-8 ${CORNER}`}>

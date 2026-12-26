@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
+import { QUESTIONS, secs } from "@/lib/questions";
 import { Pill } from "../landing/Pill";
 import { Rise, Words } from "../landing/Reveal";
 import { ScrollMeter } from "../landing/ScrollMeter";
@@ -66,8 +67,6 @@ function Table({ head, rows, label }: { head: string[]; rows: ReactNode[][]; lab
     </div>
   );
 }
-
-const secs = (slots: number) => `${((slots * 400) / 1000).toFixed(1)} s`;
 
 export function Docs() {
   return (
@@ -259,27 +258,3 @@ export function Docs() {
     </SmoothScroll>
   );
 }
-
-const QUESTIONS: [string, string][] = [
-  ["Can I trade on it today?", "Not yet. The on-chain program and wallets come next, on devnet first."],
-  [
-    "Does it stop every kind of MEV?",
-    "No. It hides what’s in an open batch and gives every fill one price, which takes away the room a sandwich needs. A leader can still drop blocks. That’s what the rollover is for.",
-  ],
-  [
-    "What if one validator leads twice in a row?",
-    "Then it has both halves of the batch. The program counts leader turns, not identities, so it can’t tell.",
-  ],
-  [
-    "How much slower is it than a normal swap?",
-    `Orders close about ${secs(4)} after the batch opens, and it settles after about ${secs(6)}, or later if it rolls over.`,
-  ],
-  [
-    "What if my order is never opened?",
-    "It doesn’t fill, and it loses its bond. That stops people from sealing orders they won’t stand behind.",
-  ],
-  [
-    "Can a leader leave my order out?",
-    "Yes. It can’t read a sealed order, but it can ignore one. By default both slots for opening orders belong to the second leader. The plan is to spread them across two turns.",
-  ],
-];

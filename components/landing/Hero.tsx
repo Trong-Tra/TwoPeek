@@ -13,7 +13,7 @@ export function Hero() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   return (
-    <section ref={ref} data-stop className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_60%_38%,var(--stage))]">
+    <section ref={ref} data-stop="Start" className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_60%_38%,var(--stage))]">
       <h1
         className={`${DISPLAY} relative pt-24 text-[clamp(3.3rem,min(11vw,24vh),14rem)] [text-wrap:wrap]! max-lg:max-w-[9ch] sm:pt-28 lg:pt-[max(4.75rem,10.5vh)] lg:leading-[0.92] ${GUTTER} max-lg:box-content`}
       >

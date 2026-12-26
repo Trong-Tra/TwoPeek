@@ -3,11 +3,12 @@
 // Stands in for the browser's scroll bar: one dot per section in a small white
 // pill. The dot you are on stretches into the two leader colours, and hands
 // over to its neighbour as you scroll. It grows gently under the pointer; press or
-// drag it to glide through the page.
-import { motion, useMotionValue, useScroll, useTransform, type MotionValue } from "motion/react";
+// drag it to glide through the page. Beside it a label names the section you are
+// heading for, and phones that can (Android) give a light tick at each one.
+import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { linger } from "@/lib/scroll/pace";
-import { marks, page } from "./stops";
+import { marks, page, type Mark } from "./stops";
 import { EASE } from "./type";
 
 const DOT = 5;
@@ -35,12 +36,16 @@ export function ScrollMeter() {
   const bar = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const [held, setHeld] = useState(false);
-  const [stops, setStops] = useState<number[]>([]);
+  const [stops, setStops] = useState<Mark[]>([]);
+  // The section the pointer is at, and how far down the window it is.
+  const [aim, setAim] = useState(0);
+  const aimed = useRef(0);
+  const labelY = useSpring(0, { stiffness: 420, damping: 38 });
   const places = useMotionValue<number[]>([]);
   useEffect(() => {
     const read = () => {
-      const m = marks().filter((y, i, all) => !i || y - all[i - 1] > 40);
-      places.set(m);
+      const m = marks().filter((s, i, all) => !i || s.y - all[i - 1].y > 40);
+      places.set(m.map((s) => s.y));
       setStops(m);
     };
     // Read after the page has laid itself out: panels place their marks late.
@@ -67,14 +72,24 @@ export function ScrollMeter() {
   });
   if (stops.length < 2) return null;
 
-  /** Glides to the place under the pointer, lingering around each section. */
-  const follow = (e: PointerEvent) => {
+  /** Names the place under the pointer and, while held, glides there, lingering around each section. */
+  const follow = (e: PointerEvent, go: boolean) => {
     const r = bar.current?.getBoundingClientRect();
     if (!r) return;
     const pad = PAD * (r.height / (bar.current?.offsetHeight || r.height));
     const f = Math.min(1, Math.max(0, (e.clientY - r.top - pad) / (r.height - 2 * pad))) * (stops.length - 1);
+    const y = Math.min(r.bottom - pad, Math.max(r.top + pad, e.clientY));
+    if (over || held) labelY.set(y);
+    else labelY.jump(y);
+    const next = Math.round(f);
+    if (next !== aimed.current) {
+      aimed.current = next;
+      setAim(next);
+      if (go && e.pointerType === "touch") navigator.vibrate?.(12);
+    }
+    if (!go) return;
     const i = Math.min(stops.length - 2, Math.floor(f));
-    page.to(stops[i] + (stops[i + 1] - stops[i]) * linger(f - i));
+    page.to(stops[i].y + (stops[i + 1].y - stops[i].y) * linger(f - i));
   };
   const release = () => setHeld(false);
   return (
@@ -85,17 +100,54 @@ export function ScrollMeter() {
       transition={{ delay: 0.9, duration: 0.7, ease: EASE }}
       className="pointer-events-none fixed inset-y-0 right-1 z-40 flex items-center sm:right-2"
     >
+      <AnimatePresence>
+        {(over || held) && stops[aim]?.name && (
+          <motion.div
+            key="label"
+            style={{ y: labelY }}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 16 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            className="absolute right-[4.25rem] top-0 max-sm:right-20"
+          >
+            <motion.div
+              layout
+              transition={{ duration: 0.35, ease: EASE }}
+              style={{ borderRadius: 999 }}
+              className="-translate-y-1/2 overflow-hidden whitespace-nowrap bg-ink px-4 py-2 shadow-[0_0_0_1.5px_rgb(255_255_255/0.9)] text-[15px] font-medium text-white"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={aim}
+                  layout="position"
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.3, ease: EASE }}
+                  className="block"
+                >
+                  {stops[aim].name}
+                </motion.span>
+              </AnimatePresence>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <div className="max-sm:origin-right max-sm:scale-[0.8]">
         <motion.div
           ref={bar}
-          onPointerEnter={() => setOver(true)}
+          onPointerEnter={(e) => {
+            follow(e, false);
+            setOver(true);
+          }}
           onPointerLeave={() => setOver(false)}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setHeld(true);
-            follow(e);
+            follow(e, true);
           }}
-          onPointerMove={(e) => held && follow(e)}
+          onPointerMove={(e) => follow(e, held)}
           onPointerUp={release}
           onPointerCancel={release}
           animate={{ scale: over || held ? 1.5 : 1 }}

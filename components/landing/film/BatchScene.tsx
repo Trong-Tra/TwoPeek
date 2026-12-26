@@ -3,10 +3,10 @@
 // One batch, told with three objects: two jars (one per leader) fill with
 // orders, a padlock shuts on them, and a balance scale settles level. The
 // orders are the thread between them. Everything follows one clock.
-import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
 import type { Scenario } from "@/lib/story/scenario";
@@ -72,7 +72,8 @@ function shapes() {
   bow.add(new THREE.CatmullRomCurve3(over));
   bow.add(new THREE.LineCurve3(new THREE.Vector3(r, top, 0), new THREE.Vector3(r, -0.3, 0)));
   const shackle = new THREE.TubeGeometry(bow as unknown as THREE.Curve<THREE.Vector3>, 90, 0.17, 18);
-  return { jar, lid, pan, foot, body, keyhole, shackle };
+  const bar = new RoundedBoxGeometry(ARM * 2 + 0.24, 0.2, 0.24, 4, 0.1);
+  return { jar, lid, pan, foot, body, keyhole, shackle, bar };
 }
 
 function buildOrders(s: Scenario, youId: number) {
@@ -306,9 +307,9 @@ function Story({ p, scenario, youId, place, still }: BatchProps) {
           <meshStandardMaterial color={palette.solidA} roughness={0.28} />
         </mesh>
         <group ref={beam} position={[0, 3.75, 0]}>
-          <RoundedBox args={[ARM * 2 + 0.24, 0.2, 0.24]} radius={0.1} smoothness={4} castShadow receiveShadow>
+          <mesh geometry={g.bar} castShadow receiveShadow>
             <meshStandardMaterial color={palette.solidB} roughness={0.28} />
-          </RoundedBox>
+          </mesh>
           <mesh rotation-x={Math.PI / 2} castShadow>
             <cylinderGeometry args={[0.24, 0.24, 0.34, 32]} />
             <meshStandardMaterial color={STEEL} metalness={0.85} roughness={0.22} />

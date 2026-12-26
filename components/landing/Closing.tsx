@@ -26,7 +26,7 @@ export function Closing() {
   const arrived = useTransform(shut, [0.8, 1], [0, 1]);
   const hint = useTransform(() => arrived.get() * words.get());
   return (
-    <footer ref={ref} data-stop className={`relative bg-[radial-gradient(90%_80%_at_50%_50%,var(--stage))] ${still ? "" : "h-[180svh]"}`}>
+    <footer ref={ref} data-stop="Seal your first order" className={`relative bg-[radial-gradient(90%_80%_at_50%_50%,var(--stage))] ${still ? "" : "h-[180svh]"}`}>
       <div className="sticky top-0 h-[100svh] min-h-[640px] overflow-hidden">
         <h2 className={`${DISPLAY} pt-24 text-[clamp(3.3rem,min(9.35vw,22vh),12rem)] max-lg:max-w-[9ch] sm:pt-28 lg:whitespace-nowrap lg:pt-[max(4.75rem,11.5vh)] lg:leading-[0.92] ${GUTTER} max-lg:box-content`}>
           <Words text="Seal your first order." />

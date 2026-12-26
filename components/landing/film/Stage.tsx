@@ -15,6 +15,8 @@ const canDraw = () => {
   }
   return webgl;
 };
+/** Scenes below the fold set up one after another, so no two share a moment. */
+let queued = 0;
 const never = () => () => {};
 
 export function Stage({ flat, children }: { flat: string; children: (s: { active: boolean; still: boolean }) => ReactNode }) {
@@ -26,8 +28,11 @@ export function Stage({ flat, children }: { flat: string; children: (s: { active
   // Below the fold, set up once the page has settled rather than mid-scroll.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setSettled(true), 2500);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => setSettled(true), 1500 + 1500 * queued++);
+    return () => {
+      clearTimeout(t);
+      queued--;
+    };
   }, []);
   return (
     <div ref={ref} className="absolute inset-0" aria-hidden>

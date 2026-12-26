@@ -3,12 +3,13 @@
 // Hero object: the logo as the thing it stands for. A white door in two leaves
 // with a keyhole cut through both; behind it a room, blue on the first leader's
 // side, aqua on the second's, with a wall between them. Each side holds half of
-// what is in there, your order included. Only when both leaves open does the
-// wall go and do the orders come out.
+// what is in there: your order comes apart into two halves, one in each room,
+// and is whole again only when both leaves open and the orders come out.
 import { useFrame, useThree } from "@react-three/fiber";
 import type { MotionValue } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
 import { Studio, VIEW_H, type SceneProps } from "./Studio";
@@ -18,6 +19,11 @@ const COUNT = 46;
 /** Half the door's width, half its height, the room's depth, a leaf's thickness. */
 const [W, H, D, LEAF] = [1.62, 2.12, 1.5, 0.2];
 const ROUND = 0.3;
+/** Each leader's side of the door. */
+const SIDES = [
+  { s: -1, tone: palette.solidA, deep: palette.insideA },
+  { s: 1, tone: palette.solidB, deep: palette.insideB },
+];
 /** One round of the hero: shut with a view through the keyhole, open, shut again. Seconds. */
 const LOOP = 11;
 const OPENING = [
@@ -28,6 +34,9 @@ const OPENING = [
   [9, 1],
   [LOOP, 1],
 ] as const;
+
+/** How far each half of your order sits from the wall, and how far it turns its cut face to you. */
+const [APART, TURN] = [0.13, 0.1];
 
 /** The right half of the keyhole, from the logo: a round top on a widening foot. */
 const HOLE = { r: 0.8, y: 0.44, neck: 0.33, neckY: -0.29, foot: 0.655, footY: -1.27 };
@@ -63,27 +72,95 @@ function leafGeometry() {
   return g;
 }
 
-/** A closed box with rounded corners, open to the front: only its white outside is seen. */
+/** The right half of a ball, with a soft edge around its flat cut face. */
+function halfBall() {
+  const [r, e] = [1, 0.015];
+  const pts = [new THREE.Vector2(0, 0)];
+  for (let i = 0; i <= 6; i++) {
+    const a = -Math.PI / 2 + (i / 6) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, e + Math.sin(a) * e));
+  }
+  for (let i = 1; i <= 24; i++) {
+    const a = (i / 24) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(Math.max(0, Math.cos(a) * r), e + Math.sin(a) * (r - e)));
+  }
+  // Turned around y, then laid on its side so the cut faces -x.
+  const g = new THREE.LatheGeometry(pts, 48).rotateZ(-Math.PI / 2);
+  // The cut is a shade lighter than the skin, so it shows as a cut.
+  const at = g.getAttribute("position");
+  const [skin, cut] = [new THREE.Color(palette.you), new THREE.Color(palette.muted)];
+  const tone = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i++) (at.getX(i) < 0.004 ? cut : skin).toArray(tone, i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(tone, 3));
+
+  return g;
+}
+
+/** A rounded rectangle, `inset` smaller than the doorway. */
+function outline<T extends THREE.Path>(s: T, inset: number): T {
+  const [w, h, r] = [W - inset, H - inset, Math.max(0.05, ROUND - inset)];
+  s.moveTo(-w + r, -h);
+  s.lineTo(w - r, -h);
+  s.absarc(w - r, -h + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(w, h - r);
+  s.absarc(w - r, h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(-w + r, h);
+  s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(-w, -h + r);
+  s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
+/** The white case around the room, open to the front. */
 function caseGeometry() {
-  const path = (s: THREE.Path, w: number, h: number, r: number) => {
-    s.moveTo(-w + r, -h);
-    s.lineTo(w - r, -h);
-    s.absarc(w - r, -h + r, r, -Math.PI / 2, 0, false);
-    s.lineTo(w, h - r);
-    s.absarc(w - r, h - r, r, 0, Math.PI / 2, false);
-    s.lineTo(-w + r, h);
-    s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
-    s.lineTo(-w, -h + r);
-    s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-  };
-  const s = new THREE.Shape();
-  path(s, W + 0.1, H + 0.1, ROUND + 0.1);
-  const hole = new THREE.Path();
-  path(hole, W, H, ROUND);
-  s.holes.push(hole);
+  const s = outline(new THREE.Shape(), -0.1);
+  s.holes.push(outline(new THREE.Path(), 0));
   const g = new THREE.ExtrudeGeometry(s, { depth: D + LEAF, bevelSize: 0.03, bevelThickness: 0.03, bevelOffset: -0.03, bevelSegments: 4, curveSegments: 16 });
   g.translate(0, 0, -D);
   return g;
+}
+
+/** The lip the leaves shut against: it hides the room behind the gap around them. */
+function stopGeometry() {
+  const s = outline(new THREE.Shape(), -0.02);
+  s.holes.push(outline(new THREE.Path(), 0.13));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 16 });
+  g.translate(0, 0, -0.115);
+  return g;
+}
+
+/** The right half of the room, in one piece: a rounded back in the leader's colour, a deeper floor, ceiling and side. */
+function roomGeometry(tone: string, deep: string) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -H);
+  s.lineTo(W - ROUND, -H);
+  s.absarc(W - ROUND, -H + ROUND, ROUND, -Math.PI / 2, 0, false);
+  s.lineTo(W, H - ROUND);
+  s.absarc(W - ROUND, H - ROUND, ROUND, 0, Math.PI / 2, false);
+  s.lineTo(0, H);
+  const z = -(D + 0.1) / 2;
+  const parts = [
+    new THREE.ShapeGeometry(s, 16).translate(0, 0, -D + 0.02),
+    new THREE.PlaneGeometry(D - 0.1, H * 2 - 0.32).rotateY(-Math.PI / 2).translate(W - 0.005, 0, z),
+    ...[-1, 1].map((v) => new THREE.PlaneGeometry(W - 0.16, D - 0.1).rotateX((v * Math.PI) / 2).translate((W - 0.16) / 2, v * (H - 0.005), z)),
+  ];
+  const g = mergeGeometries(parts);
+  const back = parts[0].getAttribute("position").count;
+  const c = [new THREE.Color(tone), new THREE.Color(deep)];
+  const paint = new Float32Array(g.getAttribute("position").count * 3);
+  for (let i = 0; i < paint.length / 3; i++) c[i < back ? 0 : 1].toArray(paint, i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(paint, 3));
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+
+/** Lit from within a little, so the room's colours stay clear behind the door. */
+function roomMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * 0.16;");
+  };
+  return m;
 }
 
 function leafMaterial(color: string) {
@@ -129,19 +206,19 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
   const right = useRef<THREE.Group>(null);
   const wall = useRef<THREE.Group>(null);
   const orders = useRef<THREE.InstancedMesh>(null);
+  const yours = useRef<(THREE.Mesh | null)[]>([]);
   const tilt = useRef({ x: 0, y: 0 });
   const pointer = useRef({ x: 0, y: 0 });
 
-  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry() }), []);
-  const mats = useMemo(() => [leafMaterial(palette.solidA), leafMaterial(palette.solidB)], []);
+  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), stop: stopGeometry(), rooms: SIDES.map((c) => roomGeometry(c.tone, c.deep)), half: halfBall() }), []);
+  const mats = useMemo(() => ({ leaves: SIDES.map((c) => leafMaterial(c.tone)), room: roomMaterial() }), []);
   const cloud = useMemo(() => buildCloud(), []);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), o: new THREE.Vector3(), s: new THREE.Vector3(), q: new THREE.Quaternion(), hand: new THREE.Vector3(), d: new THREE.Vector3() }), []);
 
   useEffect(
     () => () => {
-      geo.leaf.dispose();
-      geo.box.dispose();
-      mats.forEach((m) => m.dispose());
+      Object.values(geo).flat().forEach((g) => g.dispose());
+      [...mats.leaves, mats.room].forEach((m) => m.dispose());
     },
     [geo, mats],
   );
@@ -217,55 +294,62 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         q.push.lerp(d, 1 - Math.exp(-dt * 7));
         o.add(q.push);
       }
+      // In two while it is inside, whole before it leaves the doorway.
+      const split = q.you ? 1 - ramp(f, 0, 0.4) : 0;
+      if (q.you) {
+        yours.current.forEach((h, j) => {
+          if (!h) return;
+          const s = j ? 1 : -1;
+          h.visible = split > 0;
+          h.position.set(o.x + s * APART * split, o.y, o.z);
+          h.rotation.set(0, s * TURN * split, 0);
+          h.scale.set(s * q.r, q.r, q.r);
+        });
+      }
       G.localToWorld(o);
-      tmp.m.compose(o, tmp.q, tmp.s.setScalar(q.r * G.scale.x));
+      tmp.m.compose(o, tmp.q, tmp.s.setScalar(split > 0 ? 1e-5 : q.r * G.scale.x));
       O.setMatrixAt(i, tmp.m);
     });
     O.instanceMatrix.needsUpdate = true;
   });
 
-  const sides = [
-    { s: -1, tone: palette.solidA, deep: palette.insideA },
-    { s: 1, tone: palette.solidB, deep: palette.insideB },
-  ];
   return (
     <>
       <group ref={root}>
         <mesh geometry={geo.box} castShadow receiveShadow>
           <meshStandardMaterial color="#ffffff" roughness={0.34} />
         </mesh>
-        {/* The room: lit from within, so its colours stay clear behind the door. */}
-        {sides.map(({ s, tone, deep }) => (
-          <group key={tone}>
-            <mesh position={[(s * W) / 2, 0, -D + 0.02]} castShadow>
-              <planeGeometry args={[W, H * 2]} />
-              <meshStandardMaterial color={tone} emissive={tone} emissiveIntensity={0.16} roughness={0.7} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh position={[s * (W - 0.005), 0, -D / 2]} rotation-y={(-s * Math.PI) / 2}>
-              <planeGeometry args={[D, H * 2]} />
-              <meshStandardMaterial color={deep} emissive={deep} emissiveIntensity={0.16} roughness={0.7} />
-            </mesh>
-            {[-1, 1].map((v) => (
-              <mesh key={v} position={[(s * W) / 2, v * (H - 0.005), -D / 2]} rotation-x={(v * Math.PI) / 2}>
-                <planeGeometry args={[W, D]} />
-                <meshStandardMaterial color={deep} emissive={deep} emissiveIntensity={0.16} roughness={0.7} />
-              </mesh>
-            ))}
-          </group>
+        <mesh geometry={geo.stop} receiveShadow>
+          <meshStandardMaterial color="#ffffff" roughness={0.34} />
+        </mesh>
+        {SIDES.map(({ s }, i) => (
+          <mesh key={s} geometry={geo.rooms[i]} material={mats.room} scale-x={s} castShadow />
         ))}
         <group ref={wall} position-z={-D}>
-          {sides.map(({ s, deep }) => (
+          {SIDES.map(({ s, deep }) => (
             <mesh key={deep} position={[s * 0.012, 0, (D - 0.02) / 2]} rotation-y={(s * Math.PI) / 2}>
               <planeGeometry args={[D - 0.02, H * 2]} />
               <meshStandardMaterial color={deep} emissive={deep} emissiveIntensity={0.16} roughness={0.7} />
             </mesh>
           ))}
         </group>
+        {[0, 1].map((i) => (
+          <mesh
+            key={i}
+            geometry={geo.half}
+            castShadow
+            ref={(el) => {
+              yours.current[i] = el;
+            }}
+          >
+            <meshStandardMaterial vertexColors roughness={0.24} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
         <group ref={left} position-x={-W}>
-          <mesh geometry={geo.leaf} material={mats[0]} scale={[-1, 1, 1]} castShadow receiveShadow />
+          <mesh geometry={geo.leaf} material={mats.leaves[0]} scale={[-1, 1, 1]} castShadow receiveShadow />
         </group>
         <group ref={right} position-x={W}>
-          <mesh geometry={geo.leaf} material={mats[1]} castShadow receiveShadow />
+          <mesh geometry={geo.leaf} material={mats.leaves[1]} castShadow receiveShadow />
         </group>
       </group>
       <instancedMesh ref={orders} args={[undefined, undefined, COUNT]} frustumCulled={false} castShadow>

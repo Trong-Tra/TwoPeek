@@ -89,7 +89,7 @@ export function Sandwich() {
   ];
 
   return (
-    <section data-stop className="bg-bg">
+    <section data-stop="Try to sandwich it" className="bg-bg">
       <div className={`flex flex-col gap-6 ${SCREEN} ${GUTTER}`}>
         <div className="grid items-end gap-6 lg:grid-cols-[1fr_auto] lg:gap-16">
           <div>
