@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
 import { QUESTIONS, secs } from "@/lib/questions";
+import { UPDATES } from "@/lib/updates";
 import { Pill } from "../landing/Pill";
 import { Rise, Words } from "../landing/Reveal";
 import { ScrollMeter } from "../landing/ScrollMeter";
@@ -13,6 +14,7 @@ import { ForkFigure } from "./ForkFigure";
 import { PriceFigure } from "./PriceFigure";
 import { BATCH_CODE, CLEAR_CODE, HASH_CODE, RUN_CODE } from "./snippets";
 
+const SIMD = "https://github.com/solana-foundation/solana-improvement-documents/pull/498";
 const BODY = "max-w-[62ch] space-y-4 text-[17px] leading-[1.55] text-pretty text-muted [&_strong]:font-medium [&_strong]:text-text";
 
 /** One section: the text on the left, what it talks about on the right. */
@@ -202,6 +204,40 @@ export function Docs() {
               </Section>
 
               <Section
+                id="leader-span"
+                title="Ready for 2-slot leaders"
+                aside={
+                  <Table
+                    label="Batches with 4-slot and 2-slot leaders"
+                    head={["", "4-slot leaders, today", "2-slot leaders"]}
+                    rows={[
+                      ["A new batch", "every 1.6 s", "every 0.8 s"],
+                      ["Slots from each leader", "1 to 4", "1 or 2"],
+                      ["Default batch", "half of each turn", "all of each turn"],
+                      ["Orders close, 2-2-2", secs(4), secs(4)],
+                      ["Fork rule", "both leaders must survive", "unchanged"],
+                    ]}
+                  />
+                }
+              >
+                <p>
+                  Solana may cut each leader’s turn from four slots to two. The proposal is{" "}
+                  <a href={SIMD} target="_blank" rel="noreferrer" className="font-medium text-text underline decoration-text/30 underline-offset-4 hover:decoration-text">
+                    SIMD-0497
+                  </a>
+                  , behind one feature gate. Shorter turns mean less time for one leader to reorder or delay orders.
+                </p>
+                <p>
+                  TwoPeek is built for both. The leader span is a setting, not a fixed number, and the site already reads it from the real leader schedule.{" "}
+                  <strong>When the chain moves to two slots, TwoPeek changes one value.</strong>
+                </p>
+                <p>
+                  Where it stands: proposed in March 2026 and given a concept ACK in April. The pull request was closed as stale in June 2026 without merging, so
+                  the gate is not active. We follow it and will update this section when it moves.
+                </p>
+              </Section>
+
+              <Section
                 id="code"
                 title="In code"
                 aside={
@@ -250,6 +286,20 @@ export function Docs() {
                 <div className="pt-2">
                   <Pill href="/app">Open the app</Pill>
                 </div>
+              </Section>
+              <Section id="updates" title="Updates">
+                <ol className="space-y-8">
+                  {UPDATES.map((u) => (
+                    <li key={u.date} className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:gap-6">
+                      <time className="font-medium text-text">{u.date}</time>
+                      <ul className="list-disc space-y-1.5 pl-5 marker:text-text">
+                        {u.items.map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ol>
               </Section>
             </div>
           </article>

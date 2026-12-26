@@ -17,9 +17,11 @@ export const CONTENTS = [
     group: "Reference",
     items: [
       { id: "timing", text: "Slots and timing" },
+      { id: "leader-span", text: "2-slot leaders" },
       { id: "code", text: "In code" },
       { id: "questions", text: "Questions" },
       { id: "status", text: "What works today" },
+      { id: "updates", text: "Updates" },
     ],
   },
 ] as const;
