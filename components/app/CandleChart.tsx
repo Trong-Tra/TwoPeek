@@ -1,8 +1,10 @@
 "use client";
 
 // Batch prices over time. Each candle covers `span` hours; green ones rose, red
-// ones fell. As a line, only the closing prices show, joined up: the candles
-// close up onto it, and open again on the way back. Your fills are the dots in your own colour.
+// ones fell. `melt` takes them from candles, at 0, to a line of closing
+// prices, at 1: they thin out and close up onto the line, and every step
+// between is drawn too. Your fills are the dots in your own colour.
+import { useMotionValueEvent, type MotionValue } from "motion/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { feedIsMock } from "@/components/feed/useFeed";
 import { groupHours, HOUR, type Candle } from "@/lib/market/candles";
@@ -41,11 +43,15 @@ function axisLabels(candles: readonly Candle[], span: number, step: number) {
   });
 }
 
-export type Look = "candles" | "line";
+/** From 0 to 1 as `t` goes from `a` to `b`. */
+const ramp = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export const CandleChart = memo(function CandleChart({ hours, span, look, refPrice, mine }: { hours: Candle[]; span: number; look: Look; refPrice: bigint | null; mine: MyOrder[] }) {
+export const CandleChart = memo(function CandleChart({ hours, span, melt, refPrice, mine }: { hours: Candle[]; span: number; melt: MotionValue<number>; refPrice: bigint | null; mine: MyOrder[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
+  const [t, setT] = useState(() => melt.get());
+  useMotionValueEvent(melt, "change", setT);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
@@ -78,9 +84,15 @@ export const CandleChart = memo(function CandleChart({ hours, span, look, refPri
   const at = hover === null ? undefined : candles[hover];
   const grid = [0.1, 0.37, 0.63, 0.9].map((f) => Math.round(hi - (hi - lo) * f));
   const tone = (up: boolean) => (up ? UP : DOWN);
-  const line = look === "line";
-  // The colour of the newest candle, or of the whole line.
-  const lastTone = tone(!last || last.close >= (line ? candles[0].close : last.open));
+  const line = t > 0.5;
+  // While it melts, the handle sets the pace; nothing may lag behind it.
+  const melting = t > 0 && t < 1;
+  const body = mix(bar, 2.25, t);
+  const candleShow = 1 - ramp(t, 0.6, 1);
+  const lineShow = ramp(t, 0.1, 0.6);
+  // The line has one colour, for the whole stretch.
+  const lineTone = tone(!last || last.close >= candles[0].close);
+  const lastTone = line ? lineTone : tone(!last || last.close >= last.open);
   const points = candles.map((c, i) => `${x(i).toFixed(1)} ${y(c.close).toFixed(1)}`).join("L");
   const stroke = `M${points}`;
   const area = `${stroke}L${x(candles.length - 1).toFixed(1)} ${floor}L${x(0).toFixed(1)} ${floor}Z`;
@@ -89,10 +101,10 @@ export const CandleChart = memo(function CandleChart({ hours, span, look, refPri
     const i = candles.findLastIndex((c) => c.start <= o.time!);
     return i < 0 ? [] : [{ id: o.id, x: x(i), y: y(o.price) }];
   });
-  const ease = "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,opacity_.4s] motion-reduce:transition-none";
+  const ease = melting ? "" : "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,opacity_.4s] motion-reduce:transition-none";
 
   // The path is also a style, because only that can ease; browsers without it use the attribute.
-  const shift = "[transition:d_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,stroke_.5s] motion-reduce:transition-none";
+  const shift = melting ? "" : "[transition:d_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,stroke_.5s] motion-reduce:transition-none";
 
   return (
     <div ref={box} className="relative h-full min-h-0 overflow-hidden">
@@ -127,16 +139,16 @@ export const CandleChart = memo(function CandleChart({ hours, span, look, refPri
             // Keyed from the newest, so a change of span reshapes the same candles instead of swapping them.
             <g key={candles.length - i} opacity={hover === null || hover === i ? 1 : 0.45} className="transition-opacity duration-200">
               <rect className={ease} style={{ x: x(i) - bar / 2, y: base - vh, height: vh }} width={bar} fill={tone(up)} opacity={0.22} />
-              <rect className={ease} style={{ x: x(i) - 0.75, y: y(line ? c.close : c.high), height: line ? 0 : Math.max(1, y(c.low) - y(c.high)), opacity: line ? 0 : 1 }} width={1.5} fill={tone(up)} />
-              <rect className={ease} style={{ x: x(i) - bar / 2, y: y(line || up ? c.close : c.open), height: line ? 2 : Math.max(2, Math.abs(y(c.close) - y(c.open))), opacity: line ? 0 : 1 }} width={bar} fill={tone(up)} />
+              <rect className={ease} style={{ x: x(i) - 0.75, y: mix(y(c.high), y(c.close), t), height: mix(Math.max(1, y(c.low) - y(c.high)), 0, t), opacity: candleShow }} width={1.5} fill={tone(up)} />
+              <rect className={ease} style={{ x: x(i) - body / 2, y: mix(y(up ? c.close : c.open), y(c.close) - 1, t), height: mix(Math.max(2, Math.abs(y(c.close) - y(c.open))), 2, t), opacity: candleShow }} width={body} fill={tone(up)} />
             </g>
           );
         })}
         {last && (
-          <g className="transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: line ? 1 : 0 }} aria-hidden>
-            <path className={shift} d={area} style={{ d: `path("${area}")` }} fill={lastTone} opacity={0.08} />
-            <path className={shift} d={stroke} style={{ d: `path("${stroke}")` }} fill="none" stroke={lastTone} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
-            {at && <circle cx={x(hover!)} cy={y(at.close)} r={5} fill={lastTone} stroke="#fff" strokeWidth={2} />}
+          <g opacity={lineShow} aria-hidden>
+            <path className={shift} d={area} style={{ d: `path("${area}")` }} fill={lineTone} opacity={0.08} />
+            <path className={shift} d={stroke} style={{ d: `path("${stroke}")` }} fill="none" stroke={lineTone} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+            {at && line && <circle cx={x(hover!)} cy={y(at.close)} r={5} fill={lineTone} stroke="#fff" strokeWidth={2} />}
           </g>
         )}
         {labels.map((l) => {
