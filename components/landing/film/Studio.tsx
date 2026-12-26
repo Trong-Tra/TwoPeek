@@ -4,6 +4,7 @@ import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { palette } from "@/lib/palette";
+import { Smooth } from "./Smooth";
 import { lerp } from "./timeline";
 
 // Only what the scenes use: naming the parts keeps the rest of three out of the download.
@@ -146,10 +147,20 @@ export type Canvas3D = HTMLCanvasElement | OffscreenCanvas;
 export type Size = { width: number; height: number };
 export type Studio = { resize: (size: Size) => void; setActive: (active: boolean) => void; close: () => void };
 
-type Setup = { canvas: Canvas3D; size: Size; dpr: number; active: boolean; dark?: () => number; scene: ReactNode; onFail: () => void };
+type Setup = {
+  canvas: Canvas3D;
+  size: Size;
+  dpr: number;
+  active: boolean;
+  dark?: () => number;
+  /** Smooths edges afterwards (`Smooth.tsx`), far cheaper in a busy scene. Hairline gaps need the usual way. */
+  softEdges?: boolean;
+  scene: ReactNode;
+  onFail: () => void;
+};
 
 /** Opens the studio on a canvas and keeps drawing one scene in it. */
-export function openStudio({ canvas, size, dpr: full, active, dark, scene, onFail }: Setup): Studio {
+export function openStudio({ canvas, size, dpr: full, active, dark, softEdges = false, scene, onFail }: Setup): Studio {
   const root = createRoot(canvas);
   const now = { size, active, ready: false, dpr: full, closed: false };
   const onReady = () => {
@@ -170,7 +181,7 @@ export function openStudio({ canvas, size, dpr: full, active, dark, scene, onFai
         frameloop: !now.ready ? "never" : now.active ? "always" : "demand",
         dpr: now.dpr,
         // The usual film look greys strong colours; this one keeps them.
-        gl: { antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
+        gl: { antialias: !softEdges, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
         camera: { fov: 30, near: 1, far: 40, position: [0, 0, 14] },
       })
       .catch(onFail);
@@ -178,6 +189,7 @@ export function openStudio({ canvas, size, dpr: full, active, dark, scene, onFai
       <>
         <Lights dark={dark} />
         {scene}
+        {softEdges && <Smooth dark={dark} />}
         <Warm onReady={onReady} />
         {now.active && now.ready && <Pace dpr={now.dpr} full={full} set={setDpr} />}
       </>,
