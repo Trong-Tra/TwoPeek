@@ -85,13 +85,14 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [x] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
 - [x] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
 - [x] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
-- [ ] `feat(program): route the leftover through Orca` — at settle, CPI-swap only the batch's imbalance through the pair's Whirlpool.
+- [x] `feat(program): route the leftover through Orca` — a second, permissionless step after settle (`route_leftover`, 40 slots): CPI-swaps only the batch's unmatched part through the pair's Whirlpool, at one Orca price within every limit. Not on devnet until the redeploy.
 - [x] `feat(program): claim` — users pull fills.
 - [x] `feat(program): carry and expiry` — sealed orders in a rolled batch move to the next one; a batch nobody settles within 150 slots gives everything back.
 - [x] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
 - [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
-- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`.)
+- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`; Orca's real program on a snapshot of the devnet pool; a full 32-order settle is 44k CU.)
+- [x] `test(program): end to end on real slots` — `scripts/program-e2e.mjs` on the v3 build, locally via `scripts/local-validator.sh`; devnet after the redeploy.
 - [x] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA (SBPF v3); one market per pair on the test tokens (`scripts/program-markets.mjs`, `public/data/program.devnet.json`).
 
 ## M6 · Ship (Jan 14–16)
