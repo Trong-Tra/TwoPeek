@@ -12,6 +12,7 @@ import { palette } from "@/lib/palette";
 import { BatchStage, type StageHandle } from "./BatchStage";
 import { CandleChart, type Look } from "./CandleChart";
 import { Digits } from "./Digits";
+import { LookButton } from "./LookButton";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
@@ -20,15 +21,6 @@ import { marketPriceError, useMarket } from "./useMarket";
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
 const DAY = 24;
-const icon = (d: string) => (
-  <svg viewBox="0 0 20 20" className="mx-auto h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={d} />
-  </svg>
-);
-const LOOKS: { value: Look; text: string; icon: ReactNode }[] = [
-  { value: "candles", text: "Candles", icon: icon("M6 2.5v3M6 13.5v4M4 5.5h4v8H4zM14 3.5v3M14 11.5v4M12 6.5h4v5h-4z") },
-  { value: "line", text: "Line", icon: icon("M2.5 14 7 8.5l4 3.5 6.5-7.5") },
-];
 
 function Enter({ i, className, children }: { i: number; className: string; children: ReactNode }) {
   return (
@@ -87,9 +79,7 @@ export function TradeApp() {
               </p>
             </div>
             <div className="flex items-center gap-3 text-[15px] text-muted">
-              <div className="w-24">
-                <Segments label="Chart" options={LOOKS} value={look} onChange={setLook} />
-              </div>
+              <LookButton look={look} onChange={setLook} />
               <div className="w-52">
                 <Segments label="Time each candle or point covers" options={FRAMES} value={span} onChange={setSpan} />
               </div>
