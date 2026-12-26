@@ -9,10 +9,12 @@ pub mod clearing;
 pub mod error;
 pub mod order;
 pub mod schedule;
+pub mod settle;
 pub mod state;
 pub mod vault;
 
 use order::*;
+use settle::*;
 use vault::*;
 
 declare_id!("7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA");
@@ -49,5 +51,22 @@ pub mod twopeek {
     /// Opens a sealed order after its batch closes; locks its funds, returns the bond.
     pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 32]) -> Result<()> {
         order::reveal(ctx, side, size, limit, salt)
+    }
+
+    /// Anyone, after the reveal: checks the fork rule, then fills every opened
+    /// order at one price, or rolls the batch.
+    pub fn settle(ctx: Context<Settle>) -> Result<()> {
+        settle::settle(ctx)
+    }
+
+    /// Anyone, for any order once its batch is done: fills, refunds and bond
+    /// go to the owner's own vault and wallet.
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        settle::claim(ctx)
+    }
+
+    /// Moves a sealed order from a rolled batch into a later one.
+    pub fn carry(ctx: Context<Carry>, to_batch: u64) -> Result<()> {
+        settle::carry(ctx, to_batch)
     }
 }

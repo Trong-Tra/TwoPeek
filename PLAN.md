@@ -80,17 +80,19 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M5 · On-chain program (Jan 8–13)
 
-- [ ] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `per_leader` (k = 1..leader_span), `reveal_len`.
-- [ ] `feat(program): deposit/withdraw` — per-user vault balances.
-- [ ] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
-- [ ] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
-- [ ] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
+- [x] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `per_leader` (k = 1..leader_span), `reveal_len`.
+- [x] `feat(program): deposit/withdraw` — per-user vault balances.
+- [x] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
+- [x] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
+- [x] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
 - [ ] `feat(program): route the leftover through Orca` — at settle, CPI-swap only the batch's imbalance through the pair's Whirlpool.
-- [ ] `feat(program): claim` — users pull fills.
-- [ ] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
+- [x] `feat(program): claim` — users pull fills.
+- [x] `feat(program): carry and expiry` — sealed orders in a rolled batch move to the next one; a batch nobody settles within 150 slots gives everything back.
+- [x] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
 - [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
-- [ ] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover.
+- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`.)
+- [ ] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA; one market per pair on the test tokens.
 
 ## M6 · Ship (Jan 14–16)
 

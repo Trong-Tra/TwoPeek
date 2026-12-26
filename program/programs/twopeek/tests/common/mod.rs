@@ -233,3 +233,50 @@ impl World {
 }
 
 use anchor_lang::solana_program::sysvar::SysvarId;
+
+impl World {
+    pub fn settle(&mut self, settler: &Keypair, batch_id: u64) -> Result<(), String> {
+        let accounts = twopeek::accounts::Settle { settler: settler.pubkey(), market: self.market, batch: self.batch(batch_id), slot_hashes: SlotHashes::id() };
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Settle {})], settler, &[])
+    }
+
+    /// `by` pays the fee; anyone may claim.
+    pub fn claim(&mut self, by: &Keypair, owner: &Pubkey, batch_id: u64, commitment: Pubkey) -> Result<(), String> {
+        let vault = vault_of(&self.market, owner);
+        let accounts = twopeek::accounts::Claim {
+            market: self.market,
+            batch: self.batch(batch_id),
+            commitment,
+            owner: *owner,
+            vault,
+            vault_base: vault_token(&vault, &self.base),
+            vault_quote: vault_token(&vault, &self.quote),
+            base_escrow: pda(&[b"escrow", self.market.as_ref(), self.base.as_ref()]),
+            quote_escrow: pda(&[b"escrow", self.market.as_ref(), self.quote.as_ref()]),
+            token_program: spl_token::ID,
+        };
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Claim {})], by, &[])
+    }
+
+    pub fn carry(&mut self, owner: &Keypair, from: u64, to: u64, commitment: Pubkey) -> Result<(), String> {
+        let accounts = twopeek::accounts::Carry {
+            owner: owner.pubkey(),
+            market: self.market,
+            from: self.batch(from),
+            to: self.batch(to),
+            commitment,
+            system_program: anchor_lang::system_program::ID,
+        };
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Carry { to_batch: to })], owner, &[])
+    }
+
+    pub fn held(&self, owner: &Pubkey) -> (u64, u64) {
+        let v = vault_of(&self.market, owner);
+        (balance(&self.svm, &vault_token(&v, &self.base)), balance(&self.svm, &vault_token(&v, &self.quote)))
+    }
+
+    pub fn batch_state(&self, id: u64) -> twopeek::state::Batch {
+        let data = self.svm.get_account(&self.batch(id)).unwrap().data;
+        anchor_lang::AccountDeserialize::try_deserialize(&mut data.as_slice()).unwrap()
+    }
+}

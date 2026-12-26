@@ -30,4 +30,12 @@ pub enum TwoPeekError {
     HashMismatch,
     #[msg("Amount too large")]
     Overflow,
+    #[msg("The batch isn't finished yet")]
+    NotDone,
+    #[msg("Too late to settle: the batch expired and everything in it goes back")]
+    Expired,
+    #[msg("Only orders in a rolled batch can be carried")]
+    NotRolled,
+    #[msg("Carry into a later batch whose reveal hasn't started")]
+    NotLater,
 }
