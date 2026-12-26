@@ -175,3 +175,30 @@ pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 
     c.index = index;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pinned in lib/seal.test.ts too, so the app hashes exactly as the program does.
+    #[test]
+    fn order_hash_is_pinned() {
+        let owner = Pubkey::new_from_array([1; 32]);
+        let market = Pubkey::new_from_array([2; 32]);
+        let h = order_hash(&owner, &market, 0, 150, 1_420_000, &[7; 32]);
+        let hex: String = h.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, "a8d53aadfa8b8afc1703b4aa95dc95fbfa4ae2c6aad16f09a715ab44a11e0981");
+    }
+
+    #[test]
+    fn produced_reads_slot_hashes() {
+        let mut data = 3u64.to_le_bytes().to_vec();
+        for s in [12u64, 10, 7] {
+            data.extend_from_slice(&s.to_le_bytes());
+            data.extend_from_slice(&[0; 32]);
+        }
+        assert!(produced(&data, 12) && produced(&data, 10) && produced(&data, 7));
+        assert!(!produced(&data, 11) && !produced(&data, 13) && !produced(&data, 1));
+        assert!(!produced(&[], 5));
+    }
+}
