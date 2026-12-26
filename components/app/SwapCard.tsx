@@ -3,158 +3,143 @@
 // Seal a swap into the batch taking orders now. No quote: nobody knows the
 // price until the batch settles. You set a limit, and fill at the batch's one
 // price or not at all. Orders are simulated until the program exists.
-import { useState } from "react";
-import { DEFAULT_SCHEDULE as S, phaseAt, targetBatch, turnOf } from "@/lib/batch";
+import { useRef, useState, type FormEvent } from "react";
+import { feedIsMock } from "@/components/feed/useFeed";
+import { PillLabel } from "@/components/landing/PillLabel";
+import { SIDES } from "@/components/landing/sides";
+import { Switch } from "@/components/landing/Switch";
+import { CORNER } from "@/components/landing/type";
 import type { Side } from "@/lib/clearing";
 import { formatUnits, parseUnits } from "@/lib/market/units";
+import { Digits } from "./Digits";
+import { Segments } from "./Segments";
+import type { Point } from "./fly";
 import { sealOrder } from "./useMarket";
 
-const TONE = ["var(--leader-a-glow)", "var(--leader-b-glow)"];
+const AMOUNTS = ["0.5", "1", "5", "10"].map((v) => ({ value: v, text: v }));
+/** How far the limit sits from the last price, in tenths of a percent. */
+const ROOM = [
+  { value: 1, text: "0.1%" },
+  { value: 5, text: "0.5%" },
+  { value: 10, text: "1%" },
+];
 
-function BatchStrip({ slot }: { slot: bigint | null }) {
-  if (slot === null) return <div className="h-14 animate-pulse rounded-lg bg-line/40" />;
-  const b = targetBatch(S, slot);
-  const open = phaseAt(b, slot) === "commit";
-  const left = Number((open ? b.commitEnd : b.commitStart) - slot);
-  const cells: bigint[] = [];
-  for (let x = b.commitStart; x < b.revealEnd; x++) cells.push(x);
-  return (
-    <div>
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted">Next batch #{b.id.toLocaleString("en-US")}</span>
-        <span className="font-mono tabular-nums text-text">
-          {open ? `seals in ${left} slot${left === 1 ? "" : "s"}` : `opens in ${left} slot${left === 1 ? "" : "s"}`}
-        </span>
-      </div>
-      <div className="mt-2 flex gap-1" aria-hidden>
-        {cells.map((x) => {
-          const commit = x < b.commitEnd;
-          // First leader of the batch is A (blue), second is B (teal).
-          const t = turnOf(S, x) === turnOf(S, b.commitStart) ? 0 : 1;
-          const now = x === slot;
-          const past = x < slot;
-          return (
-            <span
-              key={String(x)}
-              className={`h-6 flex-1 rounded-[5px] border transition-colors ${now ? "ring-1 ring-text" : ""}`}
-              style={
-                commit
-                  ? { borderColor: TONE[t], background: past || now ? TONE[t] : "transparent", opacity: past ? 0.55 : 1 }
-                  : { borderColor: "#3a4458", borderStyle: "dashed", background: past || now ? "#3a4458" : "transparent" }
-              }
-            />
-          );
-        })}
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted">
-        <span>2 slots, leader A · 2 slots, leader B</span>
-        <span>reveal</span>
-      </div>
-    </div>
-  );
-}
-
-export function SwapCard({ slot, last }: { slot: bigint | null; last: bigint | null }) {
+const clean = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/(\.\d\d).+/, "$1").slice(0, 9);
+const FIELD = "w-full min-w-0 bg-transparent font-display font-medium tracking-[-0.045em] tabular-nums outline-none placeholder:text-text";
+/** Inside the frame: its corner less its padding, so the two curves run parallel. */
+const INNER = "rounded-2xl";
+const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
+export function SwapCard({ ready, last, onSealed }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void }) {
   const [side, setSide] = useState<Side>("buy");
   const [amount, setAmount] = useState("1.5");
-  const [limitText, setLimitText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [room, setRoom] = useState(5);
+  const [typed, setTyped] = useState("");
+  const [sent, setSent] = useState(0);
+  const button = useRef<HTMLButtonElement>(null);
+  const buy = side === "buy";
 
   const size = parseUnits(amount, 2); // lots of 0.01 SOL
-  const suggested = last === null ? null : side === "buy" ? last + (last * 5n) / 1000n : last - (last * 5n) / 1000n;
-  const limit = limitText ? parseUnits(limitText, 2) : suggested;
+  const step = last === null ? 0n : (last * BigInt(room)) / 1000n;
+  const suggested = last === null ? null : buy ? last + step : last - step;
+  const limit = typed ? parseUnits(typed, 2) : suggested;
   const quote = size !== null && limit !== null ? size * limit : null; // lots × cents = 1e-4 USDC
-  const valid = size !== null && size > 0n && limit !== null && limit > 0n && slot !== null;
+  const valid = ready && size !== null && size > 0n && limit !== null && limit > 0n;
 
-  async function onSeal() {
-    if (!valid || slot === null) return;
-    setBusy(true);
-    const b = targetBatch(S, slot);
-    await sealOrder({ side, size: size!, limit: limit! });
-    setBusy(false);
-    setNote(`Sealed into batch #${b.id.toLocaleString("en-US")}. It reveals when the window closes.`);
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    const id = await sealOrder({ side, size, limit });
+    const r = button.current?.getBoundingClientRect();
+    if (r) onSealed(id, { x: r.left + r.width / 2, y: r.top });
+    setSent((n) => n + 1);
   }
 
-  const field = "w-full bg-transparent text-right font-display text-3xl font-semibold tabular-nums outline-none placeholder:text-muted/50";
-
   return (
-    <section aria-label="Seal a swap" className="rounded-2xl border border-line bg-surface/80 p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]">
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-bg/70 p-1 text-sm" role="radiogroup" aria-label="Side">
-        {(["buy", "sell"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={side === s}
-            onClick={() => {
-              setSide(s);
-              setLimitText("");
-            }}
-            className={`rounded-full py-1.5 font-medium capitalize transition ${side === s ? (s === "buy" ? "bg-buy text-bg" : "bg-sell text-bg") : "text-muted hover:text-text"}`}
-          >
-            {s} SOL
-          </button>
-        ))}
+    <form aria-label="Seal a swap" onSubmit={(e) => void onSubmit(e)} className={`flex h-full flex-col gap-3 bg-mist p-3 ${CORNER}`}>
+      <Switch
+        label="Side"
+        tone="bg-white"
+        options={SIDES}
+        value={side}
+        onChange={(s) => {
+          setSide(s);
+          setTyped("");
+        }}
+      />
+
+      <div className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
+        <label className={BOX}>
+          <span className="text-[15px] text-muted">{buy ? "You buy" : "You sell"}</span>
+          <span className="flex items-baseline gap-3">
+            <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
+            <span className="text-xl font-medium">SOL</span>
+          </span>
+        </label>
+        <div className="px-4 pb-4">
+          <Segments label="Quick amounts, SOL" options={AMOUNTS} value={amount} onChange={setAmount} />
+        </div>
       </div>
 
-      <label className="mt-4 block rounded-xl border border-line bg-bg/50 p-4 focus-within:border-muted">
-        <span className="flex justify-between text-xs text-muted">
-          <span>{side === "buy" ? "You buy" : "You sell"}</span>
-          <span>SOL</span>
-        </span>
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={field} placeholder="0.00" aria-invalid={amount !== "" && size === null} />
-      </label>
+      <div className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
+        <label className={BOX}>
+          <span className="text-[15px] text-muted">{buy ? "Pay at most" : "Sell for at least"}</span>
+          <span className="flex items-baseline gap-3">
+            <input
+              inputMode="decimal"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(clean(e.target.value))}
+              className={`${FIELD} text-[2.5rem] leading-[1.25]`}
+              placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
+            />
+            <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per SOL</span>
+          </span>
+        </label>
+        <div className="px-4 pb-4">
+          <Segments
+            label={`Limit, ${buy ? "above" : "below"} the last price`}
+            options={ROOM.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
+            value={typed ? null : room}
+            onChange={(v) => {
+              setRoom(v);
+              setTyped("");
+            }}
+          />
+        </div>
+      </div>
 
-      <label className="mt-2 block rounded-xl border border-line bg-bg/50 p-4 focus-within:border-muted">
-        <span className="flex justify-between text-xs text-muted">
-          <span>{side === "buy" ? "Pay at most" : "Sell for at least"}</span>
-          <span>USDC per SOL</span>
-        </span>
-        <input
-          inputMode="decimal"
-          value={limitText}
-          onChange={(e) => setLimitText(e.target.value)}
-          className={field}
-          placeholder={suggested !== null ? formatUnits(suggested, 2) : "…"}
-          aria-invalid={limitText !== "" && limit === null}
-        />
-        <span className="mt-1 block text-right text-[11px] text-muted">
-          {last !== null ? `last batch ${formatUnits(last, 2)} · default ${side === "buy" ? "+" : "−"}0.5%` : "waiting for the first batch price"}
-        </span>
-      </label>
-
-      <dl className="mt-4 space-y-1.5 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-muted">{side === "buy" ? "You pay at most" : "You receive at least"}</dt>
-          <dd className="font-mono tabular-nums">{quote !== null ? `${formatUnits(quote, 4, 2)} USDC` : "–"}</dd>
+      <dl className="space-y-1 px-2 py-1.5 text-[15px]">
+        <div className="flex items-baseline justify-between">
+          <dt className="text-muted">{buy ? "Most you pay" : "Least you get"}</dt>
+          <dd className="text-xl font-medium tracking-[-0.03em]">
+            <span className="flex items-baseline gap-1.5">
+              <Digits text={quote !== null ? formatUnits(quote, 4, 2) : "0.00"} /> USDC
+            </span>
+          </dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-muted">Fills at</dt>
-          <dd>the batch&apos;s one price, or not at all</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted">Bond</dt>
-          <dd className="font-mono tabular-nums">0.01 SOL, back on reveal</dd>
+          <dt className="text-muted">Bond, back when it opens</dt>
+          <dd className="font-medium tabular-nums">0.01 SOL</dd>
         </div>
       </dl>
 
-      <div className="mt-5 rounded-xl border border-line bg-bg/40 p-3">
-        <BatchStrip slot={slot} />
-      </div>
-
       <button
-        type="button"
-        disabled={!valid || busy}
-        onClick={() => void onSeal()}
-        className="mt-5 w-full rounded-full bg-text py-3 font-display text-base font-semibold text-bg transition hover:bg-price active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+        ref={button}
+        type="submit"
+        disabled={!valid}
+        className="group w-full cursor-pointer rounded-full bg-ink py-4 text-lg font-medium text-white [transition:scale_.3s,opacity_.3s] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
       >
-        {busy ? "Sealing…" : slot === null ? "Waiting for the chain…" : !valid ? "Enter an amount and limit" : `Seal ${side}`}
+        {/* Re-keyed on each order, so the label rises in again. */}
+        <PillLabel>
+          <span className="block overflow-hidden">
+            <span key={`${side}${sent}`} className="block animate-[seal-in_0.6s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
+              {!ready ? "Waiting for the chain" : !valid ? "Enter an amount" : buy ? "Seal buy order" : "Seal sell order"}
+            </span>
+          </span>
+        </PillLabel>
       </button>
-      <p className="mt-3 min-h-[2.5em] text-center text-xs leading-relaxed text-muted" aria-live="polite">
-        {note ?? "Simulated: no wallet, no tokens move. The batch timing and leaders are real."}
-      </p>
-    </section>
+      <style>{"@keyframes seal-in{from{transform:translateY(110%)}}"}</style>
+      {!feedIsMock() && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
+    </form>
   );
 }
-
