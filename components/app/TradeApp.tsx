@@ -15,7 +15,6 @@ import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
-import { Venue } from "./Venue";
 import { marketPriceError, useMarket, useMarkets } from "./useMarket";
 
 const FRAMES = [
@@ -92,7 +91,6 @@ export function TradeApp() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[15px] text-muted">
-              <Venue def={def} refPrice={m.ref} />
               <span className="max-sm:hidden">Batches per candle</span>
               <Segments label="Batches per candle" options={FRAMES} value={per} onChange={setPer} />
             </div>
