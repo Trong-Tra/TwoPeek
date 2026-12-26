@@ -4,7 +4,6 @@ import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { palette } from "@/lib/palette";
-import { Smooth } from "./Smooth";
 import { lerp } from "./timeline";
 
 // Only what the scenes use: naming the parts keeps the rest of three out of the download.
@@ -65,7 +64,8 @@ function Lights({ dark }: { dark?: () => number }) {
     if (key.current) key.current.intensity = lerp(2.2, 1.3, d);
     if (wall.current) wall.current.opacity = 0.1 * (1 - d);
     // Sixty shadows a second are enough, also on a faster screen.
-    if (clock.elapsedTime - shot.current > 0.012) {
+    // The clock starts over whenever the scene comes back on screen.
+    if (Math.abs(clock.elapsedTime - shot.current) > 0.012) {
       gl.shadowMap.needsUpdate = true;
       shot.current = clock.elapsedTime;
     }
@@ -147,22 +147,31 @@ export type Canvas3D = HTMLCanvasElement | OffscreenCanvas;
 export type Size = { width: number; height: number };
 export type Studio = { resize: (size: Size) => void; setActive: (active: boolean) => void; close: () => void };
 
+/**
+ * Shortest time between two frames of a steady scene, in ms. A 144 Hz screen
+ * then shows one every second refresh, evenly, and the graphics card has time
+ * left for the page. Without it both stumble. Screens up to 100 Hz get every frame.
+ */
+const EVEN = 9.5;
+
 type Setup = {
   canvas: Canvas3D;
   size: Size;
   dpr: number;
   active: boolean;
   dark?: () => number;
-  /** Smooths edges afterwards (`Smooth.tsx`), far cheaper in a busy scene. Hairline gaps need the usual way. */
-  softEdges?: boolean;
+  /** For a scene too heavy for every refresh of a fast screen: see `EVEN`. */
+  steady?: boolean;
   scene: ReactNode;
   onFail: () => void;
 };
 
 /** Opens the studio on a canvas and keeps drawing one scene in it. */
-export function openStudio({ canvas, size, dpr: full, active, dark, softEdges = false, scene, onFail }: Setup): Studio {
+export function openStudio({ canvas, size, dpr: full, active, dark, steady = false, scene, onFail }: Setup): Studio {
   const root = createRoot(canvas);
   const now = { size, active, ready: false, dpr: full, closed: false };
+  let next = 0;
+  let [drawn, seconds] = [0, 0];
   const onReady = () => {
     now.ready = true;
     draw();
@@ -178,22 +187,32 @@ export function openStudio({ canvas, size, dpr: full, active, dark, softEdges = 
         size: { ...now.size, top: 0, left: 0 },
         shadows: { type: THREE.VSMShadowMap, autoUpdate: false },
         // Off screen it draws once, so it is there before you arrive.
-        frameloop: !now.ready ? "never" : now.active ? "always" : "demand",
+        frameloop: !now.ready ? "never" : now.active ? (steady ? "never" : "always") : "demand",
         dpr: now.dpr,
         // The usual film look greys strong colours; this one keeps them.
-        gl: { antialias: !softEdges, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
+        gl: { antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
         camera: { fov: 30, near: 1, far: 40, position: [0, 0, 14] },
       })
       .catch(onFail);
-    root.render(
+    const store = root.render(
       <>
         <Lights dark={dark} />
         {scene}
-        {softEdges && <Smooth dark={dark} />}
         <Warm onReady={onReady} />
         {now.active && now.ready && <Pace dpr={now.dpr} full={full} set={setDpr} />}
       </>,
     );
+    cancelAnimationFrame(next);
+    if (!steady || !now.active || !now.ready) return;
+    const tick = (time: number) => {
+      next = requestAnimationFrame(tick);
+      if (time - drawn < EVEN) return;
+      // Its own clock, so time spent off screen or resizing never makes it jump.
+      seconds += Math.min(time - drawn, 100) / 1000;
+      drawn = time;
+      store.getState().advance(seconds);
+    };
+    next = requestAnimationFrame(tick);
   };
   draw();
   return {
@@ -209,6 +228,7 @@ export function openStudio({ canvas, size, dpr: full, active, dark, softEdges = 
     },
     close: () => {
       now.closed = true;
+      cancelAnimationFrame(next);
       root.unmount();
     },
   };

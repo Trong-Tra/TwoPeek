@@ -41,7 +41,7 @@ export function engine(post: (m: FromEngine) => void) {
         dpr: m.dpr,
         active: m.active,
         dark: m.scene === "batch" ? () => darkness(p.get()) : undefined,
-        softEdges: m.scene === "batch",
+        steady: m.scene === "batch",
         scene: scenes[m.scene](),
         onFail: () => post({ type: "failed", id }),
       });
