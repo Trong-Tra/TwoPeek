@@ -77,9 +77,9 @@ function Lights({ dark }: { dark?: () => number }) {
         position={[-2.6, 5, 9]}
         intensity={2.2}
         castShadow
-        shadow-mapSize={[768, 768]}
-        shadow-radius={4}
-        shadow-blurSamples={8}
+        shadow-mapSize={[384, 384]}
+        shadow-radius={2}
+        shadow-blurSamples={6}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       >
