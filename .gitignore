@@ -15,3 +15,8 @@ target/
 
 # Orca pools made on a local validator (scripts/orca-pools.mjs with CLUSTER=local)
 public/data/pools.local.json
+
+# Anchor program
+.anchor/
+test-ledger/
+*-keypair.json
