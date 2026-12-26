@@ -4,10 +4,11 @@
 // Pyth SOL/USD price (polled from RPC) into the pure market engine.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
+import { mockPrice } from "@/lib/feed/mock";
 import { fetchAccount } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { SOL_USD_FEED, decodePriceUpdate, toCents } from "@/lib/market/pyth";
-import { feedReplay, feedRpc } from "@/components/feed/useFeed";
+import { feedIsMock, feedReplay, feedRpc } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
 
@@ -25,6 +26,11 @@ const set = (m: Market) => {
 };
 
 async function pollPrice() {
+  if (feedIsMock()) {
+    const now = Date.now();
+    set(onPrice(market, S, mockPrice(now), Math.floor(now / 1000)));
+    return;
+  }
   try {
     const data = await fetchAccount(feedRpc(), SOL_USD_FEED);
     if (!data) throw new Error("price account not found");
@@ -64,14 +70,19 @@ export function useMarket(): Market {
   );
 }
 
+/** The market right now, for drawing loops that run outside React. */
+export const marketNow = () => market;
+
 export const marketPriceError = () => priceError;
 
 const toHex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Hashes the order with a fresh salt (in this browser) and seals it into the open batch. */
-export async function sealOrder(o: Omit<NewOrder, "hash">): Promise<void> {
+/** Hashes the order with a fresh salt (in this browser) and seals it into the open batch. Returns the order's id. */
+export async function sealOrder(o: Omit<NewOrder, "hash">): Promise<string> {
   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
   const msg = `${o.side}|${o.size}|${o.limit}|${salt}`;
   const hash = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg)));
-  set(seal(market, S, { ...o, hash }, `o${++n}`));
+  const id = `o${++n}`;
+  set(seal(market, S, { ...o, hash }, id));
+  return id;
 }

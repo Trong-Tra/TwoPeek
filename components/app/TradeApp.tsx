@@ -1,153 +1,100 @@
 "use client";
 
-import { useState } from "react";
-import { DEFAULT_SCHEDULE as S, phaseAt, targetBatch } from "@/lib/batch";
-import { sealedSoFar } from "@/lib/market/engine";
+// One screen, read left to right: write an order, watch the batch take it,
+// see the one price come out. Phones stack the same pieces.
+import { motion, useReducedMotion } from "motion/react";
+import { useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
-import { Backdrop } from "@/components/Backdrop";
-import { SiteHeader } from "@/components/SiteHeader";
+import { Activity } from "./Activity";
+import { FeedPill } from "@/components/feed/FeedPill";
+import { EASE } from "@/components/landing/type";
+import { palette } from "@/lib/palette";
+import { BatchStage, type StageHandle } from "./BatchStage";
 import { CandleChart } from "./CandleChart";
-import { Orders } from "./Orders";
-import { RecentBatches } from "./RecentBatches";
+import { Digits } from "./Digits";
+import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
+import { fly, type Point } from "./fly";
 import { marketPriceError, useMarket } from "./useMarket";
 
 const FRAMES = [
-  { per: 1, label: "1 batch" },
-  { per: 10, label: "10 batches" },
-  { per: 40, label: "40 batches" },
+  { value: 1, text: "Each batch" },
+  { value: 5, text: "5" },
+  { value: 10, text: "10" },
 ];
+const LOOKBACK = 40;
+
+function Enter({ i, className, children }: { i: number; className: string; children: ReactNode }) {
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.07 * i }}>
+      {children}
+    </motion.div>
+  );
+}
 
 export function TradeApp() {
   const m = useMarket();
-  const [per, setPer] = useState(10);
+  const still = useReducedMotion() ?? false;
+  const stage = useRef<StageHandle>(null);
+  const [per, setPer] = useState(5);
   const priced = m.ticks.filter((t) => t.price !== null);
-  const last = priced.length ? priced[priced.length - 1].price : null;
-  const dayAgo = priced.length > 40 ? priced[priced.length - 41].price : null;
-  const change =
-    last !== null && dayAgo !== null && dayAgo !== 0n
-      ? (Number(last - dayAgo) / Number(dayAgo)) * 100
-      : null;
-  const live = m.ticks.filter((t) => !t.warm);
-  const rolled = live.filter((t) => t.rolled).length;
-  const open = m.slot !== null ? targetBatch(S, m.slot) : null;
-  const err = marketPriceError();
-  const at =
-    m.refTime !== null
-      ? new Date(m.refTime * 1000).toLocaleTimeString("en-GB")
-      : null;
+  const last = priced.at(-1)?.price ?? null;
+  const before = priced.at(-1 - LOOKBACK)?.price ?? null;
+  const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
+
+  function onSealed(id: string, from: Point) {
+    if (still) return;
+    const to = stage.current?.aim(id);
+    if (to) fly(from, to);
+  }
 
   return (
-    <main className="relative isolate min-h-screen">
-      <Backdrop />
-      <SiteHeader />
-      <div className="mx-auto max-w-[1400px] px-4 pb-16 pt-24 sm:px-6 lg:px-8">
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-          {/* Phones: chart, swap, your orders, recent (wrappers dissolve, order sorts). Desktop: two columns. */}
-          <div className="contents lg:block lg:min-w-0 lg:space-y-5">
-            <section
-              aria-label="SOL/USDC chart"
-              className="order-1 min-w-0 rounded-2xl border border-line bg-surface/60 lg:order-none"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-5 py-4">
-                <div>
-                  <h1 className="font-display text-lg font-semibold tracking-tight">
-                    SOL / USDC
-                  </h1>
-                  <p className="mt-1 flex items-baseline gap-3">
-                    <span className="font-display text-3xl font-semibold tabular-nums">
-                      {last !== null ? formatUnits(last, 2) : "…"}
+    <main data-look="light" className="flex min-h-svh flex-col px-4 pb-5 pt-20 font-sans sm:px-6 lg:h-svh lg:min-h-[700px] lg:px-8 lg:pt-4">
+      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[330px_minmax(0,1fr)_250px] xl:grid-cols-[380px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)_236px]">
+        <Enter i={0} className="max-lg:order-2 lg:row-span-2">
+          <SwapCard ready={m.slot !== null} last={last} onSealed={onSealed} />
+        </Enter>
+        <Enter i={1} className="flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-80 lg:col-span-2">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-3">
+            <div>
+              <div className="flex h-8 items-center gap-3">
+                <h1 className="text-[15px] font-medium text-muted">SOL / USDC</h1>
+                <FeedPill />
+              </div>
+              <p className="flex items-baseline gap-4">
+                <span className="font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
+                  <Digits text={last !== null ? formatUnits(last, 2) : "0.00"} />
+                </span>
+                {marketPriceError() && m.ref === null ? (
+                  <span className="text-[15px] text-muted">Price feed unreachable</span>
+                ) : (
+                  change !== null && (
+                    <span className="text-[15px] text-muted">
+                      <b className="text-lg font-medium tabular-nums" style={{ color: change >= 0 ? palette.upText : palette.down }}>
+                        {change >= 0 ? "+" : "−"}
+                        {Math.abs(change).toFixed(2)}%
+                      </b>{" "}
+                      over {LOOKBACK} batches
                     </span>
-                    {change !== null && (
-                      <span
-                        className={`font-mono text-sm tabular-nums ${change >= 0 ? "text-leader-b-glow" : "text-sell"}`}
-                      >
-                        {change >= 0 ? "+" : ""}
-                        {change.toFixed(2)}%{" "}
-                        <span className="text-muted">/ 40 batches</span>
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
-                  <span>
-                    Pyth SOL/USD{" "}
-                    <b className="font-mono font-normal tabular-nums text-text">
-                      {m.ref !== null
-                        ? formatUnits(m.ref, 2)
-                        : err
-                          ? "unreachable"
-                          : "…"}
-                    </b>
-                    {at !== null && <span> · published {at}</span>}
-                  </span>
-                  <span>
-                    batches this visit{" "}
-                    <b className="font-mono font-normal tabular-nums text-text">
-                      {live.length}
-                    </b>
-                    {rolled > 0 && (
-                      <span className="text-sell"> · {rolled} rolled</span>
-                    )}
-                  </span>
-                  <div
-                    className="flex rounded-full border border-line p-0.5"
-                    role="radiogroup"
-                    aria-label="Candle size"
-                  >
-                    {FRAMES.map((f) => (
-                      <button
-                        key={f.per}
-                        type="button"
-                        role="radio"
-                        aria-checked={per === f.per}
-                        onClick={() => setPer(f.per)}
-                        className={`rounded-full px-2.5 py-1 font-mono text-[11px] transition ${per === f.per ? "bg-text text-bg" : "hover:text-text"}`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="px-2 pb-2 pt-3">
-                <CandleChart
-                  ticks={m.ticks}
-                  per={per}
-                  refPrice={m.ref}
-                  open={
-                    open && m.slot !== null
-                      ? {
-                          id: open.id,
-                          sealed: sealedSoFar(S, open.id, m.slot, m.ref),
-                          phase:
-                            phaseAt(open, m.slot) === "commit"
-                              ? "taking orders"
-                              : "opens next",
-                        }
-                      : null
-                  }
-                />
-              </div>
-              <p className="border-t border-line px-5 py-3 text-xs leading-relaxed text-muted">
-                Each batch window and every rolled batch come from real devnet
-                slots. The price follows Pyth&apos;s live SOL/USD; the orders
-                around it are simulated until the TwoPeek program is on chain.
+                  )
+                )}
               </p>
-            </section>
-            <div className="order-3 min-w-0 lg:order-none">
-              <Orders orders={m.mine} />
+            </div>
+            <div className="flex items-center gap-3 text-[15px] text-muted">
+              <span className="max-sm:hidden">Batches per candle</span>
+              <Segments label="Batches per candle" options={FRAMES} value={per} onChange={setPer} />
             </div>
           </div>
-          <div className="contents lg:block lg:space-y-5">
-            <div className="order-2 lg:order-none">
-              <SwapCard slot={m.slot} last={last} />
-            </div>
-            <div className="order-4 lg:order-none">
-              <RecentBatches ticks={m.ticks} />
-            </div>
+          <div className="min-h-0 flex-1">
+            <CandleChart ticks={m.ticks} per={per} refPrice={m.ref} mine={m.mine} />
           </div>
-        </div>
+        </Enter>
+        <Enter i={2} className="min-w-0 max-lg:order-3">
+          <BatchStage m={m} ref={stage} />
+        </Enter>
+        <Enter i={3} className="min-h-0 max-lg:order-4">
+          <Activity orders={m.mine} ticks={m.ticks} />
+        </Enter>
       </div>
     </main>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { createReplay, type FeedSnapshot, type Replay } from "@/lib/feed/replay";
+import { mockSource } from "@/lib/feed/mock";
 import { DEFAULT_RPC, clusterOf, fetchWindow, latestSlot } from "@/lib/feed/rpc";
 import { addSlot, emptyStats, type FeedStats, type StatsState } from "@/lib/feed/stats";
 import { DEFAULT_SCHEDULE } from "@/lib/batch";
@@ -9,19 +10,24 @@ import { DEFAULT_SCHEDULE } from "@/lib/batch";
 const SERVER: FeedSnapshot = { mode: "loading", current: null, recent: [], behindMs: null, error: null };
 
 let replay: Replay | null = null;
-let cluster = "devnet";
+/** Mock data by default while the UI is being built; NEXT_PUBLIC_FEED=live or `?feed=live` reads RPC. */
+const LIVE_BUILD = process.env.NEXT_PUBLIC_FEED === "live";
+let mock = !LIVE_BUILD;
+let cluster = mock ? "mock" : "devnet";
 let rpcUrl = DEFAULT_RPC;
 let stats: StatsState = emptyStats();
 const statsListeners = new Set<() => void>();
 const EMPTY_STATS = emptyStats().stats;
 
-/** One shared replay per page. RPC URL: `?rpc=` or NEXT_PUBLIC_RPC_URL, else public mainnet. */
+/** One shared replay per page. Live RPC URL: `?rpc=` or NEXT_PUBLIC_RPC_URL, else public devnet. */
 function getReplay(): Replay {
   if (!replay) {
-    const url = new URLSearchParams(location.search).get("rpc") ?? process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC;
-    cluster = clusterOf(url);
+    const q = new URLSearchParams(location.search);
+    mock = !(LIVE_BUILD || q.get("feed") === "live" || q.has("rpc"));
+    const url = q.get("rpc") ?? process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC;
+    cluster = mock ? "mock" : clusterOf(url);
     rpcUrl = url;
-    replay = createReplay({ latestSlot: () => latestSlot(url), fetchWindow: (s, n) => fetchWindow(url, s, n) });
+    replay = createReplay(mock ? mockSource() : { latestSlot: () => latestSlot(url), fetchWindow: (s, n) => fetchWindow(url, s, n) });
     const r = replay;
     r.subscribe(() => {
       const cur = r.getSnapshot().current;
@@ -49,6 +55,9 @@ export const feedRpc = () => {
 
 /** Which cluster the feed reads (client only). */
 export const feedCluster = () => cluster;
+
+/** True while the page runs on made-up slots and prices. */
+export const feedIsMock = () => mock;
 
 export function useFeed(): FeedSnapshot {
   useEffect(() => {

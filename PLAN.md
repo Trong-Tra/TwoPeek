@@ -9,7 +9,7 @@ Deadline: about **Jan 16, 2027** (confirm the official date). Stack reset to Nex
 - [x] `chore: add vitest` — config; first tests landed with the batch model.
 - [x] `feat(ui): fonts and tokens` — next/font (Space Grotesk, Inter, JetBrains Mono); brand colours as CSS variables + Tailwind theme.
 - [ ] `chore: add brand assets` — `public/logo/TwoPeek-logo-{dark,light}.svg`, `docs/design/tokens.json` (from the brand kit).
-- [ ] `feat(feed): mock slot clock` — `lib/feed/` store (400 ms slots, `?speed=`), `useSlot()` hook via `useSyncExternalStore`.
+- [x] `feat(feed): mock slot clock` — `lib/feed/mock.ts`, the default source while the UI is built; `NEXT_PUBLIC_FEED=live` or `?feed=live` reads RPC.
 - [ ] `feat(ui): starter page` — wordmark, live slot/batch readout, 8-slot strip coloured by leader turn.
 
 **Exit:** `npm run dev` shows the starter page with the strip moving; lint, typecheck, test and build pass.
@@ -27,6 +27,8 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): settle moment` — chips slide onto one price line; price counts up once; next batch rolls in.
 - [x] `feat(story): scroll film` — landing page `/`: one batch in 3D across nine scroll chapters (slot → leader → batch → seal → half view → block → reveal → settle → broadcast), Play button, price from `lib/clearing.ts`. Replaces the book-fold hero.
 - [x] `feat(core): k-k-k batches and the fork rule` — one batch per leader handover: k slots from each of two leaders (k = 1..leaderSpan), then `revealLen` of reveal. `settleOutcome`: surviving commit slots must cover ≥ 2 turns, else the batch rolls.
+- [x] Landing redesign (see DESIGN.md): seven sections, a door with the split keyhole as the 3D hero, one batch as a 3D story, flat sections between. Replaces the dark landing below.
+- [x] `feat(app): light theme` — bring `/app` in line with DESIGN.md.
 - [ ] Landing redesign (replaces the long film; 3D in two places, 2D carries the story; each section ≤ ~2 screens, one commit each):
   - [x] `feat(landing): live hero` — real slots stream past as 3D blocks from the feed; headline; Open the app.
   - [x] `feat(landing): the problem` — 2D scroll-scrub of one leader seeing and sandwiching an order.
