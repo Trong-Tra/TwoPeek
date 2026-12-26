@@ -17,7 +17,7 @@ import { STORY as s } from "./story";
 const CHAPTERS = ["Split", "Seal", "Settle"] as const;
 const FILLED = s.orders.filter((o) => o.matched).length;
 
-/** A chapter's copy: rises in, holds, lifts away. */
+/** A chapter's copy: rises in, holds, lifts away. Moving parts here are their own layers, so a frame of motion is never a repaint that queues behind the 3D. */
 function Chapter({ p, at, className = "", children }: { p: MotionValue<number>; at: readonly [number, number, number, number]; className?: string; children: ReactNode }) {
   const first = at[0] < 0;
   const last = at[3] > 1;
@@ -25,7 +25,7 @@ function Chapter({ p, at, className = "", children }: { p: MotionValue<number>; 
   const y = useTransform(p, [...at], [first ? 0 : 56, 0, 0, last ? 0 : -56]);
   const visibility = useTransform(opacity, (o) => (o < 0.01 ? "hidden" : "visible"));
   return (
-    <motion.div style={{ opacity, y, visibility }} className={`absolute inset-0 ${GUTTER} ${className}`}>
+    <motion.div style={{ opacity, y, visibility }} className={`absolute inset-0 will-change-[transform,opacity] ${GUTTER} ${className}`}>
       {children}
     </motion.div>
   );
@@ -39,7 +39,7 @@ function ChapterButton({ p, i, name, current, onClick }: { p: MotionValue<number
       <span className={`text-[13px] font-medium transition-opacity sm:text-[15px] ${current ? "" : "opacity-70 group-hover:opacity-100"}`}>{name}</span>
       <span className="relative block h-[3px] w-full overflow-hidden rounded-full">
         <span className="absolute inset-0 bg-current opacity-20" />
-        <motion.span style={{ scaleX }} className="absolute inset-0 origin-left rounded-full bg-current" />
+        <motion.span style={{ scaleX }} className="absolute inset-0 origin-left rounded-full bg-current will-change-transform" />
       </span>
     </button>
   );
@@ -69,7 +69,7 @@ export function Batch() {
   const dark = useTransform(p, darkness);
   // The stage arrives as a rounded card and opens to the full window.
   const { scrollYProgress: enter } = useScroll({ target: ref, offset: ["start end", "start start"] });
-  const clip = useTransform(enter, (v) => `inset(0 ${((1 - v) * 7).toFixed(2)}vw round ${((1 - v) * 56).toFixed(1)}px)`);
+  const clip = useTransform(enter, (v) => (v >= 1 ? "none" : `inset(0 ${((1 - v) * 7).toFixed(2)}vw round ${((1 - v) * 56).toFixed(1)}px)`));
   const halves = useTransform(p, [0.05, 0.12, 0.335, 0.37], [0, 1, 1, 0]);
 
   const label = (id: LabelId, name: string, note: string) => (
@@ -78,7 +78,7 @@ export function Batch() {
         labels.current[id] = el;
       }}
       style={{ opacity: halves }}
-      className={`invisible absolute left-0 top-0 whitespace-nowrap text-center`}
+      className="invisible absolute left-0 top-0 whitespace-nowrap text-center will-change-[transform,opacity]"
     >
       <span className="block text-[15px] font-medium sm:text-lg">{name}</span>
       <span className="block text-[13px] text-muted sm:text-base">{note}</span>
@@ -91,7 +91,7 @@ export function Batch() {
         style={{ clipPath: clip }}
         className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_50%_38%,var(--stage))] motion-reduce:[clip-path:none]!"
       >
-        <motion.div style={{ opacity: dark }} className="absolute inset-0 bg-[radial-gradient(90%_80%_at_50%_38%,var(--night))]" />
+        <motion.div style={{ opacity: dark }} className="will-change-[opacity] absolute inset-0 bg-[radial-gradient(90%_80%_at_50%_38%,var(--night))]" />
         <Stage scene="batch" values={values} onLabel={place} flat="left-1/2 -translate-x-1/2" />
         <div className="pointer-events-none absolute inset-0">
           {label("a", "Leader A", `${s.seenA} orders`)}
