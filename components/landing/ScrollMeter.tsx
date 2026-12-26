@@ -8,6 +8,7 @@
 // at each one, also when a finger scrolls the page.
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { tick } from "@/lib/haptics";
 import { linger } from "@/lib/scroll/pace";
 import { marks, page, type Mark } from "./stops";
 import { EASE } from "./type";
@@ -17,8 +18,6 @@ const LONG = 26;
 
 const PAD = 14;
 
-/** A tick you can feel: many phones can't make a pulse much shorter than this. Browsers allow it after the first tap on the page. */
-const tick = () => navigator.vibrate?.(25);
 /** iPhones have no such call, but up to iOS 26.4 they tick when a finger taps one of their switches. */
 const tapsSwitch = () => !("vibrate" in navigator) && "switch" in HTMLInputElement.prototype && matchMedia("(pointer: coarse)").matches;
 
