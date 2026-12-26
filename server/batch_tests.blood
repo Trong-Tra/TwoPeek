@@ -1,0 +1,70 @@
+namespace feed
+
+// tests/vectors/batch.json is written from lib/batch.ts (npm run vectors);
+// the server must compute the same batches, phases and fork outcomes.
+priv fn u(c: std.json.Cursor, key: str) -> u64 fails { std.json.Bad, std.Malformed, std.Overflow } {
+    std.num.parse_u64(c.field(key)?.as_str()?)?
+}
+
+// Element `i` of a JSON array, or `.None` past its end.
+priv fn at(c: std.json.Cursor, i: u64) -> Option<std.json.Cursor> {
+    try { .Some(c.index(i)?) } catch {
+        std.json.Bad { .. } => .None,
+    }
+}
+
+test "batch geometry matches lib/batch.ts" {
+    provide { std.sys.Host } {
+        let src: str = std.sys.Fs.read_text("../tests/vectors/batch.json")?
+        let all: std.json.Cursor = std.json.Cursor.new(std.bytes.of_str(src))
+        let checked: u64 = 0
+        loop (i: u64 = 0) {
+            let .Some(v) = at(all, i) else { break }
+            let sc: std.json.Cursor = v.field("schedule")?
+            let s: Schedule = Schedule { leader_span: sc.field("leaderSpan")?.as_u64()?, per_leader: sc.field("perLeader")?.as_u64()?, reveal_len: sc.field("revealLen")?.as_u64()? }
+            assert s.is_valid()
+            let slots: std.json.Cursor = v.field("slots")?
+            loop (j: u64 = 0) {
+                let .Some(x) = at(slots, j) else { break }
+                let slot: u64 = u(x, "slot")?
+                assert s.turn_of(slot) == u(x, "turn")?
+                let want: std.json.Cursor = x.field("committing")?
+                let got: Vec<Window> = s.committing(slot)
+                for k in 0..got.len() {
+                    assert got[k].id == std.num.parse_u64(want.index(k)?.as_str()?)?
+                }
+                assert at(want, got.len()) is .None
+                let t: Window = s.target(slot)
+                assert t.id == u(x, "target")?
+                assert t.phase_at(slot).name() == x.field("phase")?.as_str()?
+                let near: std.json.Cursor = x.field("around")?
+                loop (k: u64 = 0) {
+                    let .Some(n) = at(near, k) else { break }
+                    assert s.window(u(n, "id")?).phase_at(slot).name() == n.field("phase")?.as_str()?
+                    continue(k + 1)
+                }
+                checked += 1
+                continue(j + 1)
+            }
+            let forks: std.json.Cursor = v.field("forks")?
+            loop (j: u64 = 0) {
+                let .Some(f) = at(forks, j) else { break }
+                let w: Window = s.window(u(f, "batch")?)
+                let skipped: Vec<u64> = []
+                let sk: std.json.Cursor = f.field("skipped")?
+                loop (k: u64 = 0) {
+                    let .Some(y) = at(sk, k) else { break }
+                    skipped.push(std.num.parse_u64(y.as_str()?)?)
+                    continue(k + 1)
+                }
+                let turns: u64 = s.turns_surviving(w, skipped)
+                assert turns == f.field("turns")?.as_u64()?
+                assert (turns >= 2) == (f.field("result")?.as_str()? == "settles")
+                checked += 1
+                continue(j + 1)
+            }
+            continue(i + 1)
+        }
+        assert checked > 100
+    }
+}

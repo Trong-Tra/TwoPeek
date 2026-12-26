@@ -1,0 +1,109 @@
+namespace feed
+
+// Batch geometry, mirroring lib/batch.ts and the program's schedule.rs. One
+// batch per leader handover: batch n's commit window is the last `per_leader`
+// slots of turn n-1 and the first `per_leader` of turn n, then `reveal_len`
+// slots of reveal. Values, never constants: SIMD-0497 may make turns 2 slots.
+
+@derive(Copy, std.Eq, std.Show)
+pub struct Schedule {
+    // Consecutive slots one leader produces.
+    pub leader_span: u64,
+    // Commit slots taken from each of the two leaders, 1..leader_span.
+    pub per_leader: u64,
+    // Slots of reveal after the commit window closes.
+    pub reveal_len: u64,
+}
+
+@derive(Copy, std.Eq, std.Show)
+pub struct Window {
+    pub id: u64,
+    // Saturates at 0 for batch 0; real slots are far past that.
+    pub commit_start: u64,
+    // Exclusive.
+    pub commit_end: u64,
+    // Exclusive; the first slot at which the batch can settle.
+    pub reveal_end: u64,
+}
+
+@derive(Copy, std.Eq, std.Show)
+pub enum Phase {
+    Upcoming,
+    Commit,
+    Reveal,
+    Settled,
+}
+
+pub fn Phase.name(p: Phase) -> str {
+    match p {
+        .Upcoming => "upcoming",
+        .Commit => "commit",
+        .Reveal => "reveal",
+        .Settled => "settled",
+    }
+}
+
+pub fn Schedule.is_valid(s: Schedule) -> bool {
+    s.leader_span >= 1 && s.per_leader >= 1 && s.per_leader <= s.leader_span && s.reveal_len >= 1
+}
+
+pub fn Schedule.turn_of(s: Schedule, slot: u64) -> u64 {
+    slot / s.leader_span
+}
+
+pub fn Schedule.window(s: Schedule, id: u64) -> Window {
+    let handover: u64 = id * s.leader_span
+    let start: u64 = if handover >= s.per_leader { handover - s.per_leader } else { 0 }
+    Window { id, commit_start: start, commit_end: handover + s.per_leader, reveal_end: handover + s.per_leader + s.reveal_len }
+}
+
+pub fn Window.in_commit(w: Window, slot: u64) -> bool {
+    slot >= w.commit_start && slot < w.commit_end
+}
+
+// Batches whose commit window holds `slot`, oldest first (none, one or two).
+pub fn Schedule.committing(s: Schedule, slot: u64) -> Vec<Window> {
+    let t: u64 = s.turn_of(slot)
+    let out: Vec<Window> = []
+    for id in t..t + 2 {
+        let w: Window = s.window(id)
+        if w.in_commit(slot) {
+            out.push(w)
+        }
+    }
+    out
+}
+
+// The batch a commit sent at `slot` should target: the open one that closes
+// first, else the next to open.
+pub fn Schedule.target(s: Schedule, slot: u64) -> Window {
+    let open: Vec<Window> = s.committing(slot)
+    if open.get_cloned(0) is .Some(w) {
+        return w
+    }
+    s.window(s.turn_of(slot) + 1)
+}
+
+pub fn Window.phase_at(w: Window, slot: u64) -> Phase {
+    if slot < w.commit_start {
+        .Upcoming
+    } else if slot < w.commit_end {
+        .Commit
+    } else if slot < w.reveal_end {
+        .Reveal
+    } else {
+        .Settled
+    }
+}
+
+// The fork rule: count the leader turns among the commit-window slots that
+// were produced. Two or more and the batch settles; else it rolls.
+pub fn Schedule.turns_surviving(s: Schedule, w: Window, skipped: Vec<u64>) -> u64 {
+    let turns: Set<u64> = Set.new()
+    for x in w.commit_start..w.commit_end {
+        if !skipped.contains(x) {
+            let _ = turns.insert(s.turn_of(x))
+        }
+    }
+    turns.len()
+}
