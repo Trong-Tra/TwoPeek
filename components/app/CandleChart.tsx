@@ -1,183 +1,130 @@
 "use client";
 
-// Candles from batch clearing prices. One batch = one price; a candle groups
-// `per` batches. Rolled batches (fork rule) show as marks, not prices. The
-// batch taking orders now sits at the right edge, sealed: only its count shows.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { toCandles, type Candle, type Tick } from "@/lib/market/candles";
+// Batch prices over time. One batch = one price; a candle groups `per`
+// batches, and at one batch each the prices join into a line. Green candles
+// rose, red ones fell. Your fills are the dots in your own colour.
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { feedIsMock } from "@/components/feed/useFeed";
+import { toCandles, type Tick } from "@/lib/market/candles";
+import type { MyOrder } from "@/lib/market/engine";
+import { formatUnits } from "@/lib/market/units";
+import { palette } from "@/lib/palette";
 
-const H = 400;
-const VOL_H = 56;
-const AXIS_W = 64;
-const TOP = 16;
+const AXIS = 62;
+const VOL = 40;
+const TOP = 14;
 const MIN_STEP = 6; // px per candle, at most this dense
-const MAX_STEP = 22;
+const MAX_STEP = 30;
+const { up: UP, down: DOWN } = palette;
 
-const usd = (c: bigint) => (Number(c) / 100).toFixed(2);
+const usd = (c: bigint) => formatUnits(c, 2);
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(800);
+export const CandleChart = memo(function CandleChart({ ticks, per, refPrice, mine }: { ticks: Tick[]; per: number; refPrice: bigint | null; mine: MyOrder[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
+  const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
-    const el = ref.current;
+    const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e.contentRect.width))));
+    const ro = new ResizeObserver(() => setSize({ w: Math.max(280, el.clientWidth), h: Math.max(160, el.clientHeight) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return [ref, w] as const;
-}
 
-export type OpenBatch = { id: bigint; sealed: number; phase: string } | null;
-
-export function CandleChart({ ticks, per, refPrice, open, pair = "SOL/USDC" }: { ticks: Tick[]; per: number; refPrice: bigint | null; open: OpenBatch; pair?: string }) {
-  const [box, width] = useWidth();
-  const [hover, setHover] = useState<number | null>(null);
-  const plotW = width - AXIS_W;
-  const n = Math.max(10, Math.floor((plotW - 40) / MIN_STEP));
+  const plot = w - AXIS;
+  const n = Math.floor(plot / MIN_STEP) - 2;
   const candles = useMemo(() => toCandles(ticks, per).slice(-n), [ticks, per, n]);
-  // Spread the candles we have across the plot, leaving room for the open batch.
-  const STEP = Math.min(MAX_STEP, Math.max(MIN_STEP, (plotW - 40) / Math.max(1, candles.length + 2)));
-  const bw = Math.max(2, STEP * 0.62);
+  const step = Math.min(MAX_STEP, Math.max(MIN_STEP, plot / (candles.length + 1)));
+  const bar = Math.max(3, Math.min(14, step * 0.6));
+  // Newest candle at the right edge, older ones run left from it.
+  const x = (i: number) => plot - (candles.length - i) * step;
 
-  const priced = candles.filter((c) => c.high !== null);
-  let lo = priced.reduce((a, c) => (c.low! < a ? c.low! : a), refPrice ?? priced[0]?.low ?? 0n);
-  let hi = priced.reduce((a, c) => (c.high! > a ? c.high! : a), refPrice ?? priced[0]?.high ?? 1n);
-  if (hi - lo < 10n) {
-    hi += 5n;
-    lo -= 5n;
-  }
-  const pad = (hi - lo) / 8n + 1n;
-  lo -= pad;
-  hi += pad;
-  const plotH = H - VOL_H - TOP - 20;
-  const y = (p: bigint) => TOP + (Number(hi - p) / Number(hi - lo)) * plotH;
-  const x = (i: number) => 8 + i * STEP + STEP / 2;
-  const maxVol = candles.reduce((a, c) => (c.volume > a ? c.volume : a), 1n);
-  const last = [...candles].reverse().find((c) => c.close !== null);
-  const grid = Array.from({ length: 5 }, (_, i) => hi - ((hi - lo) * BigInt(i + 1)) / 6n);
-  const h: Candle | undefined = hover !== null ? candles[hover] : undefined;
-  const firstLive = candles.findIndex((c) => !c.warm);
+  const priced = candles.filter((c) => c.close !== null);
+  const start = refPrice ?? priced[0]?.close ?? 14_000n;
+  const lo = Number(priced.reduce((a, c) => (c.low! < a ? c.low! : a), start)) - 4;
+  const hi = Number(priced.reduce((a, c) => (c.high! > a ? c.high! : a), start)) + 4;
+  const floor = h - VOL - 10;
+  const y = (p: bigint | number) => TOP + ((hi - Number(p)) / (hi - lo)) * (floor - TOP);
+  const most = Number(candles.reduce((a, c) => (c.volume > a ? c.volume : a), 1n));
+  const last = priced[priced.length - 1];
+  const at = hover === null ? undefined : candles[hover];
+  const grid = [0.1, 0.37, 0.63, 0.9].map((f) => Math.round(hi - (hi - lo) * f));
+  const line = per === 1 ? candles.flatMap((c, i) => (c.close === null ? [] : [`${x(i).toFixed(1)} ${y(c.close).toFixed(1)}`])).join("L") : "";
+  const tone = (up: boolean) => (up ? UP : DOWN);
+  const lastTone = !last ? UP : per === 1 ? tone(last.close! >= priced[0].close!) : tone(last.close! >= last.open!);
+  const dots = mine.flatMap((o) => {
+    if (o.price === null) return [];
+    const i = candles.findIndex((c) => c.key === o.batch / BigInt(per));
+    return i < 0 ? [] : [{ id: o.id, x: x(i), y: y(o.price) }];
+  });
+  const ease = "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
   return (
-    <div ref={box} className="relative select-none">
+    <div ref={box} className="relative h-full min-h-0 overflow-hidden">
       <svg
-        width={width}
-        height={H}
-        className="block"
-        onMouseMove={(e) => {
-          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-          const i = Math.floor((e.clientX - r.left - 8) / STEP);
+        width={w}
+        height={h}
+        className="absolute inset-0 block"
+        onPointerMove={(e) => {
+          const i = Math.round((e.clientX - e.currentTarget.getBoundingClientRect().left - x(0)) / step);
           setHover(i >= 0 && i < candles.length ? i : null);
         }}
-        onMouseLeave={() => setHover(null)}
+        onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={last?.close ? `${pair} batch candles, last batch price ${usd(last.close)}` : `${pair} batch candles, waiting for data`}
+        aria-label={last ? `SOL/USDC batch prices, last ${usd(last.close!)}` : "SOL/USDC batch prices, waiting for data"}
       >
-        {grid.filter((g) => !last?.close || Math.abs(y(g) - y(last.close)) > 16).map((g) => (
-          <g key={String(g)}>
-            <line x1={0} x2={plotW} y1={y(g)} y2={y(g)} stroke="#1b2232" strokeDasharray="2 6" />
-            <text x={plotW + 8} y={y(g) + 4} fill="#8a93a3" fontSize={11} className="font-mono tabular-nums">
-              {usd(g)}
-            </text>
+        {grid.map((p, i) => (
+          <g key={i}>
+            <line x1={0} x2={plot} y1={y(p)} y2={y(p)} stroke={palette.mist} />
+            {(!last || Math.abs(y(p) - y(last.close!)) > 20) && (
+              <text x={w} y={y(p) + 4} textAnchor="end" fill={palette.muted} fontSize={13} className="tabular-nums">
+                {(p / 100).toFixed(2)}
+              </text>
+            )}
           </g>
         ))}
-
-        {/* Warm-up history, before this visit, is dimmer and labelled. */}
-        {firstLive > 0 && (
-          <g>
-            <rect x={0} y={TOP} width={x(firstLive) - STEP / 2} height={H - TOP - 20} fill="#0c1019" opacity={0.5} />
-            <text x={8} y={H - 26 - VOL_H} fill="#8a93a3" fontSize={10} className="font-mono">
-              warm-up · simulated history
-            </text>
-          </g>
-        )}
+        {refPrice !== null && <line x1={0} x2={plot} y1={y(refPrice)} y2={y(refPrice)} stroke={palette.muted} strokeDasharray="2 6" />}
 
         {candles.map((c, i) => {
-          const cx = x(i);
-          const vh = (Number(c.volume) / Number(maxVol)) * (VOL_H - 6);
-          const up = c.close !== null && c.open !== null && c.close >= c.open;
-          const tone = up ? "#1fd1bd" : "#ffa55c";
-          const op = c.warm ? 0.45 : 1;
+          const up = c.close !== null && c.close >= c.open!;
+          const vh = (Number(c.volume) / most) * VOL;
+          const top = c.close === null ? 0 : y(up ? c.close : c.open!);
+          const move = per === 1 ? "" : ease;
           return (
-            <g key={String(c.key)} opacity={hover === null || hover === i ? op : op * 0.7}>
-              <rect x={cx - bw / 2} y={H - 20 - vh} width={bw} height={vh} fill={tone} opacity={0.22} />
-              {c.close !== null && (
+            <g key={String(c.key)} opacity={hover === null || hover === i ? 1 : 0.45} className="transition-opacity duration-200">
+              <rect className={move} style={{ x: x(i) - bar / 2, y: h - vh, height: vh }} width={bar} fill={per === 1 ? lastTone : tone(up)} opacity={0.22} />
+              {per > 1 && c.close !== null && (
                 <>
-                  <line x1={cx} x2={cx} y1={y(c.high!)} y2={y(c.low!)} stroke={tone} strokeWidth={1} />
-                  <rect
-                    x={cx - bw / 2}
-                    y={y(up ? c.close : c.open!)}
-                    width={bw}
-                    height={Math.max(1.5, Math.abs(y(c.close) - y(c.open!)))}
-                    rx={1}
-                    fill={tone}
-                  />
+                  <rect className={move} style={{ x: x(i) - 0.75, y: y(c.high!), height: Math.max(1, y(c.low!) - y(c.high!)) }} width={1.5} fill={tone(up)} />
+                  <rect className={move} style={{ x: x(i) - bar / 2, y: top, height: Math.max(2, Math.abs(y(c.close) - y(c.open!))) }} width={bar} fill={tone(up)} />
                 </>
-              )}
-              {c.rolled > 0 && (
-                <g>
-                  <line x1={cx} x2={cx} y1={TOP} y2={H - 20 - VOL_H} stroke="#ffa55c" strokeOpacity={0.35} strokeDasharray="2 4" />
-                  <circle cx={cx} cy={H - 20 - VOL_H - 6} r={2.5} fill="#ffa55c" />
-                </g>
               )}
             </g>
           );
         })}
-
-        {/* The batch taking orders now: sealed, so only its count shows. */}
-        {open && (
-          <g>
-            <rect x={x(candles.length) - STEP / 2} y={TOP} width={STEP * 2} height={H - TOP - 20} fill="#4f8dff" opacity={0.07} />
-            <line x1={x(candles.length) - STEP / 2} x2={x(candles.length) - STEP / 2} y1={TOP} y2={H - 20} stroke="#4f8dff" strokeOpacity={0.4} strokeDasharray="3 3" />
-          </g>
-        )}
-
-        {refPrice !== null && (
-          <g>
-            <line x1={0} x2={plotW} y1={y(refPrice)} y2={y(refPrice)} stroke="#e8ecf2" strokeOpacity={0.25} strokeDasharray="1 3" />
-            <text x={plotW - 6} y={y(refPrice) - 5} textAnchor="end" fill="#8a93a3" fontSize={10} className="font-mono">
-              Pyth {usd(refPrice)}
-            </text>
-          </g>
-        )}
-
-        {last?.close && (
-          <g>
-            <line x1={0} x2={plotW} y1={y(last.close)} y2={y(last.close)} stroke="#f6f3ea" strokeOpacity={0.5} strokeDasharray="4 4" />
-            <rect x={plotW + 2} y={y(last.close) - 10} width={AXIS_W - 4} height={20} rx={4} fill="#f6f3ea" />
-            <text x={plotW + 8} y={y(last.close) + 4} fill="#04060b" fontSize={11} fontWeight={600} className="font-mono tabular-nums">
-              {usd(last.close)}
-            </text>
-          </g>
-        )}
-
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={H - 20} stroke="#e8ecf2" strokeOpacity={0.2} />}
-        <line x1={0} x2={plotW} y1={H - 20} y2={H - 20} stroke="#1b2232" />
+        {line && <path d={`M${line}`} fill="none" stroke={lastTone} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
+        {dots.map((d) => (
+          <circle key={d.id} cx={d.x} cy={d.y} r={7} fill={palette.you} stroke="#fff" strokeWidth={2.5} />
+        ))}
+        {at && <line x1={x(hover!)} x2={x(hover!)} y1={TOP} y2={floor} stroke={palette.ink} strokeOpacity={0.25} />}
       </svg>
-
-      <div className="pointer-events-none absolute left-3 top-2 font-mono text-[11px] tabular-nums text-muted">
-        {h ? (
-          h.close !== null ? (
-            <span>
-              O <b className="font-normal text-text">{usd(h.open!)}</b> H <b className="font-normal text-text">{usd(h.high!)}</b> L{" "}
-              <b className="font-normal text-text">{usd(h.low!)}</b> C <b className="font-normal text-text">{usd(h.close)}</b> · {h.batches} batch
-              {h.batches === 1 ? "" : "es"}
-              {h.rolled ? ` · ${h.rolled} rolled` : ""}
-              {h.warm ? " · warm-up" : ""}
-            </span>
-          ) : (
-            <span>no price · {h.rolled} rolled</span>
-          )
-        ) : null}
-      </div>
-      {open && (
-        <div className="pointer-events-none absolute right-[72px] top-2 text-right font-mono text-[11px] text-leader-a-glow">
-          batch #{open.id.toLocaleString("en-US")} · {open.phase}
-          <br />
-          <span className="text-muted">{open.sealed} sealed, unreadable</span>
-        </div>
+      {last && (
+        <span
+          className="pointer-events-none absolute right-0 top-0 rounded-full px-2.5 py-1 text-[13px] font-medium leading-none text-white tabular-nums transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          style={{ transform: `translateY(${y(last.close!) - 11}px)`, background: lastTone }}
+        >
+          {usd(last.close!)}
+        </span>
       )}
+      <p className="pointer-events-none absolute left-0 top-0 rounded-full bg-bg/90 pr-3 text-[13px] text-muted tabular-nums">
+        {at
+          ? at.close === null
+            ? "Rolled over, no price"
+            : per === 1
+              ? `Batch #${at.key.toLocaleString("en-US")}: ${usd(at.close)}`
+              : `Open ${usd(at.open!)}  High ${usd(at.high!)}  Low ${usd(at.low!)}  Close ${usd(at.close)}`
+          : refPrice !== null && `Dotted line: ${feedIsMock() ? "" : "Pyth "}SOL/USD price`}
+      </p>
     </div>
   );
-}
+});

@@ -1,17 +1,21 @@
 "use client";
 
 // Client store for /app, one market engine per pair. Real slots (from the
-// shared replay) drive every pair; each pair's Pyth price is polled from RPC.
-// The pair list is loaded from public/data/pools.<source>.json.
+// shared replay) drive every pair; each pair's Pyth price is polled from RPC
+// (or made up in mock mode). The pair list is loaded from
+// public/data/pools.<source>.json; without it, SOL/USDC alone.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
+import { mockPrice } from "@/lib/feed/mock";
 import { fetchAccount } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
 import { decodePriceUpdate, toCents } from "@/lib/market/pyth";
-import { feedCluster, feedReplay, feedRpc } from "@/components/feed/useFeed";
+import { feedCluster, feedIsMock, feedReplay, feedRpc } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
+/** The pair a caller gets when it names none. */
+export const DEFAULT_PAIR = FALLBACK[0].pair;
 
 let defs: MarketDef[] = FALLBACK;
 const markets = new Map<string, Market>();
@@ -21,12 +25,13 @@ let started = false;
 let n = 0;
 
 const emit = () => listeners.forEach((l) => l());
+const EMPTY = emptyMarket();
+const get = (pair: string) => markets.get(pair) ?? EMPTY;
 const set = (pair: string, m: Market) => {
   if (markets.get(pair) === m) return;
   markets.set(pair, m);
   emit();
 };
-const get = (pair: string) => markets.get(pair) ?? emptyMarket();
 
 /** Which pools file to read: `?pools=` (e.g. local), else the feed's cluster. */
 export function poolsSource(): string {
@@ -34,6 +39,7 @@ export function poolsSource(): string {
 }
 
 async function loadDefs() {
+  if (feedIsMock()) return;
   try {
     const r = await fetch(`/data/pools.${poolsSource()}.json`);
     defs = marketsFrom(r.ok ? ((await r.json()) as PoolsFile) : null);
@@ -44,6 +50,11 @@ async function loadDefs() {
 }
 
 async function pollPrice(d: MarketDef) {
+  if (feedIsMock()) {
+    const now = Date.now();
+    set(d.pair, onPrice(get(d.pair), S, mockPrice(now), Math.floor(now / 1000)));
+    return;
+  }
   try {
     const data = await fetchAccount(feedRpc(), d.pyth);
     if (!data) throw new Error("price account not found");
@@ -72,7 +83,6 @@ function start() {
   });
 }
 
-const EMPTY = emptyMarket();
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -88,23 +98,28 @@ export function useMarkets(): MarketDef[] {
   );
 }
 
-export function useMarket(pair: string): Market {
+export function useMarket(pair: string = DEFAULT_PAIR): Market {
   useEffect(start, []);
   return useSyncExternalStore(
     subscribe,
-    () => markets.get(pair) ?? EMPTY,
+    () => get(pair),
     () => EMPTY,
   );
 }
 
-export const marketPriceError = (pair: string) => errors.get(pair) ?? null;
+/** A pair's market right now, for drawing loops that run outside React. */
+export const marketNow = (pair: string = DEFAULT_PAIR) => get(pair);
+
+export const marketPriceError = (pair: string = DEFAULT_PAIR) => errors.get(pair) ?? null;
 
 const toHex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Hashes the order with a fresh salt (in this browser) and seals it into the pair's open batch. */
-export async function sealOrder(pair: string, o: Omit<NewOrder, "hash">): Promise<void> {
+/** Hashes the order with a fresh salt (in this browser) and seals it into the pair's open batch. Returns the order's id. */
+export async function sealOrder(o: Omit<NewOrder, "hash">, pair: string = DEFAULT_PAIR): Promise<string> {
   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
   const msg = `${pair}|${o.side}|${o.size}|${o.limit}|${salt}`;
   const hash = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg)));
-  set(pair, seal(get(pair), S, { ...o, hash }, `o${++n}`));
+  const id = `o${++n}`;
+  set(pair, seal(get(pair), S, { ...o, hash }, id));
+  return id;
 }

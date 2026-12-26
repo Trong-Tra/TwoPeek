@@ -1,34 +1,40 @@
 @import "tailwindcss";
 
-/* TwoPeek tokens. Leader colours come from the keyhole mark: A = left half, B = right half. */
-:root {
-  --bg: #04060b;
-  --surface: #0c1019;
-  --line: #1b2232;
-  --text: #e8ecf2;
-  --muted: #8a93a3;
-  --leader-a: #1f63c7;
-  --leader-a-glow: #4f8dff;
-  --leader-b: #0b6f80;
-  --leader-b-glow: #1fd1bd;
-  --buy: #7cc4ff;
-  --sell: #ffa55c;
-  --price: #f6f3ea;
+/* Colours come from lib/palette.ts, set on <html> by app/layout.tsx. */
+[data-look="light"] {
+  --font-display: var(--font-brand);
+  --font-sans: var(--font-brand);
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: light;
+}
+/* ScrollMeter takes the place of the browser's scroll bar here. */
+html:has([data-look="light"]) { scrollbar-width: none; }
+html:has([data-look="light"])::-webkit-scrollbar { display: none; }
+/* A stray click or drag never highlights the page. Fields stay editable. */
+[data-look="light"] { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+[data-look="light"] :is(input, textarea) { user-select: text; -webkit-user-select: text; }
+html:has([data-look="light"]) {
+  background: var(--bg);
+  color-scheme: light;
 }
 
 @theme inline {
+  --color-mist: var(--mist);
+  --color-ink: var(--ink);
+  --color-you: var(--you);
+  --font-brand: var(--font-brand);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-line: var(--line);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-leader-a: var(--leader-a);
-  --color-leader-a-glow: var(--leader-a-glow);
   --color-leader-b: var(--leader-b);
-  --color-leader-b-glow: var(--leader-b-glow);
-  --color-buy: var(--buy);
-  --color-sell: var(--sell);
-  --color-price: var(--price);
+  --color-on: var(--on);
+  --color-on-you: var(--on-you);
+  --color-bright-a: var(--bright-a);
+  --color-bright-b: var(--bright-b);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -37,7 +43,7 @@
 html {
   background: var(--bg);
   color: var(--text);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -47,47 +53,19 @@ body {
 
 ::selection {
   background: var(--leader-a);
-  color: var(--text);
+  color: #ffffff;
 }
 
-/* The k slider on the landing page. */
-.k-range {
-  appearance: none;
-  height: 28px;
-  background: transparent;
-  cursor: pointer;
+/* Questions open and close smoothly. */
+[data-look="light"] details { interpolate-size: allow-keywords; }
+[data-look="light"] details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1), content-visibility 0.5s allow-discrete;
 }
-.k-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--leader-a-glow), var(--leader-b-glow));
-}
-.k-range::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--leader-a-glow), var(--leader-b-glow));
-}
-.k-range::-webkit-slider-thumb {
-  appearance: none;
-  margin-top: -9px;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--text);
-  border: 3px solid var(--bg);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
-}
-.k-range::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--text);
-  border: 3px solid var(--bg);
-}
-.k-range:focus-visible {
-  outline: 2px solid var(--leader-a-glow);
-  outline-offset: 6px;
-  border-radius: 6px;
+[data-look="light"] details[open]::details-content { height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  [data-look="light"] details::details-content { transition: none; }
 }
 
 /* Ambient light pools drift on long loops. */

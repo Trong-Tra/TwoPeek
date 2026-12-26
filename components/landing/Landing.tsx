@@ -1,31 +1,29 @@
-import { Backdrop } from "@/components/Backdrop";
-import { SiteHeader } from "@/components/SiteHeader";
-import { Block } from "./Block";
-import { Footer } from "./Footer";
-import { Forks } from "./Forks";
+import { Batch } from "./film/Batch";
+import { Blood } from "./Blood";
+import { Closing } from "./Closing";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
-import { Seal } from "./Seal";
-import { Settle } from "./Settle";
-import { Stack } from "./Stack";
-import { SplitIt } from "./SplitIt";
-import { UnderTheHood } from "./UnderTheHood";
+import { Questions } from "./Questions";
+import { Sandwich } from "./Sandwich";
+import { ScrollMeter } from "./ScrollMeter";
+import { SmoothScroll } from "./SmoothScroll";
+import { Write } from "./Write";
 
+/** 3D at both ends and once in the middle; everything else is flat. */
 export function Landing() {
   return (
-    <main className="relative isolate">
-      <Backdrop />
-      <SiteHeader />
-      <Hero />
-      <Problem />
-      <SplitIt />
-      <Seal />
-      <Block />
-      <Forks />
-      <Settle />
-      <UnderTheHood />
-      <Stack />
-      <Footer />
-    </main>
+    <SmoothScroll>
+      <main data-look="light" className="relative font-sans">
+        <ScrollMeter />
+        <Hero />
+        <Problem />
+        <Batch />
+        <Sandwich />
+        <Write />
+        <Blood />
+        <Questions />
+        <Closing />
+      </main>
+    </SmoothScroll>
   );
 }
