@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Host_Grotesk, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { PageChange } from "@/components/PageChange";
+import { Nav } from "@/components/landing/Nav";
+import { paletteVars } from "@/lib/palette";
 import "./globals.css";
 
 const display = Space_Grotesk({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600", "700"] });
 const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
+const brand = Host_Grotesk({ variable: "--font-brand", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -14,8 +18,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} antialiased`}>
-      <body>{children}</body>
+    <html lang="en" style={paletteVars} className={`${display.variable} ${sans.variable} ${brand.variable} ${mono.variable} antialiased`}>
+      <body>
+        {children}
+        <PageChange />
+        <div data-look="light" className="font-sans">
+          <Nav />
+        </div>
+      </body>
     </html>
   );
 }
