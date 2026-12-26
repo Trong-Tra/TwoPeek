@@ -7,10 +7,12 @@ use anchor_lang::prelude::*;
 
 pub mod clearing;
 pub mod error;
+pub mod order;
 pub mod schedule;
 pub mod state;
 pub mod vault;
 
+use order::*;
 use vault::*;
 
 declare_id!("7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA");
@@ -37,5 +39,15 @@ pub mod twopeek {
     /// Vault to your own wallet, any time; only you can.
     pub fn withdraw(ctx: Context<Move>, amount: u64) -> Result<()> {
         vault::withdraw(ctx, amount)
+    }
+
+    /// Seals an order into a batch: only its hash and a flat bond go on chain.
+    pub fn commit(ctx: Context<Commit>, batch_id: u64, hash: [u8; 32]) -> Result<()> {
+        order::commit(ctx, batch_id, hash)
+    }
+
+    /// Opens a sealed order after its batch closes; locks its funds, returns the bond.
+    pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 32]) -> Result<()> {
+        order::reveal(ctx, side, size, limit, salt)
     }
 }

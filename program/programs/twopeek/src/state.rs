@@ -42,3 +42,57 @@ pub struct Vault {
     pub owner: Pubkey,
     pub bump: u8,
 }
+
+pub const BATCH_OPEN: u8 = 0;
+pub const BATCH_SETTLED: u8 = 1;
+pub const BATCH_ROLLED: u8 = 2;
+
+pub const SIDE_BUY: u8 = 0;
+pub const SIDE_SELL: u8 = 1;
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, InitSpace, Debug, PartialEq, Eq)]
+pub struct BatchOrder {
+    pub side: u8,
+    pub size: u64,
+    pub limit: u64,
+    /// Filled lots, set at settle.
+    pub fill: u64,
+}
+
+/// One batch of one market. Holds the bonds of its sealed orders and, once
+/// they open, the orders themselves in reveal order.
+#[account]
+#[derive(InitSpace)]
+pub struct Batch {
+    pub market: Pubkey,
+    pub id: u64,
+    pub state: u8,
+    pub commits: u16,
+    #[max_len(MAX_ORDERS)]
+    pub orders: Vec<BatchOrder>,
+    pub price: u64,
+    pub volume: u64,
+    /// Each revealed order's share of the forfeited bonds, set at settle.
+    pub bond_share: u64,
+    pub bump: u8,
+}
+
+pub const SEALED: u8 = 0;
+pub const REVEALED: u8 = 1;
+
+/// One sealed order. Seeds: `commit`, market, owner, hash: nobody can take the
+/// address of yours first. The hash covers the owner and market, so nobody can
+/// copy a sealed order and open it as their own.
+#[account]
+#[derive(InitSpace)]
+pub struct Commitment {
+    pub market: Pubkey,
+    pub owner: Pubkey,
+    pub batch: u64,
+    pub hash: [u8; 32],
+    pub slot: u64,
+    pub state: u8,
+    /// Place in the batch's orders once revealed.
+    pub index: u8,
+    pub bump: u8,
+}

@@ -140,3 +140,96 @@ impl World {
         }
     }
 }
+
+use anchor_lang::prelude::SlotHashes;
+
+pub const BUY: u8 = 0;
+pub const SELL: u8 = 1;
+
+/// Says which slots made it onto the chain (the SlotHashes sysvar).
+pub fn produced(svm: &mut LiteSVM, slots: impl IntoIterator<Item = u64>) {
+    let mut v: Vec<u64> = slots.into_iter().collect();
+    v.sort_unstable_by(|a, b| b.cmp(a));
+    let entries: Vec<_> = v.into_iter().map(|s| (s, Default::default())).collect();
+    svm.set_sysvar(&SlotHashes::new(&entries));
+}
+
+pub struct Order {
+    pub side: u8,
+    pub size: u64,
+    pub limit: u64,
+    pub salt: [u8; 32],
+}
+
+impl World {
+    pub fn batch(&self, id: u64) -> Pubkey {
+        pda(&[b"batch", self.market.as_ref(), &id.to_le_bytes()])
+    }
+
+    pub fn hash(&self, owner: &Pubkey, o: &Order) -> [u8; 32] {
+        twopeek::order::order_hash(owner, &self.market, o.side, o.size, o.limit, &o.salt)
+    }
+
+    pub fn commitment(&self, owner: &Pubkey, hash: &[u8; 32]) -> Pubkey {
+        pda(&[b"commit", self.market.as_ref(), owner.as_ref(), hash])
+    }
+
+    pub fn commit(&mut self, owner: &Keypair, batch_id: u64, o: &Order) -> Result<Pubkey, String> {
+        let hash = self.hash(&owner.pubkey(), o);
+        let commitment = self.commitment(&owner.pubkey(), &hash);
+        let accounts = twopeek::accounts::Commit {
+            owner: owner.pubkey(),
+            market: self.market,
+            vault: vault_of(&self.market, &owner.pubkey()),
+            batch: self.batch(batch_id),
+            commitment,
+            system_program: anchor_lang::system_program::ID,
+        };
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Commit { batch_id, hash })], owner, &[]).map(|_| commitment)
+    }
+
+    pub fn reveal(&mut self, owner: &Keypair, batch_id: u64, o: &Order) -> Result<(), String> {
+        let hash = self.hash(&owner.pubkey(), o);
+        self.reveal_as(owner, batch_id, self.commitment(&owner.pubkey(), &hash), o)
+    }
+
+    pub fn reveal_as(&mut self, owner: &Keypair, batch_id: u64, commitment: Pubkey, o: &Order) -> Result<(), String> {
+        let vault = vault_of(&self.market, &owner.pubkey());
+        let accounts = twopeek::accounts::Reveal {
+            owner: owner.pubkey(),
+            market: self.market,
+            vault,
+            vault_base: vault_token(&vault, &self.base),
+            vault_quote: vault_token(&vault, &self.quote),
+            base_escrow: pda(&[b"escrow", self.market.as_ref(), self.base.as_ref()]),
+            quote_escrow: pda(&[b"escrow", self.market.as_ref(), self.quote.as_ref()]),
+            batch: self.batch(batch_id),
+            commitment,
+            slot_hashes: SlotHashes::id(),
+            token_program: spl_token::ID,
+        };
+        let data = twopeek::instruction::Reveal { side: o.side, size: o.size, limit: o.limit, salt: o.salt };
+        send(&mut self.svm, &[ix(accounts, data)], owner, &[])
+    }
+
+    /// A user with a vault holding `base` and `quote` atoms.
+    pub fn trader(&mut self, base: u64, quote: u64) -> Keypair {
+        let k = user(&mut self.svm);
+        let vault = self.open_vault(&k);
+        for (mint, amount) in [(self.base, base), (self.quote, quote)] {
+            if amount == 0 {
+                continue;
+            }
+            let wallet = wallet(&mut self.svm, &self.payer, &mint, &k.pubkey(), amount);
+            let m = self.moves(&k.pubkey(), &vault, &mint, &wallet);
+            send(&mut self.svm, &[ix(m, twopeek::instruction::Deposit { amount })], &k, &[]).unwrap();
+        }
+        k
+    }
+
+    pub fn escrow(&self, mint: &Pubkey) -> u64 {
+        balance(&self.svm, &pda(&[b"escrow", self.market.as_ref(), mint.as_ref()]))
+    }
+}
+
+use anchor_lang::solana_program::sysvar::SysvarId;

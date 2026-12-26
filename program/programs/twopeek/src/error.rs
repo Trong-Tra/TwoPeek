@@ -10,4 +10,24 @@ pub enum TwoPeekError {
     BadLot,
     #[msg("This mint is not one of the market's two")]
     WrongMint,
+    #[msg("Batch 0 has no window")]
+    NoSuchBatch,
+    #[msg("This batch is not taking orders at this slot")]
+    NotCommitting,
+    #[msg("This batch is not opening orders at this slot")]
+    NotRevealing,
+    #[msg("This batch is settled or rolled")]
+    BatchClosed,
+    #[msg("This batch holds no more orders")]
+    BatchFull,
+    #[msg("One leader's slots are all gone: the batch rolls, so carry the order instead")]
+    BatchRolls,
+    #[msg("This order is already open")]
+    AlreadyOpen,
+    #[msg("Side must be 0 (buy) or 1 (sell); size and limit above zero")]
+    BadOrder,
+    #[msg("Order and salt don't match the sealed hash")]
+    HashMismatch,
+    #[msg("Amount too large")]
+    Overflow,
 }

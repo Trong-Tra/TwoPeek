@@ -1,0 +1,177 @@
+//! Sealing and opening orders.
+use anchor_lang::prelude::*;
+use anchor_lang::solana_program::sysvar::SysvarId;
+use anchor_spl::token::{self, Token, TokenAccount, Transfer};
+
+use crate::error::TwoPeekError;
+use crate::state::*;
+
+/// What the hash covers: `sha256(owner ‖ market ‖ side ‖ size LE ‖ limit LE ‖ salt)`.
+pub fn order_hash(owner: &Pubkey, market: &Pubkey, side: u8, size: u64, limit: u64, salt: &[u8; 32]) -> [u8; 32] {
+    solana_sha256_hasher::hashv(&[owner.as_ref(), market.as_ref(), &[side], &size.to_le_bytes(), &limit.to_le_bytes(), salt]).to_bytes()
+}
+
+/// Whether `slot` is on this fork, from the SlotHashes sysvar's raw data:
+/// a u64 count, then (slot u64, hash [u8; 32]) entries, newest first.
+pub fn produced(slot_hashes: &[u8], slot: u64) -> bool {
+    let n = slot_hashes.get(..8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).unwrap_or(0) as usize;
+    let at = |i: usize| u64::from_le_bytes(slot_hashes[8 + i * 40..16 + i * 40].try_into().unwrap());
+    if slot_hashes.len() < 8 + n * 40 {
+        return false;
+    }
+    let (mut lo, mut hi) = (0usize, n);
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let s = at(mid);
+        if s == slot {
+            return true;
+        }
+        if s > slot {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    false
+}
+
+pub fn fork_survives(market: &Market, batch_id: u64, slot_hashes: &AccountInfo) -> Result<bool> {
+    let s = market.schedule();
+    let w = s.window(batch_id).ok_or(TwoPeekError::NoSuchBatch)?;
+    let data = slot_hashes.try_borrow_data()?;
+    Ok(w.both_turns_survive(&s, |slot| produced(&data, slot)))
+}
+
+#[derive(Accounts)]
+#[instruction(batch_id: u64, hash: [u8; 32])]
+pub struct Commit<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    pub market: Account<'info, Market>,
+    /// You need a vault to trade; what it holds is checked when the order opens.
+    #[account(seeds = [b"vault", market.key().as_ref(), owner.key().as_ref()], bump = vault.bump)]
+    pub vault: Account<'info, Vault>,
+    #[account(
+        init_if_needed,
+        payer = owner,
+        space = 8 + Batch::INIT_SPACE,
+        seeds = [b"batch", market.key().as_ref(), &batch_id.to_le_bytes()],
+        bump
+    )]
+    pub batch: Account<'info, Batch>,
+    #[account(
+        init,
+        payer = owner,
+        space = 8 + Commitment::INIT_SPACE,
+        seeds = [b"commit", market.key().as_ref(), owner.key().as_ref(), hash.as_ref()],
+        bump
+    )]
+    pub commitment: Account<'info, Commitment>,
+    pub system_program: Program<'info, System>,
+}
+
+pub fn commit(ctx: Context<Commit>, batch_id: u64, hash: [u8; 32]) -> Result<()> {
+    let slot = Clock::get()?.slot;
+    let market = &ctx.accounts.market;
+    let w = market.schedule().window(batch_id).ok_or(TwoPeekError::NoSuchBatch)?;
+    require!(w.in_commit(slot), TwoPeekError::NotCommitting);
+    let batch = &mut ctx.accounts.batch;
+    if batch.market == Pubkey::default() {
+        batch.market = market.key();
+        batch.id = batch_id;
+        batch.bump = ctx.bumps.batch;
+    }
+    require!(batch.state == BATCH_OPEN, TwoPeekError::BatchClosed);
+    require!((batch.commits as usize) < MAX_ORDERS, TwoPeekError::BatchFull);
+    batch.commits += 1;
+    anchor_lang::system_program::transfer(
+        CpiContext::new(
+            ctx.accounts.system_program.key(),
+            anchor_lang::system_program::Transfer { from: ctx.accounts.owner.to_account_info(), to: batch.to_account_info() },
+        ),
+        market.bond,
+    )?;
+    ctx.accounts.commitment.set_inner(Commitment {
+        market: market.key(),
+        owner: ctx.accounts.owner.key(),
+        batch: batch_id,
+        hash,
+        slot,
+        state: SEALED,
+        index: 0,
+        bump: ctx.bumps.commitment,
+    });
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct Reveal<'info> {
+    pub owner: Signer<'info>,
+    pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [b"vault", market.key().as_ref(), owner.key().as_ref()], bump = vault.bump)]
+    pub vault: Box<Account<'info, Vault>>,
+    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.base_mint.as_ref()], bump)]
+    pub vault_base: Box<Account<'info, TokenAccount>>,
+    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.quote_mint.as_ref()], bump)]
+    pub vault_quote: Box<Account<'info, TokenAccount>>,
+    #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.base_mint.as_ref()], bump)]
+    pub base_escrow: Box<Account<'info, TokenAccount>>,
+    #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.quote_mint.as_ref()], bump)]
+    pub quote_escrow: Box<Account<'info, TokenAccount>>,
+    #[account(mut, seeds = [b"batch", market.key().as_ref(), &commitment.batch.to_le_bytes()], bump = batch.bump)]
+    pub batch: Box<Account<'info, Batch>>,
+    #[account(mut, has_one = owner, has_one = market)]
+    pub commitment: Box<Account<'info, Commitment>>,
+    /// CHECK: the SlotHashes sysvar, read raw (too big to deserialize whole).
+    #[account(address = SlotHashes::id())]
+    pub slot_hashes: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+}
+
+pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 32]) -> Result<()> {
+    let slot = Clock::get()?.slot;
+    let a = &ctx.accounts;
+    let market = &a.market;
+    let c = &a.commitment;
+    require!(c.state == SEALED, TwoPeekError::AlreadyOpen);
+    let w = market.schedule().window(c.batch).ok_or(TwoPeekError::NoSuchBatch)?;
+    require!(w.in_reveal(slot), TwoPeekError::NotRevealing);
+    require!(a.batch.state == BATCH_OPEN, TwoPeekError::BatchClosed);
+    require!(fork_survives(market, c.batch, &a.slot_hashes)?, TwoPeekError::BatchRolls);
+    require!(side == SIDE_BUY || side == SIDE_SELL, TwoPeekError::BadOrder);
+    require!(size > 0 && limit > 0, TwoPeekError::BadOrder);
+    require!(order_hash(&a.owner.key(), &market.key(), side, size, limit, &salt) == c.hash, TwoPeekError::HashMismatch);
+    require!(a.batch.orders.len() < MAX_ORDERS, TwoPeekError::BatchFull);
+
+    // Lock what the order could spend: a buy its size at its limit, a sell its size.
+    let (from, to, amount) = if side == SIDE_BUY {
+        (&a.vault_quote, &a.quote_escrow, size.checked_mul(limit).ok_or(TwoPeekError::Overflow)?)
+    } else {
+        (&a.vault_base, &a.base_escrow, size.checked_mul(market.base_lot).ok_or(TwoPeekError::Overflow)?)
+    };
+    let mkey = market.key();
+    let okey = a.owner.key();
+    let seeds: &[&[u8]] = &[b"vault", mkey.as_ref(), okey.as_ref(), &[a.vault.bump]];
+    token::transfer(
+        CpiContext::new_with_signer(
+            a.token_program.key(),
+            Transfer { from: from.to_account_info(), to: to.to_account_info(), authority: a.vault.to_account_info() },
+            &[seeds],
+        ),
+        amount,
+    )?;
+
+    // The bond comes back now the order is open.
+    let bond = market.bond;
+    let batch_info = a.batch.to_account_info();
+    **batch_info.try_borrow_mut_lamports()? -= bond;
+    **a.owner.to_account_info().try_borrow_mut_lamports()? += bond;
+
+    let batch = &mut ctx.accounts.batch;
+    let index = batch.orders.len() as u8;
+    batch.orders.push(BatchOrder { side, size, limit, fill: 0 });
+    let c = &mut ctx.accounts.commitment;
+    c.state = REVEALED;
+    c.index = index;
+    Ok(())
+}
