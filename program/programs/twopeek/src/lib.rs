@@ -8,12 +8,14 @@ use anchor_lang::prelude::*;
 pub mod clearing;
 pub mod error;
 pub mod order;
+pub mod route;
 pub mod schedule;
 pub mod settle;
 pub mod state;
 pub mod vault;
 
 use order::*;
+use route::*;
 use settle::*;
 use vault::*;
 
@@ -68,5 +70,11 @@ pub mod twopeek {
     /// Moves a sealed order from a rolled batch into a later one.
     pub fn carry(ctx: Context<Carry>, to_batch: u64) -> Result<()> {
         settle::carry(ctx, to_batch)
+    }
+
+    /// Anyone, within 40 slots of settle: swaps what the batch couldn't fill
+    /// through the market's Orca pool, at one Orca price within every limit.
+    pub fn route_leftover(ctx: Context<RouteLeftover>) -> Result<()> {
+        route::route_leftover(ctx)
     }
 }

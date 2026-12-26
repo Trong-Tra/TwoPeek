@@ -3,7 +3,6 @@
 #![allow(dead_code)]
 use anchor_lang::prelude::Pubkey;
 use anchor_lang::solana_program::instruction::Instruction;
-use anchor_lang::solana_program::system_instruction;
 use anchor_lang::{InstructionData, ToAccountMetas};
 use anchor_spl::token::spl_token;
 use litesvm::LiteSVM;
@@ -41,30 +40,43 @@ pub fn ix(accounts: impl ToAccountMetas, data: impl InstructionData) -> Instruct
     Instruction { program_id: twopeek::ID, accounts: accounts.to_account_metas(None), data: data.data() }
 }
 
-pub fn new_mint(svm: &mut LiteSVM, payer: &Keypair, decimals: u8) -> Pubkey {
-    let m = Keypair::new();
-    let rent = svm.minimum_balance_for_rent_exemption(spl_token::state::Mint::LEN);
-    let ixs = [
-        system_instruction::create_account(&payer.pubkey(), &m.pubkey(), rent, spl_token::state::Mint::LEN as u64, &spl_token::ID),
-        spl_token::instruction::initialize_mint2(&spl_token::ID, &m.pubkey(), &payer.pubkey(), None, decimals).unwrap(),
-    ];
-    send(svm, &ixs, payer, &[&m]).unwrap();
-    m.pubkey()
+/// A token account for `owner` holding `amount`, written straight into the
+/// chain (the fixture's mints belong to a devnet wallet, so tests can't mint).
+pub fn wallet(svm: &mut LiteSVM, _payer: &Keypair, mint: &Pubkey, owner: &Pubkey, amount: u64) -> Pubkey {
+    let a = Pubkey::new_unique();
+    let state = spl_token::state::Account { mint: *mint, owner: *owner, amount, state: spl_token::state::AccountState::Initialized, ..Default::default() };
+    let mut data = vec![0u8; spl_token::state::Account::LEN];
+    spl_token::state::Account::pack(state, &mut data).unwrap();
+    let lamports = svm.minimum_balance_for_rent_exemption(data.len());
+    svm.set_account(a, solana_account::Account { lamports, data, owner: spl_token::ID, executable: false, rent_epoch: 0 }).unwrap();
+    a
 }
 
-/// A plain token account for `owner`, filled with `amount` (payer is the mint authority).
-pub fn wallet(svm: &mut LiteSVM, payer: &Keypair, mint: &Pubkey, owner: &Pubkey, amount: u64) -> Pubkey {
-    let a = Keypair::new();
-    let rent = svm.minimum_balance_for_rent_exemption(spl_token::state::Account::LEN);
-    let mut ixs = vec![
-        system_instruction::create_account(&payer.pubkey(), &a.pubkey(), rent, spl_token::state::Account::LEN as u64, &spl_token::ID),
-        spl_token::instruction::initialize_account3(&spl_token::ID, &a.pubkey(), mint, owner).unwrap(),
-    ];
-    if amount > 0 {
-        ixs.push(spl_token::instruction::mint_to(&spl_token::ID, mint, &a.pubkey(), &payer.pubkey(), &[], amount).unwrap());
-    }
-    send(svm, &ixs, payer, &[&a]).unwrap();
-    a.pubkey()
+#[derive(serde::Deserialize)]
+pub struct FixtureAccount {
+    pub address: String,
+    pub account: Option<FixtureData>,
+}
+#[derive(serde::Deserialize)]
+pub struct FixtureData {
+    pub lamports: String,
+    pub owner: String,
+    pub data: String,
+}
+#[derive(serde::Deserialize)]
+pub struct Fixture {
+    #[serde(rename = "baseIsA")]
+    pub base_is_a: bool,
+    pub accounts: std::collections::BTreeMap<String, FixtureAccount>,
+}
+
+/// TwoPeek's tSOL/tUSDC Orca pool on devnet, as snapshotted by scripts/orca-fixture.mjs.
+pub fn fixture() -> Fixture {
+    serde_json::from_str(include_str!("../fixtures/sol-pool.json")).unwrap()
+}
+
+pub fn key(s: &str) -> Pubkey {
+    s.parse().unwrap()
 }
 
 pub fn balance(svm: &LiteSVM, token: &Pubkey) -> u64 {
@@ -85,20 +97,37 @@ pub fn vault_token(vault: &Pubkey, mint: &Pubkey) -> Pubkey {
     pda(&[b"vault_token", vault.as_ref(), mint.as_ref()])
 }
 
-/// A fresh chain with the program, two mints (base 9 decimals, quote 6) and a
-/// 4-2-2 market with 0.01-base lots and a 0.01 SOL bond.
+/// A fresh chain with the program, Orca's real program and TwoPeek's devnet
+/// tSOL (9 decimals) / tUSDC (6) pool, and a 4-2-2 market on that pool with
+/// 0.01-base lots and a 0.01 SOL bond.
 pub fn world() -> World {
+    use base64::Engine;
     let mut svm = LiteSVM::new();
     svm.add_program_from_file(twopeek::ID, concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/test-sbf/twopeek.so")).unwrap();
+    svm.add_program_from_file(twopeek::state::WHIRLPOOL_PROGRAM, concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/fixtures/whirlpool.so")).unwrap();
+    // The pool's state comes from devnet, so the clock must be past its last update.
+    let mut clock: anchor_lang::prelude::Clock = svm.get_sysvar();
+    clock.unix_timestamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    svm.set_sysvar(&clock);
+    let fx = fixture();
+    for f in fx.accounts.values() {
+        if let Some(a) = &f.account {
+            let data = base64::engine::general_purpose::STANDARD.decode(&a.data).unwrap();
+            let acct = solana_account::Account { lamports: a.lamports.parse().unwrap(), data, owner: key(&a.owner), executable: false, rent_epoch: 0 };
+            svm.set_account(key(&f.address), acct).unwrap();
+        }
+    }
+    let (a, b) = (key(&fx.accounts["token_mint_a"].address), key(&fx.accounts["token_mint_b"].address));
+    let (base, quote) = if fx.base_is_a { (a, b) } else { (b, a) };
+    let pool = key(&fx.accounts["whirlpool"].address);
     let payer = Keypair::new();
     svm.airdrop(&payer.pubkey(), 100 * SOL).unwrap();
-    let base = new_mint(&mut svm, &payer, 9);
-    let quote = new_mint(&mut svm, &payer, 6);
-    let market = pda(&[b"market", base.as_ref(), quote.as_ref()]);
+    let market = pda(&[b"market", base.as_ref(), quote.as_ref(), pool.as_ref()]);
     let accounts = twopeek::accounts::InitMarket {
         payer: payer.pubkey(),
         base_mint: base,
         quote_mint: quote,
+        pool,
         market,
         base_escrow: pda(&[b"escrow", market.as_ref(), base.as_ref()]),
         quote_escrow: pda(&[b"escrow", market.as_ref(), quote.as_ref()]),
@@ -278,5 +307,46 @@ impl World {
     pub fn batch_state(&self, id: u64) -> twopeek::state::Batch {
         let data = self.svm.get_account(&self.batch(id)).unwrap().data;
         anchor_lang::AccountDeserialize::try_deserialize(&mut data.as_slice()).unwrap()
+    }
+}
+
+impl World {
+    pub fn route(&mut self, by: &Keypair, batch_id: u64) -> Result<(), String> {
+        let fx = fixture();
+        let k = |n: &str| key(&fx.accounts[n].address);
+        let accounts = twopeek::accounts::RouteLeftover {
+            payer: by.pubkey(),
+            market: self.market,
+            batch: self.batch(batch_id),
+            base_escrow: pda(&[b"escrow", self.market.as_ref(), self.base.as_ref()]),
+            quote_escrow: pda(&[b"escrow", self.market.as_ref(), self.quote.as_ref()]),
+            pool: k("whirlpool"),
+            token_mint_a: k("token_mint_a"),
+            token_mint_b: k("token_mint_b"),
+            token_vault_a: k("token_vault_a"),
+            token_vault_b: k("token_vault_b"),
+            tick_array_0: k("tick_array_0"),
+            tick_array_1: k("tick_array_1"),
+            tick_array_2: k("tick_array_2"),
+            oracle: k("oracle"),
+            memo_program: key("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"),
+            whirlpool_program: twopeek::state::WHIRLPOOL_PROGRAM,
+            token_program: spl_token::ID,
+        };
+        let cu = anchor_lang::solana_program::instruction::Instruction {
+            program_id: key("ComputeBudget111111111111111111111111111111"),
+            accounts: vec![],
+            data: { let mut d = vec![2u8]; d.extend_from_slice(&400_000u32.to_le_bytes()); d },
+        };
+        send(&mut self.svm, &[cu, ix(accounts, twopeek::instruction::RouteLeftover {})], by, &[])
+    }
+
+    /// Orca's price now, as quote atoms per lot (the pool has tUSDC as token A).
+    pub fn pool_price_per_lot(&self) -> f64 {
+        let fx = fixture();
+        let d = self.svm.get_account(&key(&fx.accounts["whirlpool"].address)).unwrap().data;
+        let s = u128::from_le_bytes(d[65..81].try_into().unwrap()) as f64 / 2f64.powi(64);
+        let b_per_a = s * s; // base atoms per quote atom
+        (SOL / 100) as f64 / b_per_a
     }
 }

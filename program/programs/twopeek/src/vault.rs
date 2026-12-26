@@ -4,7 +4,8 @@ use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::error::TwoPeekError;
 use crate::schedule::Schedule;
-use crate::state::{Market, Vault};
+use crate::route::pool_mints;
+use crate::state::{Market, Vault, WHIRLPOOL_PROGRAM};
 
 #[derive(Accounts)]
 pub struct InitMarket<'info> {
@@ -12,11 +13,14 @@ pub struct InitMarket<'info> {
     pub payer: Signer<'info>,
     pub base_mint: Account<'info, Mint>,
     pub quote_mint: Account<'info, Mint>,
+    /// CHECK: must be an Orca Whirlpool for these two mints; checked in init_market.
+    #[account(owner = WHIRLPOOL_PROGRAM)]
+    pub pool: UncheckedAccount<'info>,
     #[account(
         init,
         payer = payer,
         space = 8 + Market::INIT_SPACE,
-        seeds = [b"market", base_mint.key().as_ref(), quote_mint.key().as_ref()],
+        seeds = [b"market", base_mint.key().as_ref(), quote_mint.key().as_ref(), pool.key().as_ref()],
         bump
     )]
     pub market: Account<'info, Market>,
@@ -47,6 +51,10 @@ pub fn init_market(ctx: Context<InitMarket>, base_lot: u64, leader_span: u64, pe
     require_keys_neq!(ctx.accounts.base_mint.key(), ctx.accounts.quote_mint.key(), TwoPeekError::SameMint);
     require!(Schedule { leader_span, per_leader, reveal_len }.is_valid(), TwoPeekError::BadSchedule);
     require!(base_lot > 0, TwoPeekError::BadLot);
+    let (mint_a, mint_b) = pool_mints(&ctx.accounts.pool.try_borrow_data()?)?;
+    let (base, quote) = (ctx.accounts.base_mint.key(), ctx.accounts.quote_mint.key());
+    let base_is_a = mint_a == base && mint_b == quote;
+    require!(base_is_a || (mint_a == quote && mint_b == base), TwoPeekError::WrongPool);
     ctx.accounts.market.set_inner(Market {
         base_mint: ctx.accounts.base_mint.key(),
         quote_mint: ctx.accounts.quote_mint.key(),
@@ -55,6 +63,8 @@ pub fn init_market(ctx: Context<InitMarket>, base_lot: u64, leader_span: u64, pe
         per_leader,
         reveal_len,
         bond,
+        pool: ctx.accounts.pool.key(),
+        base_is_a,
         bump: ctx.bumps.market,
     });
     Ok(())

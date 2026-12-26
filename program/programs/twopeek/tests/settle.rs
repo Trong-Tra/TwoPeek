@@ -49,8 +49,15 @@ fn one_batch_one_price_worked_by_hand() {
     assert_eq!(st.bond_share, BOND / 3);
     assert_eq!(w.svm.get_balance(&keeper.pubkey()).unwrap() + 5_000, before + 1);
 
+    // Alice and Bob were left 30 lots short, so their claims wait for the
+    // Orca step (or its 40-slot window to close); Carol was filled in full.
+    assert_eq!(st.route_by, 44 + 40);
+    assert!(w.claim(&keeper, &alice.pubkey(), B, ca).unwrap_err().contains("NotDone"));
+    w.claim(&keeper, &carol.pubkey(), B, cc).unwrap();
+    w.svm.warp_to_slot(84); // nobody routed: they just keep what the batch gave them
+
     let alice_sol = w.svm.get_balance(&alice.pubkey()).unwrap();
-    for (owner, commitment) in [(alice.pubkey(), ca), (bob.pubkey(), cb), (carol.pubkey(), cc), (dave.pubkey(), cd)] {
+    for (owner, commitment) in [(alice.pubkey(), ca), (bob.pubkey(), cb), (dave.pubkey(), cd)] {
         w.claim(&keeper, &owner, B, commitment).unwrap();
     }
     // Alice: 80 lots at 1.42, the rest of her 143 locked comes back.

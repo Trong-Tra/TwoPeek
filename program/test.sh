@@ -4,5 +4,7 @@
 # `cargo build-sbf` makes by default into target/deploy.
 set -e
 cd "$(dirname "$0")"
+# Orca's program, for the routing tests (dumped from devnet once).
+[ -f target/fixtures/whirlpool.so ] || { mkdir -p target/fixtures; solana program dump whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc target/fixtures/whirlpool.so -u devnet; }
 cargo build-sbf --arch v0 --manifest-path programs/twopeek/Cargo.toml --sbf-out-dir target/test-sbf
 cargo test -p twopeek "$@"
