@@ -4,6 +4,8 @@ export const UPDATES: { date: string; items: string[] }[] = [
     date: "Dec 26, 2026",
     items: [
       "New look for the landing page, the swap screen and these docs.",
+      "The on-chain program: vaults only you can withdraw from, sealed commits across two leaders, reveal, one-price settle, claim, and rolled batches carried on. Tested on a local chain; not on devnet yet.",
+      "If nobody settles a batch within 150 slots, everything in it goes back, bonds included.",
       "SOL, BTC and ETH pairs on the swap screen, each with its own Pyth price and Orca pool, once our devnet pools are open.",
     ],
   },
