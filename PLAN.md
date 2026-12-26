@@ -65,7 +65,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
 - [x] `feat(scripts): orca test markets` — `scripts/orca-pools.mjs`: test tokens, one Orca splash pool per pair at Pyth's price, full-range liquidity; `orca-swap.mjs`. Proven on a local validator cloning Orca from devnet.
 - [x] `feat(app): pairs and their Orca pools` — SOL, BTC, ETH tabs from `public/data/pools.<cluster>.json`; venue card per pair.
-- [ ] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
+- [x] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
 
@@ -92,7 +92,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
 - [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
 - [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`.)
-- [ ] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA; one market per pair on the test tokens.
+- [x] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA (SBPF v3); one market per pair on the test tokens (`scripts/program-markets.mjs`, `public/data/program.devnet.json`).
 
 ## M6 · Ship (Jan 14–16)
 

@@ -276,7 +276,7 @@ export function Docs() {
                     rows={[
                       ["Batch rules and clearing price", "Built and tested"],
                       ["Site and swap screen", "Built, to try out"],
-                      ["On-chain program", "Built and tested on a local chain; devnet next"],
+                      ["On-chain program", "On devnet, with a market per pair; the app doesn’t send to it yet"],
                       ["Wallets", "Next, on devnet first"],
                     ]}
                   />
