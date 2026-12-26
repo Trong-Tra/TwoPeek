@@ -6,9 +6,36 @@
 use anchor_lang::prelude::*;
 
 pub mod clearing;
+pub mod error;
 pub mod schedule;
+pub mod state;
+pub mod vault;
+
+use vault::*;
 
 declare_id!("7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA");
 
 #[program]
-pub mod twopeek {}
+pub mod twopeek {
+    use super::*;
+
+    /// Creates a pair and its two escrow accounts. The creator keeps no power over it.
+    pub fn init_market(ctx: Context<InitMarket>, base_lot: u64, leader_span: u64, per_leader: u64, reveal_len: u64, bond: u64) -> Result<()> {
+        vault::init_market(ctx, base_lot, leader_span, per_leader, reveal_len, bond)
+    }
+
+    /// Opens your vault in a market: a PDA and its own two token accounts.
+    pub fn open_vault(ctx: Context<OpenVault>) -> Result<()> {
+        vault::open_vault(ctx)
+    }
+
+    /// Wallet to vault.
+    pub fn deposit(ctx: Context<Move>, amount: u64) -> Result<()> {
+        vault::deposit(ctx, amount)
+    }
+
+    /// Vault to your own wallet, any time; only you can.
+    pub fn withdraw(ctx: Context<Move>, amount: u64) -> Result<()> {
+        vault::withdraw(ctx, amount)
+    }
+}
