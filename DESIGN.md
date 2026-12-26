@@ -4,7 +4,7 @@ Applies to the landing page, the swap screen (`/app`) and the docs (`/docs`).
 
 ## Idea
 
-**Two halves, one seal.** The logo is a keyhole in a door, split down the middle: each leader sees only half of what is behind it, and neither can open it alone. The hero object is that door in 3D: white, in two leaves, with a blue half and an aqua half of the room behind it and your order in two halves, one on each side of the wall between them, whole again only when the door opens. The keyhole is always an opening, never a solid object.
+**Two halves, one seal.** The logo is a keyhole in a door, split down the middle: each leader sees only half of what is behind it, and neither can open it alone. The hero object is that door in 3D: white, in two leaves, with a blue half and an aqua half of the room behind it and a wall between them; the orders on both sides are white and meet only when the door opens. No black ball in it (the owner's choice). The keyhole is always an opening, never a solid object.
 
 Measured against cuberto.com/projects/zelt: white space first, black type, a short text beside one strong picture, very few colours, and real 3D or plain flat shapes with nothing in between.
 
