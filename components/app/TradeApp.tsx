@@ -17,12 +17,9 @@ import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
 import { marketPriceError, useMarket } from "./useMarket";
 
-const FRAMES = [
-  { value: 1, text: "Each batch" },
-  { value: 5, text: "5" },
-  { value: 10, text: "10" },
-];
-const LOOKBACK = 40;
+/** Hours each candle covers. */
+const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
+const DAY = 24;
 
 function Enter({ i, className, children }: { i: number; className: string; children: ReactNode }) {
   return (
@@ -36,10 +33,9 @@ export function TradeApp() {
   const m = useMarket();
   const still = useReducedMotion() ?? false;
   const stage = useRef<StageHandle>(null);
-  const [per, setPer] = useState(5);
-  const priced = m.ticks.filter((t) => t.price !== null);
-  const last = priced.at(-1)?.price ?? null;
-  const before = priced.at(-1 - LOOKBACK)?.price ?? null;
+  const [span, setSpan] = useState(1);
+  const last = m.ticks.findLast((t) => t.price !== null)?.price ?? null;
+  const before = m.hours.at(-1 - DAY)?.close ?? null;
   const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
 
   function onSealed(id: string, from: Point) {
@@ -74,19 +70,21 @@ export function TradeApp() {
                         {change >= 0 ? "+" : "−"}
                         {Math.abs(change).toFixed(2)}%
                       </b>{" "}
-                      over {LOOKBACK} batches
+                      past {DAY}h
                     </span>
                   )
                 )}
               </p>
             </div>
             <div className="flex items-center gap-3 text-[15px] text-muted">
-              <span className="max-sm:hidden">Batches per candle</span>
-              <Segments label="Batches per candle" options={FRAMES} value={per} onChange={setPer} />
+              <span className="max-sm:hidden">Each candle</span>
+              <div className="w-52">
+                <Segments label="Time each candle covers" options={FRAMES} value={span} onChange={setSpan} />
+              </div>
             </div>
           </div>
           <div className="min-h-0 flex-1">
-            <CandleChart ticks={m.ticks} per={per} refPrice={m.ref} mine={m.mine} />
+            <CandleChart hours={m.hours} span={span} refPrice={m.ref} mine={m.mine} />
           </div>
         </Enter>
         <Enter i={2} className="min-w-0 max-lg:order-3">

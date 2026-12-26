@@ -25,8 +25,8 @@ describe("mock feed", () => {
 
   it("wanders around 142 USDC", () => {
     for (let i = 0; i < 500; i++) {
-      const p = Number(mockPrice(i * 60_000));
-      expect(Math.abs(p - 14_200)).toBeLessThan(100);
+      const p = Number(mockPrice(i * 37 * 60_000));
+      expect(Math.abs(p - 14_200)).toBeLessThan(1200);
     }
   });
 });

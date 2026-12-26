@@ -4,13 +4,15 @@
 // Pyth SOL/USD price (polled from RPC) into the pure market engine.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
-import { mockPrice } from "@/lib/feed/mock";
+import { mockHistory, mockPrice } from "@/lib/feed/mock";
 import { fetchAccount } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { SOL_USD_FEED, decodePriceUpdate, toCents } from "@/lib/market/pyth";
 import { feedIsMock, feedReplay, feedRpc } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
+/** Enough for a wide chart of 8-hour candles. */
+const HISTORY_HOURS = 1500;
 
 let market: Market = emptyMarket();
 let priceError: string | null = null;
@@ -28,6 +30,7 @@ const set = (m: Market) => {
 async function pollPrice() {
   if (feedIsMock()) {
     const now = Date.now();
+    if (!market.hours.length) market = { ...market, hours: mockHistory(now, HISTORY_HOURS) };
     set(onPrice(market, S, mockPrice(now), Math.floor(now / 1000)));
     return;
   }

@@ -6,7 +6,7 @@ import { batchById, settleOutcome, targetBatch, turnOf, type Schedule } from "..
 import type { Side } from "../clearing";
 import type { FeedSlot } from "../feed/window";
 import { rng } from "../rng";
-import type { Tick } from "./candles";
+import { addPrice, type Candle, type Tick } from "./candles";
 import { simulateBatch, simulateOrders } from "./sim";
 
 export type OrderStatus = "sealed" | "revealed" | "filled" | "unfilled";
@@ -25,6 +25,8 @@ export type MyOrder = {
   rolls: number;
   fill: bigint;
   price: bigint | null;
+  /** When it filled, in ms. */
+  time: number | null;
 };
 
 export type Market = {
@@ -32,6 +34,8 @@ export type Market = {
   ref: bigint | null;
   refTime: number | null;
   ticks: Tick[];
+  /** One-hour candles, oldest first. They outlive the ticks. */
+  hours: Candle[];
   mine: MyOrder[];
   /** Recent slots → skipped. */
   recent: Map<bigint, boolean>;
@@ -41,9 +45,11 @@ export type Market = {
 export const KEEP_TICKS = 900;
 const WARM_TICKS = 240;
 
-export const emptyMarket = (): Market => ({ ref: null, refTime: null, ticks: [], mine: [], recent: new Map(), slot: null });
+export const emptyMarket = (): Market => ({ ref: null, refTime: null, ticks: [], hours: [], mine: [], recent: new Map(), slot: null });
 
-/** Warm-up history so the chart isn't empty on load: a gentle walk back from the current price. Labelled as warm-up. */
+const timeOf = (m: Market) => (m.refTime ?? 0) * 1000;
+
+/** A few minutes of batches from before the page opened, so its lists and counters aren't empty: a gentle walk back from the current price. */
 function warmUp(m: Market, s: Schedule): Market {
   if (m.ticks.length || m.ref === null || m.slot === null) return m;
   const last = turnOf(s, m.slot) - 2n;
@@ -53,10 +59,13 @@ function warmUp(m: Market, s: Schedule): Market {
   for (let i = 0; i < WARM_TICKS; i++) {
     const id = last - BigInt(i);
     const res = simulateBatch(id, p);
-    ticks.push({ id, price: res.price, volume: res.volume, rolled: false, warm: true });
+    ticks.push({ id, price: res.price, volume: res.volume, rolled: false });
     p += BigInt(Math.round((r() - 0.5) * 6));
   }
-  return { ...m, ticks: ticks.reverse() };
+  ticks.reverse();
+  // Without a price history, the chart starts from these.
+  const hours = m.hours.length ? m.hours : ticks.reduce<Candle[]>((h, t) => (t.price === null ? h : addPrice(h, timeOf(m), t.price, t.volume)), []);
+  return { ...m, ticks, hours };
 }
 
 export function onPrice(m: Market, s: Schedule, cents: bigint, publishTime: number): Market {
@@ -82,9 +91,10 @@ function closeBatch(m: Market, s: Schedule, id: bigint): Market {
     const i = mineIn.indexOf(x);
     if (i < 0) return x;
     const fill = res.fills[i];
-    return { ...x, fill, price: fill > 0n ? res.price : null, status: fill > 0n ? ("filled" as const) : ("unfilled" as const) };
+    return { ...x, fill, price: fill > 0n ? res.price : null, time: timeOf(m), status: fill > 0n ? ("filled" as const) : ("unfilled" as const) };
   });
-  return { ...m, mine, ticks: push(m.ticks, { id, price: res.price, volume: res.volume, rolled: false }) };
+  const hours = res.price === null ? m.hours : addPrice(m.hours, timeOf(m), res.price, res.volume);
+  return { ...m, mine, hours, ticks: push(m.ticks, { id, price: res.price, volume: res.volume, rolled: false }) };
 }
 
 function push(ticks: Tick[], t: Tick): Tick[] {
@@ -116,7 +126,7 @@ export type NewOrder = { side: Side; size: bigint; limit: bigint; hash: string }
 export function seal(m: Market, s: Schedule, o: NewOrder, id: string): Market {
   if (m.slot === null) return m;
   const b = targetBatch(s, m.slot);
-  return { ...m, mine: [{ ...o, id, batch: b.id, status: "sealed", rolls: 0, fill: 0n, price: null }, ...m.mine] };
+  return { ...m, mine: [{ ...o, id, batch: b.id, status: "sealed", rolls: 0, fill: 0n, price: null, time: null }, ...m.mine] };
 }
 
 /** How many simulated orders are sealed in batch `id` so far at `slot` (they arrive through the window). */
