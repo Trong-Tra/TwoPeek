@@ -87,7 +87,7 @@ export function Batch() {
   );
 
   return (
-    <section id="how" data-stop ref={ref} className="relative bg-bg" aria-label="One batch, from open to settled">
+    <section id="how" data-stop="How it works" ref={ref} className="relative bg-bg" aria-label="One batch, from open to settled">
       <motion.div
         style={{ clipPath: clip }}
         className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_50%_38%,var(--stage))] motion-reduce:[clip-path:none]!"

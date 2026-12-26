@@ -63,7 +63,7 @@ export function Problem() {
   useMotionValueEvent(buy, "change", (v) => setCents(100 + Math.round(v * 10)));
 
   return (
-    <section data-stop className="bg-bg">
+    <section data-stop="The problem" className="bg-bg">
       <div className={`grid gap-12 lg:grid-cols-2 lg:gap-16 ${SCREEN} ${GUTTER}`}>
         <div className="flex flex-col justify-between gap-10 lg:py-6">
           <h2 className={`${H2} max-w-[9ch]`}>
