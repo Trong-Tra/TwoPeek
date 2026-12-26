@@ -19,7 +19,7 @@ Eight sections, each one window tall and each with one idea:
 | How it works: split, seal, settle | 3D: jars, a padlock, a scale; plays by itself | light stage, dark while sealed |
 | Now try to sandwich it | flat: the slot line, one by one or in a batch you can pull longer | white, grey frame |
 | Write an order | flat: a white card and a black card | grey |
-| Built with Blood | flat: races between Blood and other tools, at their real times slowed down, looping; blue is Blood, grey the other, with a line that says shorter is better | white |
+| Built with Blood | flat: one black card in Blood's own look (their red, their logo, code in mono) that steps through eight slots, four per leader; three small races under it at their real times, blue is Blood, grey the other. Blood's red stays inside the card. Colours and logo in `lib/blood.ts` | white |
 | Fair questions | flat: a list, title left, one answer open at a time on the right, a look Tai asked to keep; the first five of `lib/questions.ts`, shared with `/docs` | grey |
 | Seal your first order | 3D: the hero backwards; the door shuts as you scroll | light stage |
 

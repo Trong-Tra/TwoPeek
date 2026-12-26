@@ -1,5 +1,5 @@
 import { Batch } from "./film/Batch";
-import { Blood } from "./Blood";
+import { Blood } from "./blood/Blood";
 import { Closing } from "./Closing";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
