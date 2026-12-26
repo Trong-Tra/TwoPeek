@@ -2,13 +2,13 @@
 
 TwoPeek is a sealed, cross-leader batch auction on Solana. Orders go in as hashes (commit), open only after the batch closes (reveal), and every order in a batch fills at one clearing price (settle). Each batch's commit window spans **two leader turns**, so no single leader sees or controls a whole batch. Entry for the Solana Winter Challenge (Superteam VN). Research base: SolMEV (github.com/TanVi3001/SolanaMEV).
 
-Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESIGN.md` (once written) for how it must look.
+Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESIGN.md` for how it must look.
 
 ## Stack
 
 - **Web app: Next.js (App Router) + TypeScript (strict) + React.** Static export (`output: 'export'`), so `out/` can be hosted anywhere.
-- **Styling:** Tailwind CSS; brand tokens live as CSS variables in `app/globals.css`. Fonts via `next/font`: Space Grotesk (display), Inter (body), JetBrains Mono (numbers, addresses).
-- **Motion:** Motion (`motion/react`) for UI; React Three Fiber + drei for the 3D hero. Every animation has a reduced-motion path (`prefers-reduced-motion`).
+- **Styling:** Tailwind CSS; brand tokens live as CSS variables in `app/globals.css`. Fonts via `next/font`: Host Grotesk (landing page and `/app`), JetBrains Mono (hashes, addresses).
+- **Motion:** Motion (`motion/react`) for UI; React Three Fiber + drei for the 3D scenes (hero, one batch and the closing only). Every animation has a reduced-motion path (`prefers-reduced-motion`).
 - **Chain:** `@solana/web3.js` for RPC and websockets; Wallet Standard via `@solana/wallet-adapter-react`. Devnet only for now.
 - **Feed server: Blood** (blood-lang.org), pinned to **v0.0.22**, in `server/`. A small native binary that subscribes to Solana RPC, computes batch state and streams it to the site (SSE). Deployed from a Dockerfile to Render's free tier. Chosen on purpose: we are early adopters of Blood and report what we find upstream.
 - **On-chain program: Anchor (Rust)**, later (PLAN.md M5).
@@ -27,8 +27,9 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 - `app/` = routes and layouts only. `components/` = UI. `lib/` = pure logic and data (`batch.ts`, `clearing.ts`, `feed/`), with `*.test.ts` beside each file.
 - Logic in `lib/` is pure TypeScript with no React or browser imports, so it is testable and can be checked against the program's vectors.
 - `server/` = Blood package for the feed server, with `*_tests.blood` beside its logic files and a `Dockerfile`.
-- Chain-derived state flows: feed source → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly. Sources, best first: **live** (Blood server), **replay** (the last minutes of real slots fetched from public RPC and played back at slot speed), **offline** (a bundled snapshot of real data). The UI always labels which one is showing.
-- Slots, leaders and skips are real data; orders stay simulated until the program exists (M5). Say so on screen.
+- The site runs on **mock data by default** (`lib/feed/mock.ts`) while the UI is built; `NEXT_PUBLIC_FEED=live` or `?feed=live` switches to RPC. Keep both sources behind the same interface.
+- Chain-derived state flows: feed source → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly. Sources, best first: **live** (Blood server), **replay** (the last minutes of real slots fetched from public RPC and played back at slot speed), **offline** (a bundled snapshot of real data). The UI labels real sources; mock data gets no label, and is never called real or live.
+- Slots, leaders and skips are real data; orders stay simulated until the program exists (M5). The page says trading isn’t open yet.
 - `LEADER_SPAN` (4 today; SIMD-0497 may make it 2) and batch length are values, never hardcoded in logic.
 - Use `bigint` for slots and token amounts in base units; never floats for money.
 - Client components (`'use client'`) only where state, effects or the 3D canvas need them.
