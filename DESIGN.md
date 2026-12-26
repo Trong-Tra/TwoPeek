@@ -19,7 +19,7 @@ Seven sections, each one window tall and each with one idea:
 | How it works: split, seal, settle | 3D: jars, a padlock, a scale; plays by itself | light stage, dark while sealed |
 | Now try to sandwich it | flat: the slot line, one by one or in a batch you can pull longer | white, grey frame |
 | Write an order | flat: a white card and a black card | grey |
-| Built with Blood | flat: races between Blood and other tools, at their real times slowed down, looping; black is Blood, grey the other | white |
+| Built with Blood | flat: races between Blood and other tools, at their real times slowed down, looping; blue is Blood, grey the other, with a line that says shorter is better | white |
 | Seal your first order | 3D: the hero backwards; the door shuts as you scroll | light stage |
 
 Neighbours never share a ground. Scrolling on past the end fills a bar; once it is full the door opens and you go through it into `/app`, by itself and to the end (`usePastEnd.ts`). Stop before that and the bar empties; only a fresh push at the very end counts, so momentum and the back button never trigger it. The rollover rule and the finer questions live in `/docs`.
@@ -56,7 +56,7 @@ Every colour lives in `lib/palette.ts`, which feeds the CSS tokens, the 3D objec
 
 | Token | Means |
 | --- | --- |
-| `leader-a`, `leader-b` | the first and the second leader, and nothing else; clear sky blue and lagoon aqua |
+| `leader-a`, `leader-b` | the first and the second leader; the one exception is blue for Blood in its races (the owner's choice); clear sky blue and lagoon aqua |
 | `solid-a`, `solid-b` | the same two on 3D objects, in code only |
 | `you` | your order: near black, always; other people's are white in 3D and grey when flat, or a leader's colour where it says whose turn they came in |
 | `ink` | text, main buttons, a switch's chosen side; never a large block, except "The leader sees" card |

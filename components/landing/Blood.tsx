@@ -66,16 +66,22 @@ export function Blood() {
           </Rise>
         </div>
         <div>
+          <div className={`grid gap-x-10 pb-3 lg:grid-cols-[15rem_1fr_9rem] ${LABEL}`}>
+            <p className="lg:col-start-2">
+              Time to finish the same job. <span className="font-medium text-ink">Shorter is better.</span>
+            </p>
+          </div>
           <dl ref={track}>
             {RACES.map((r) => (
-              <div key={r.job} className="grid items-center gap-x-10 gap-y-3 border-t border-line py-5 lg:grid-cols-[15rem_1fr_9rem]">
+              <div key={r.job} className="grid items-center gap-x-10 gap-y-3 border-t border-line py-5 lg:py-4 lg:grid-cols-[15rem_1fr_9rem]">
                 <dt className="text-lg font-medium">{r.job}</dt>
                 <dd className="grid gap-2 max-lg:order-3">
-                  <Lane name="Blood" ms={r.blood} run={run} still={still} tone="bg-ink" />
+                  <Lane name="Blood" ms={r.blood} run={run} still={still} tone="bg-leader-a" />
                   <Lane name={r.name} ms={r.other} run={run} still={still} tone="bg-line" />
                 </dd>
-                <dd className={`${NUMBER} lg:text-right`}>
-                  {(r.other / r.blood).toFixed(1)}× <span className="sr-only">faster</span>
+                <dd className="flex items-baseline gap-2 lg:flex-col lg:items-end lg:gap-1">
+                  <span className={NUMBER}>{(r.other / r.blood).toFixed(1)}×</span>
+                  <span className={LABEL}>faster</span>
                 </dd>
               </div>
             ))}
