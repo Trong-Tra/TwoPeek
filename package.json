@@ -8,7 +8,8 @@
     "fast": "next build && node scripts/serve.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vectors": "jiti scripts/vectors.mts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
