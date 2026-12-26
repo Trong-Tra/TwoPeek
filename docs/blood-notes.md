@@ -20,6 +20,20 @@ Machine: Apple Silicon Mac, macOS (Darwin 25.5). Build: `blood build feed.main -
 
 Next: the same on Render's free tier (Linux, shared CPU), then with `wss` to RPC and SSE out.
 
+### 2026-12-27 · the feed server on mainnet (`server/main.blood`), partial soak
+
+wss to `api.mainnet-beta.solana.com` (`slotSubscribe`, Blood's TLS), `getSlotLeaders` over HTTPS, one SSE client on `/feed`. Machine: Apple Silicon Mac. Stopped by hand after 8 of the planned 30 minutes; the full 30-minute run is still to do.
+
+| What | Result |
+|---|---|
+| Events | 2,205 in 8 min (~276 a minute, one per slot, ~435 ms each) |
+| Reconnects | 0 (one `connected` line in the log) |
+| Memory | 13.6 MB RSS at minute 1, then flat at 12.0–12.1 MB |
+| In Docker (linux/arm64, debian-slim) | 2.2 MiB, wss to devnet with the system roots; image 107 MB |
+| Binary | 1.9 MB (`feedsrv`, with TLS, the HTTP client and SSE) |
+
+Every compile error while writing it was our misuse, and each diagnostic named the fix: linear `WsConn` must close on every path, `WorkerLane` has no default layer, `try` wraps one failure, enum errors aren't struct patterns, `std.time.millis` takes `i64`. **Outcome:** nothing to report upstream.
+
 ## Findings
 
 ### `blood pkg add http` prints the manifest lines instead of writing them
