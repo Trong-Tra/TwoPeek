@@ -7,6 +7,7 @@ namespace feed
 //   GET /feed    text/event-stream, `event: slot`, data from Event.to_json
 //   GET /health  "ok"
 //
+// Leaders come from getSlotLeaders on the HTTPS endpoint beside RPC_WS.
 // Env: PORT (8787), RPC_WS (wss://api.mainnet-beta.solana.com/), and
 // LEADER_SPAN / PER_LEADER / REVEAL_LEN (4 / 2 / 2).
 
@@ -57,7 +58,7 @@ priv fn log(line: str) needs { std.sys.Stdio } {
 }
 
 // Reads notifications until the socket fails or goes quiet for 30 s.
-priv fn follow(mut conn: http.WsConn, mut t: Tracker) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, http.SseHub } fails { http.WsConnError } {
+priv fn follow(mut conn: http.WsConn, mut t: Tracker, mut leaders: Leaders, rpc: str) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Stdio, http.SseHub, http.Client } fails { http.WsConnError } {
     conn.send_text("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"slotSubscribe\"}", http.read_deadline(std.sys.Clock.now(), 5_000))?
     loop {
         let got: Option<http.WsEvent> = conn.next_event(http.read_deadline(std.sys.Clock.now(), 30_000))?
@@ -67,8 +68,14 @@ priv fn follow(mut conn: http.WsConn, mut t: Tracker) needs { std.sys.Net, std.s
         }
         if ev is .Message(.Text(text)) {
             if parse_notice(text) is .Some(n) {
+                if leaders.running_low(n.slot) {
+                    try { leaders = fetch_leaders(rpc, n.slot)? } catch {
+                        std.json.Bad { .. } => log("getSlotLeaders: bad reply at ${n.slot}"),
+                        e => log("getSlotLeaders failed at ${n.slot}: ${std.text.show(e)}"),
+                    }
+                }
                 if t.on_notice(n) is .Some(e) {
-                    let _ = http.SseHub.publish(TOPIC, http.SseFrame { event: "slot", id: "${e.slot}", data: e.to_json(t.schedule) })
+                    let _ = http.SseHub.publish(TOPIC, http.SseFrame { event: "slot", id: "${e.slot}", data: e.to_json(t.schedule, leaders) })
                 }
             }
         }
@@ -76,8 +83,10 @@ priv fn follow(mut conn: http.WsConn, mut t: Tracker) needs { std.sys.Net, std.s
 }
 
 // Connects, follows, and reconnects with backoff, forever.
-priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio, http.HostLookup, http.SseHub, std.tasks.Tasks } {
+priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio, http.HostLookup, http.SseHub, http.Client, std.tasks.Tasks } {
     let t: Tracker = Tracker.new(schedule)
+    let leaders: Leaders = Leaders.empty()
+    let rpc: str = http_url(url)
     let wait_ms: u64 = 500
     loop {
         let opened: Result<http.WsConn, http.WsConnError> = try http.WsConn.connect(url, [], .None, http.WsDialConfig {})
@@ -85,7 +94,7 @@ priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, 
             .Ok(conn) => {
                 log("connected to $url")
                 wait_ms = 500
-                let r: Result<(), http.WsConnError> = try follow(mut conn, mut t)
+                let r: Result<(), http.WsConnError> = try follow(mut conn, mut t, mut leaders, rpc)
                 conn.close(http.WsClose.NoStatus, 1_000)
                 if r is .Err(e) {
                     log("stream ended: ${std.text.show(e)}")
@@ -104,7 +113,7 @@ priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, 
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, http.DnsLookup, std.tasks.Tasks = std.tasks.PoolTasks } {
+    provide { std.sys.Host, http.DnsLookup, std.tasks.Tasks = std.tasks.PoolTasks, http.ClientFetch(http.ClientFetchConfig.default()) } {
         let port: u64 = env_u64("PORT", 8787)
         let url: str = std.sys.Env.var("RPC_WS") ?? "wss://api.mainnet-beta.solana.com/"
         let schedule: Schedule = Schedule { leader_span: env_u64("LEADER_SPAN", 4), per_leader: env_u64("PER_LEADER", 2), reveal_len: env_u64("REVEAL_LEN", 2) }

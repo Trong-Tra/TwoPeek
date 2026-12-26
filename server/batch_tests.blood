@@ -6,13 +6,6 @@ priv fn u(c: std.json.Cursor, key: str) -> u64 fails { std.json.Bad, std.Malform
     std.num.parse_u64(c.field(key)?.as_str()?)?
 }
 
-// Element `i` of a JSON array, or `.None` past its end.
-priv fn at(c: std.json.Cursor, i: u64) -> Option<std.json.Cursor> {
-    try { .Some(c.index(i)?) } catch {
-        std.json.Bad { .. } => .None,
-    }
-}
-
 test "batch geometry matches lib/batch.ts" {
     provide { std.sys.Host } {
         let src: str = std.sys.Fs.read_text("../tests/vectors/batch.json")?

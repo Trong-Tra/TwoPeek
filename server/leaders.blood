@@ -1,0 +1,66 @@
+namespace feed
+
+// Who leads each slot, from `getSlotLeaders`. Fetched in runs ahead of the
+// tip; the schedule is public and fixed per epoch.
+
+// How many slots one fetch covers (getSlotLeaders allows up to 5000).
+pub const LEADER_RUN: u64 = 1_000
+
+pub struct Leaders {
+    // First slot of `keys`.
+    pub start: u64,
+    pub keys: Vec<str>,
+}
+
+pub fn Leaders.empty() -> Leaders {
+    Leaders { start: 0, keys: [] }
+}
+
+pub fn Leaders.at(l: Leaders, slot: u64) -> Option<str> {
+    if slot < l.start {
+        return .None
+    }
+    l.keys.get_cloned(slot - l.start)
+}
+
+// True when `slot` is within a quarter run of the end of what's known.
+pub fn Leaders.running_low(l: Leaders, slot: u64) -> bool {
+    slot < l.start || slot + LEADER_RUN / 4 >= l.start + l.keys.len()
+}
+
+// The result of `getSlotLeaders` starting at `start`.
+pub fn parse_leaders(text: str, start: u64) -> Leaders fails { std.json.Bad } {
+    let arr: std.json.Cursor = std.json.Cursor.new(std.bytes.of_str(text)).field("result")?
+    let keys: Vec<str> = []
+    loop (i: u64 = 0) {
+        let .Some(c) = at(arr, i) else { break }
+        keys.push(c.as_str()?)
+        continue(i + 1)
+    }
+    Leaders { start, keys }
+}
+
+// Element `i` of a JSON array, or `.None` past its end.
+pub fn at(c: std.json.Cursor, i: u64) -> Option<std.json.Cursor> {
+    try { .Some(c.index(i)?) } catch {
+        std.json.Bad { .. } => .None,
+    }
+}
+
+// The HTTPS RPC endpoint beside a `wss://` one.
+pub fn http_url(ws: str) -> str {
+    if ws.starts_with("wss://") {
+        return "https://${ws[6..ws.len()]}"
+    }
+    if ws.starts_with("ws://") {
+        return "http://${ws[5..ws.len()]}"
+    }
+    ws.clone()
+}
+
+pub fn fetch_leaders(url: str, start: u64) -> Leaders needs { http.Client } fails { http.ClientError, std.json.Bad } {
+    let body: str = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSlotLeaders\",\"params\":[$start,$LEADER_RUN]}"
+    let req: http.ClientRequest = http.ClientRequest.post(url).with_json_body(body).with_timeout(http.ClientTimeout { total_ms: 5_000 })
+    let text: str = http.Client.execute(req)?.filter_status_ok()?.text()?
+    parse_leaders(text, start)?
+}

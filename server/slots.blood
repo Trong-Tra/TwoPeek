@@ -105,14 +105,30 @@ priv fn push_window(mut b: std.bytes.Bytes, w: Window) {
     b.push_str("{\"id\":${w.id},\"commitStart\":${w.commit_start},\"commitEnd\":${w.commit_end},\"revealEnd\":${w.reveal_end}")
 }
 
+priv fn push_key(mut b: std.bytes.Bytes, key: Option<str>) {
+    if key is .Some(k) {
+        b.push_str("\"$k\"")
+    } else {
+        b.push_str("null")
+    }
+}
+
 // The event as one line of JSON for SSE. Slots fit a JS number (< 2^53).
-pub fn Event.to_json(e: Event, s: Schedule) -> str {
+// `leader` is this slot's; `target.leaders` the two turns the batch spans.
+pub fn Event.to_json(e: Event, s: Schedule, l: Leaders) -> str {
     let b: std.bytes.Bytes = std.bytes.Bytes.new()
-    b.push_str("{\"slot\":${e.slot},\"parent\":${e.parent},\"root\":${e.root},\"turn\":${e.turn},\"skipped\":")
+    b.push_str("{\"slot\":${e.slot},\"parent\":${e.parent},\"root\":${e.root},\"turn\":${e.turn},\"leader\":")
+    push_key(mut b, l.at(e.slot))
+    b.push_str(",\"skipped\":")
     push_list(mut b, e.skipped)
     b.push_str(",\"schedule\":{\"leaderSpan\":${s.leader_span},\"perLeader\":${s.per_leader},\"revealLen\":${s.reveal_len}},\"target\":")
     push_window(mut b, e.target)
-    b.push_str(",\"phase\":\"${e.phase.name()}\"},\"ended\":[")
+    let handover: u64 = e.target.id * s.leader_span
+    b.push_str(",\"leaders\":[")
+    push_key(mut b, if handover >= s.leader_span { l.at(handover - s.leader_span) } else { .None })
+    b.push_byte(',')
+    push_key(mut b, l.at(handover))
+    b.push_str("],\"phase\":\"${e.phase.name()}\"},\"ended\":[")
     for i in 0..e.ended.len() {
         if i > 0 {
             b.push_byte(',')
