@@ -1,6 +1,15 @@
 /** What changed, newest first. Shown on the docs page; add to the top. */
 export const UPDATES: { date: string; items: string[] }[] = [
   {
+    date: "Dec 27, 2026",
+    items: [
+      "The program can send the part of a batch nobody inside it could fill to the pair's Orca pool, as a second step after settle. Every order in that step gets the same Orca price, never past its limit, and matched orders keep the batch price. Tested with Orca's real program on a local chain; not on devnet yet.",
+      "A full batch of 32 orders settles in about 44,000 compute units, well under Solana's default limit.",
+      "One batch end to end on real slot timing: seal, reveal, settle, the Orca step and claim, with every balance checked. Run on a local chain with our devnet pools copied in.",
+      "The Blood feed server follows Solana's slots over a websocket and streams each one to the browser, with its leader, skipped slots, the open batch and whether each finished batch settles or rolls. Its batch rules are checked against the site's own. Not hosted yet.",
+    ],
+  },
+  {
     date: "Dec 26, 2026",
     items: [
       "New look for the landing page, the swap screen and these docs.",
