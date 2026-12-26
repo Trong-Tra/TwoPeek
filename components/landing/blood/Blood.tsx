@@ -8,9 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { BLOOD } from "@/lib/blood";
 import { Rise, Words } from "../Reveal";
 import { CORNER, EASE, GUTTER, H2, LEAD, SCREEN } from "../type";
-import { AT, openBurst, type Bit, type Burst } from "./burst";
+import { openBurst, runBurst, SAYS } from "./burst";
+import type { FromBurst, ToBurst } from "./burstWorker";
 import { BloodMark } from "./Mark";
 import { Races, Source } from "./Races";
+import { shoot, type Bit } from "./shoot";
 
 const CODE: Bit[][] = [
   [[BLOOD.red, "let"], [BLOOD.name, " batch"], [BLOOD.mark, " = "], [BLOOD.red, "all"], [BLOOD.mark, " {"]],
@@ -20,25 +22,18 @@ const CODE: Bit[][] = [
   [[BLOOD.name, "settle"], [BLOOD.mark, "("], [BLOOD.value, "batch"], [BLOOD.mark, ")"]],
 ];
 
-/** What is going on, in words, from when. */
-const SAYS: [from: number, text: string][] = [
-  [AT.slam, "settle.blood"],
-  [AT.burst + 0.5, "orders, sealed"],
-  [AT.open, "both halves open"],
-  [AT.snap + 0.2, "every order, one price"],
-  [AT.back + 0.4, "settle.blood"],
-];
-
 function Card() {
   const card = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const home = useRef<HTMLDivElement>(null);
+  const near = useInView(card, { margin: "120% 0px", once: true });
   const seen = useInView(card, { amount: 0.4 });
   const still = useReducedMotion() ?? false;
   const [flat, setFlat] = useState(false);
   const [says, setSays] = useState(0);
   const [size, setSize] = useState("");
-  const time = useRef(AT.slam);
+  const turn = useRef<((on: boolean) => void) | null>(null);
+  const wanted = useRef(false);
   const plain = still || flat;
 
   useEffect(() => {
@@ -49,12 +44,13 @@ function Card() {
     return () => ro.disconnect();
   }, []);
 
+  // Set up well before the card is on screen, so it is ready when you arrive.
   useEffect(() => {
     const [el, area, sheets] = [card.current, room.current, home.current];
-    if (!seen || plain || !size || !el || !area || !sheets) return;
-    let [frame, last, gone] = [0, 0, false];
-    let show: Burst | null = null;
-    // A fresh canvas each time: a closed one can't be opened again.
+    if (!near || plain || !size || !el || !area || !sheets) return;
+    let gone = false;
+    let stop = () => {};
+    // A fresh canvas each time: one that was handed over can't be used again.
     const sheet = document.createElement("canvas");
     sheet.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
     sheets.append(sheet);
@@ -63,7 +59,7 @@ function Card() {
     // A stand-in font that is missing on this computer counts as a failure, and does no harm.
     void Promise.allSettled([document.fonts.load(`500 40px ${mono}`), document.fonts.load(`600 40px ${display}`)]).then(() => {
       if (gone) return;
-      show = openBurst(sheet, {
+      const shots = shoot({
         size: { w: el.offsetWidth, h: el.offsetHeight },
         dpr: Math.min(devicePixelRatio, 2),
         box: { x: area.offsetLeft, y: area.offsetTop, w: area.offsetWidth, h: area.offsetHeight },
@@ -72,25 +68,40 @@ function Card() {
         mono,
         display,
       });
-      if (!show) return setFlat(true);
-      const step = (now: number) => {
-        frame = requestAnimationFrame(step);
-        time.current += Math.min(now - (last || now), 60) / 1000;
-        last = now;
-        if (time.current >= AT.end) time.current -= AT.end;
-        show?.draw(time.current);
-        const at = SAYS.findLastIndex(([from]) => time.current >= from);
-        setSays(Math.max(0, at));
-      };
-      frame = requestAnimationFrame(step);
+      const hear = (n: FromBurst) => (n < 0 ? setFlat(true) : setSays(n));
+      if (typeof sheet.transferControlToOffscreen === "function") {
+        const worker = new Worker(new URL("./burstWorker.ts", import.meta.url), { type: "module" });
+        const send = (m: ToBurst, move: Transferable[] = []) => worker.postMessage(m, move);
+        worker.onmessage = (e: MessageEvent<FromBurst>) => hear(e.data);
+        worker.onerror = () => setFlat(true);
+        const canvas = sheet.transferControlToOffscreen();
+        send({ canvas, shots }, [canvas, shots.code.data.buffer, shots.word.data.buffer]);
+        turn.current = (on) => send({ on });
+        stop = () => worker.terminate();
+      } else {
+        const burst = openBurst(sheet, shots);
+        if (!burst) return setFlat(true);
+        turn.current = runBurst(burst, hear);
+        stop = () => {
+          turn.current?.(false);
+          burst.close();
+        };
+      }
+      setSays(0);
+      turn.current(wanted.current);
     });
     return () => {
       gone = true;
-      cancelAnimationFrame(frame);
-      show?.close();
+      stop();
+      turn.current = null;
       sheet.remove();
     };
-  }, [seen, plain, size]);
+  }, [near, plain, size]);
+
+  useEffect(() => {
+    wanted.current = seen;
+    turn.current?.(seen);
+  }, [seen]);
 
   const text = plain ? "settle.blood" : SAYS[says][1];
   return (

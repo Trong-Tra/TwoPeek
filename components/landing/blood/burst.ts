@@ -1,24 +1,14 @@
 // The card's show, drawn by the graphics card alone: every pixel of the code is
 // a grain. The code bursts, the grains pour into sealed orders in two halves,
 // both halves break open together, and all of it slams into one price.
-// The page only sends the time; where a grain is follows from that.
-import { BLOOD } from "@/lib/blood";
+// Where a grain is follows from the time alone. Runs in a worker (`burstWorker.ts`).
 
 /** Seconds of a round at which each part starts. */
 export const AT = { slam: -0.9, burst: 2.6, sealed: 3.75, open: 4.05, snap: 5.15, word: 5.52, back: 7.7, end: 8.75 };
 
-export type Bit = [color: string, text: string];
-type Box = { x: number; y: number; w: number; h: number };
-export type Scene = {
-  size: { w: number; h: number };
-  dpr: number;
-  /** Where the code and the orders go, in CSS pixels. */
-  box: Box;
-  code: Bit[][];
-  word: string;
-  mono: string;
-  display: string;
-};
+export type Box = { x: number; y: number; w: number; h: number };
+/** All the card's show needs to know: its size, where things go, and photos of the code and the word. */
+export type Shots = { size: { w: number; h: number }; dpr: number; box: Box; code: ImageData; word: ImageData };
 export type Burst = { draw: (t: number) => void; close: () => void };
 
 const MOST = 36000;
@@ -114,73 +104,36 @@ void main() {
   gl_FragColor = tint * soft * fade;
 }`;
 
-/** Every inked pixel of a drawing: place, colour and how much ink. */
-function inked(scene: Scene, step: number, paint: (g: CanvasRenderingContext2D) => void) {
-  const { size, dpr } = scene;
-  const c = document.createElement("canvas");
-  [c.width, c.height] = [Math.round(size.w * dpr), Math.round(size.h * dpr)];
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.scale(dpr, dpr);
-  paint(g);
-  const { data } = g.getImageData(0, 0, c.width, c.height);
+/** Every inked pixel of a photo: place, colour and how much ink. */
+function inked({ data, width, height }: ImageData, dpr: number, step: number) {
   const out: number[][] = [];
-  for (let y = 0; y < c.height; y += step)
-    for (let x = 0; x < c.width; x += step) {
-      const k = (y * c.width + x) * 4;
+  for (let y = 0; y < height; y += step)
+    for (let x = 0; x < width; x += step) {
+      const k = (y * width + x) * 4;
       if (data[k + 3] > 20) out.push([(x + step / 2) / dpr, (y + step / 2) / dpr, data[k] / 255, data[k + 1] / 255, data[k + 2] / 255, data[k + 3] / 255]);
     }
   return out;
 }
 
-function paintCode(g: CanvasRenderingContext2D, { box, code, mono }: Scene) {
-  const longest = Math.max(...code.map((l) => l.reduce((n, [, text]) => n + text.length, 0)));
-  const row = box.h / code.length;
-  g.font = `500 100px ${mono}`;
-  const px = Math.min((box.w / (longest * g.measureText("0").width)) * 100, row * 0.74);
-  g.font = `500 ${px}px ${mono}`;
-  g.textBaseline = "middle";
-  const wide = g.measureText("0").width;
-  code.forEach((line, n) => {
-    let at = 0;
-    for (const [color, text] of line) {
-      g.fillStyle = color;
-      g.fillText(text, box.x + at * wide, box.y + row * (n + 0.5));
-      at += text.length;
-    }
-  });
-}
-
-function paintWord(g: CanvasRenderingContext2D, { box, word, display }: Scene) {
-  g.font = `600 100px ${display}`;
-  g.letterSpacing = "-4px";
-  const px = Math.min((box.w / g.measureText(word).width) * 100, box.h * 0.8);
-  g.font = `600 ${px}px ${display}`;
-  g.letterSpacing = `${-px * 0.04}px`;
-  g.textBaseline = "alphabetic";
-  const m = g.measureText(word);
-  g.fillStyle = BLOOD.red;
-  g.fillText(word, box.x + (box.w - m.width) / 2, box.y + box.h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-}
-
-/** Null where there is no WebGL: the page then shows the code as text. */
-export function openBurst(canvas: HTMLCanvasElement, scene: Scene): Burst | null {
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, powerPreference: "high-performance" });
+/** Null where there is no WebGL. */
+export function openBurst(canvas: HTMLCanvasElement | OffscreenCanvas, shots: Shots): Burst | null {
+  const gl = (canvas as OffscreenCanvas).getContext("webgl", { alpha: true, antialias: false, depth: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  const { size, dpr, box } = scene;
+  const { size, dpr, box } = shots;
   [canvas.width, canvas.height] = [Math.round(size.w * dpr), Math.round(size.h * dpr)];
 
   let step = 1;
-  let code = inked(scene, step, (g) => paintCode(g, scene));
-  while (code.length > MOST) code = inked(scene, ++step, (g) => paintCode(g, scene));
+  let code = inked(shots.code, dpr, step);
+  while (code.length > MOST) code = inked(shots.code, dpr, ++step);
   if (!code.length) return null;
   // The word is bigger than the code, so each pixel of code holds a few grains.
   let thick = 1;
-  let word = inked(scene, thick, (g) => paintWord(g, scene));
+  let word = inked(shots.word, dpr, thick);
   const copies = Math.max(1, Math.min(4, Math.ceil(word.length / code.length), Math.floor(MOST / code.length)));
   for (const c of code) c[5] = 1 - Math.pow(1 - Math.min(c[5], 0.996), 1 / copies);
   code = Array.from({ length: copies }, () => code).flat();
   const n = code.length;
-  while (word.length > n) word = inked(scene, ++thick, (g) => paintWord(g, scene));
+  while (word.length > n) word = inked(shots.word, dpr, ++thick);
   if (!word.length) return null;
 
   // Left stays left: grains, orders and the word are matched by where they are.
@@ -275,7 +228,7 @@ export function openBurst(canvas: HTMLCanvasElement, scene: Scene): Burst | null
       load(grains);
       gl.uniform1f(pass, 0);
       // Where the grains were a moment ago, fainter: speed you can see.
-      for (const [ago, strength] of moving ? [[0.036, 0.12], [0.024, 0.2], [0.012, 0.34], [0, 1]] : [[0, 1]]) {
+      for (const [ago, strength] of moving ? [[0.026, 0.18], [0.013, 0.34], [0, 1]] : [[0, 1]]) {
         gl.uniform1f(fade, strength);
         gl.uniform1f(time, t - ago);
         gl.drawArrays(gl.POINTS, 0, n);
@@ -287,5 +240,33 @@ export function openBurst(canvas: HTMLCanvasElement, scene: Scene): Burst | null
       gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
+  };
+}
+
+/** What is going on, in words, from when. */
+export const SAYS: [from: number, text: string][] = [
+  [AT.slam, "settle.blood"],
+  [AT.burst + 0.5, "orders, sealed"],
+  [AT.open, "both halves open"],
+  [AT.snap + 0.2, "every order, one price"],
+  [AT.back + 0.4, "settle.blood"],
+];
+
+/** Runs the show round after round while it is on. `says` hears which of the words fits now. */
+export function runBurst(burst: Burst, says: (n: number) => void) {
+  let [time, last, frame, said] = [AT.slam, 0, 0, 0];
+  const step = (now: number) => {
+    frame = requestAnimationFrame(step);
+    time += Math.min(now - (last || now), 60) / 1000;
+    last = now;
+    if (time >= AT.end) time -= AT.end;
+    burst.draw(time);
+    const n = Math.max(0, SAYS.findLastIndex(([from]) => time >= from));
+    if (n !== said) says((said = n));
+  };
+  return (on: boolean) => {
+    cancelAnimationFrame(frame);
+    last = 0;
+    if (on) frame = requestAnimationFrame(step);
   };
 }
