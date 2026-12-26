@@ -66,7 +66,7 @@ Every colour lives in `lib/palette.ts`, which feeds the CSS tokens, the 3D objec
 | `mist`, `surface` | stage and quiet panels |
 | `up`, `down` | price moves only |
 
-Everything but the two leaders and price moves is white, grey or near black. Black pill for the main action and for a choice that changes the order; white pill on grey (`Segments`) for changing what is shown. The stage goes dark only while a batch is sealed. No page, section or panel background has a tint of any colour, on any page: they are white, grey or near black.
+Everything but the two leaders and price moves is white, grey or near black. Black pill for the main action and for a choice that changes the order; white pill on grey (`Segments`) for changing what is shown. Both can be tapped, or held and slid along with the pill under the finger (`useSlide.ts`). The stage goes dark only while a batch is sealed. No page, section or panel background has a tint of any colour, on any page: they are white, grey or near black.
 
 ## Type
 
