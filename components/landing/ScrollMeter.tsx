@@ -19,6 +19,8 @@ const PAD = 14;
 
 /** A tick you can feel: many phones can't make a pulse much shorter than this. Browsers allow it after the first tap on the page. */
 const tick = () => navigator.vibrate?.(25);
+/** iPhones have no such call, but up to iOS 26.4 they tick when a finger taps one of their switches. */
+const tapsSwitch = () => !("vibrate" in navigator) && "switch" in HTMLInputElement.prototype && matchMedia("(pointer: coarse)").matches;
 
 function Dot({ at, i }: { at: MotionValue<number>; i: number }) {
   const near = useTransform(at, (v) => Math.max(0, 1 - Math.abs(v - i)));
@@ -163,7 +165,8 @@ export function ScrollMeter() {
           }}
           onPointerLeave={() => setOver(false)}
           onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
+            // A finger is held by what it lands on anyway; taking it over would keep the tap from the switch.
+            if (e.pointerType !== "touch") e.currentTarget.setPointerCapture(e.pointerId);
             setHeld(true);
             follow(e, true);
           }}
@@ -177,6 +180,7 @@ export function ScrollMeter() {
           {stops.map((_, i) => (
             <Dot key={i} at={at} i={i} />
           ))}
+          {tapsSwitch() && <input type="checkbox" tabIndex={-1} ref={(el) => el?.setAttribute("switch", "")} className="absolute inset-0 m-0 size-full cursor-grab touch-none opacity-0" />}
         </motion.div>
       </div>
     </motion.div>
