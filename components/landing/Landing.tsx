@@ -3,6 +3,7 @@ import { Blood } from "./Blood";
 import { Closing } from "./Closing";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
+import { Questions } from "./Questions";
 import { Sandwich } from "./Sandwich";
 import { ScrollMeter } from "./ScrollMeter";
 import { SmoothScroll } from "./SmoothScroll";
@@ -20,6 +21,7 @@ export function Landing() {
         <Sandwich />
         <Write />
         <Blood />
+        <Questions />
         <Closing />
       </main>
     </SmoothScroll>

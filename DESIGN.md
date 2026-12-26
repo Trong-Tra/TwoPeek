@@ -10,7 +10,7 @@ Measured against cuberto.com/projects/zelt: white space first, black type, a sho
 
 ## The landing page
 
-Seven sections, each one window tall and each with one idea:
+Eight sections, each one window tall and each with one idea:
 
 | Section | Picture | Ground |
 | --- | --- | --- |
@@ -20,9 +20,10 @@ Seven sections, each one window tall and each with one idea:
 | Now try to sandwich it | flat: the slot line, one by one or in a batch you can pull longer | white, grey frame |
 | Write an order | flat: a white card and a black card | grey |
 | Built with Blood | flat: races between Blood and other tools, at their real times slowed down, looping; blue is Blood, grey the other, with a line that says shorter is better | white |
+| Fair questions | flat: a list, title left, one answer open at a time on the right, a look Tai asked to keep; the first five of `lib/questions.ts`, shared with `/docs` | grey |
 | Seal your first order | 3D: the hero backwards; the door shuts as you scroll | light stage |
 
-Neighbours never share a ground. Scrolling on past the end fills a bar; once it is full the door opens and you go through it into `/app`, by itself and to the end (`usePastEnd.ts`). Stop before that and the bar empties; only a fresh push at the very end counts, so momentum and the back button never trigger it. The rollover rule and the finer questions live in `/docs`.
+Neighbours never share a ground. Scrolling on past the end fills a bar; once it is full the door opens and you go through it into `/app`, by itself and to the end (`usePastEnd.ts`). Stop before that and the bar empties; only a fresh push at the very end counts, so momentum and the back button never trigger it. The rollover rule lives in `/docs`.
 
 ## One system
 
