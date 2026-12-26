@@ -1,15 +1,19 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useSlide } from "@/components/landing/useSlide";
 
 /** A row of choices with a white pill that slides to the chosen one. Tap a choice, or hold and slide. */
-export function Segments<T extends string | number>({ label, options, value, onChange, tone = "bg-mist" }: {
+export function Segments<T extends string | number>({ label, options, value, onChange, tone = "bg-mist", small = false }: {
   label: string;
-  options: readonly { value: T; text: string }[];
+  /** With an `icon`, the text is only read aloud. */
+  options: readonly { value: T; text: string; icon?: ReactNode }[];
   /** Null when nothing in the row is chosen. */
   value: T | null;
   onChange: (v: T) => void;
   tone?: string;
+  /** For small icons in a tight spot. */
+  small?: boolean;
 }) {
   const at = options.findIndex((o) => o.value === value);
   const { bar, held } = useSlide(options.length, at, (i) => onChange(options[i].value));
@@ -26,10 +30,12 @@ export function Segments<T extends string | number>({ label, options, value, onC
           type="button"
           role="radio"
           aria-checked={o.value === value}
+          aria-label={o.icon ? o.text : undefined}
+          title={o.icon ? o.text : undefined}
           onClick={() => onChange(o.value)}
-          className={`relative cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-ink ${o.value === value ? "text-text" : "text-muted hover:text-text"}`}
+          className={`relative cursor-pointer whitespace-nowrap rounded-full ${small ? "py-1.5" : "px-3 py-1.5"} text-sm font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-ink ${o.value === value ? "text-text" : "text-muted hover:text-text"}`}
         >
-          {o.text}
+          {o.icon ?? o.text}
         </button>
       ))}
     </div>

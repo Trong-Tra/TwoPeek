@@ -2,7 +2,7 @@
 
 // One screen, read left to right: write an order, watch the batch take it,
 // see the one price come out. Phones stack the same pieces.
-import { motion, useMotionValue, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
 import { Activity } from "./Activity";
@@ -12,7 +12,6 @@ import { palette } from "@/lib/palette";
 import { BatchStage, type StageHandle } from "./BatchStage";
 import { CandleChart } from "./CandleChart";
 import { Digits } from "./Digits";
-import { MeltSlider } from "./MeltSlider";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
@@ -35,8 +34,6 @@ export function TradeApp() {
   const still = useReducedMotion() ?? false;
   const stage = useRef<StageHandle>(null);
   const [span, setSpan] = useState(1);
-  /** The chart: 0 is candles, 1 a line. */
-  const melt = useMotionValue(0);
   const last = m.ticks.findLast((t) => t.price !== null)?.price ?? null;
   const before = m.hours.at(-1 - DAY)?.close ?? null;
   const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
@@ -79,15 +76,12 @@ export function TradeApp() {
                 )}
               </p>
             </div>
-            <div className="flex max-w-full items-center gap-3 text-[15px] text-muted">
-              <MeltSlider melt={melt} />
-              <div className="w-52 min-w-0">
-                <Segments label="Time each candle or point covers" options={FRAMES} value={span} onChange={setSpan} />
-              </div>
+            <div className="w-52">
+              <Segments label="Time each candle or point covers" options={FRAMES} value={span} onChange={setSpan} />
             </div>
           </div>
           <div className="min-h-0 flex-1">
-            <CandleChart hours={m.hours} span={span} melt={melt} refPrice={m.ref} mine={m.mine} />
+            <CandleChart hours={m.hours} span={span} mine={m.mine} />
           </div>
         </Enter>
         <Enter i={2} className="min-w-0 max-lg:order-3">
