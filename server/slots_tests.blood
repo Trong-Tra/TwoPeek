@@ -1,0 +1,52 @@
+namespace feed
+
+priv const S: Schedule = Schedule { leader_span: 4, per_leader: 2, reveal_len: 2 }
+
+priv fn notice(slot: u64, parent: u64) -> Notice {
+    Notice { slot, parent, root: 0 }
+}
+
+test "reads slotNotification and ignores the rest" {
+    let msg: str = "{\"jsonrpc\":\"2.0\",\"method\":\"slotNotification\",\"params\":{\"result\":{\"slot\":537374991,\"parent\":537374990,\"root\":537374987},\"subscription\":6}}"
+    assert parse_notice(msg) == .Some(Notice { slot: 537374991, parent: 537374990, root: 537374987 })
+    assert parse_notice("{\"jsonrpc\":\"2.0\",\"result\":6,\"id\":1}") is .None
+    assert parse_notice("not json") is .None
+}
+
+test "skips, order and the fork rule across a batch" {
+    // Batch 10: commit 38..42 (turns 9 and 10), reveal 42..44, ends at 44.
+    let t: Tracker = Tracker.new(S)
+    let .Some(a) = t.on_notice(notice(37, 36)) else { assert false; return }
+    assert a.target.id == 9 && a.phase is .Commit && a.skipped.is_empty()
+    assert t.on_notice(notice(37, 36)) is .None
+    assert t.on_notice(notice(30, 29)) is .None
+    let _ = t.on_notice(notice(38, 37))
+    let _ = t.on_notice(notice(39, 38))
+    // 40 and 41 skipped: only turn 9 survives in batch 10's window.
+    let .Some(b) = t.on_notice(notice(42, 39)) else { assert false; return }
+    assert b.skipped == [40, 41]
+    assert b.target.id == 11
+    let _ = t.on_notice(notice(43, 42))
+    let .Some(c) = t.on_notice(notice(44, 43)) else { assert false; return }
+    assert c.ended.len() == 1
+    assert c.ended[0].window.id == 10 && c.ended[0].turns == 1
+    assert c.to_json(S).contains("\"result\":\"rolls\"")
+    // Batch 11 (commit 42..46) keeps both turns.
+    for x in 45..48 {
+        let _ = t.on_notice(notice(x, x - 1))
+    }
+    let .Some(d) = t.on_notice(notice(48, 47)) else { assert false; return }
+    assert d.ended[0].window.id == 11 && d.ended[0].turns == 2
+    let j: str = d.to_json(S)
+    assert j.starts_with("{\"slot\":48,\"parent\":47,\"root\":0,\"turn\":12,\"skipped\":[],")
+    assert j.contains("\"result\":\"settles\"")
+    assert std.json.format_pretty(j)?.len() > 0
+}
+
+test "a long gap reports each batch that ended once, not thousands" {
+    let t: Tracker = Tracker.new(S)
+    let _ = t.on_notice(notice(100, 99))
+    let .Some(e) = t.on_notice(notice(10_000, 9_999)) else { assert false; return }
+    assert e.ended.len() <= 1
+    assert t.skipped.len() <= 64
+}

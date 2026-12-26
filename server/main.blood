@@ -1,19 +1,134 @@
 namespace feed
 
-// Minimal TwoPeek feed server spike: /health only, to measure size, memory and start-up.
-pub layer Feed: http.App {
+// TwoPeek feed server: follows Solana's slots over the RPC websocket and
+// streams one event per slot to the site as Server-Sent Events. Read-only;
+// holds no keys.
+//
+//   GET /feed    text/event-stream, `event: slot`, data from Event.to_json
+//   GET /health  "ok"
+//
+// Env: PORT (8787), RPC_WS (wss://api.mainnet-beta.solana.com/), and
+// LEADER_SPAN / PER_LEADER / REVEAL_LEN (4 / 2 / 2).
+
+priv const TOPIC: str = "slots"
+priv const ROUTE_HEALTH: u32 = 1
+priv const ROUTE_FEED: u32 = 2
+
+pub layer Feed: http.Exchange needs { http.SseHub } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
-        b.add(.Get, "/health", 0)?
+        b.add(.Get, "/health", ROUTE_HEALTH)?
+        b.add_stream(.Get, "/feed", ROUTE_FEED)?
     }
 
-    fn handle(mut req: http.Request) -> http.Response {
-        if http.unmatched_response(req) is .Some(answer) { return answer }
-        http.Response.text(200, "ok\n")
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if http.unmatched_response(req) is .Some(res) {
+            return .Reply(move res)
+        }
+        match req.route_id {
+            ROUTE_FEED => {
+                if !http.SseHub.subscribe(meta.conn_id, TOPIC) {
+                    return .Reply(http.Response.status(503))
+                }
+                .Sse { head: http.ResponseHead.sse() }
+            },
+            _ => .Reply(http.Response.text(200, "ok\n")),
+        }
+    }
+
+    fn on_send(_meta: http.RequestMeta, mut head: http.ResponseHead) {
+        let _ = try head.headers.set("Access-Control-Allow-Origin", "*")
+    }
+
+    fn on_close(meta: http.RequestMeta, _reason: http.StreamCloseReason) {
+        http.SseHub.unsubscribe_all(meta.conn_id)
     }
 }
 
-pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, Feed } {
-        http.serve(8787)?
+priv fn env_u64(name: str, fallback: u64) -> u64 needs { std.sys.Env } {
+    let .Some(v) = std.sys.Env.var(name) else { return fallback }
+    try { std.num.parse_u64(v)? } catch {
+        std.Malformed { .. } => fallback,
+        std.Overflow { .. } => fallback,
+    }
+}
+
+priv fn log(line: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(line)
+}
+
+// Reads notifications until the socket fails or goes quiet for 30 s.
+priv fn follow(mut conn: http.WsConn, mut t: Tracker) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, http.SseHub } fails { http.WsConnError } {
+    conn.send_text("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"slotSubscribe\"}", http.read_deadline(std.sys.Clock.now(), 5_000))?
+    loop {
+        let got: Option<http.WsEvent> = conn.next_event(http.read_deadline(std.sys.Clock.now(), 30_000))?
+        let .Some(ev) = got else { return }
+        if ev is .Closed(_) {
+            return
+        }
+        if ev is .Message(.Text(text)) {
+            if parse_notice(text) is .Some(n) {
+                if t.on_notice(n) is .Some(e) {
+                    let _ = http.SseHub.publish(TOPIC, http.SseFrame { event: "slot", id: "${e.slot}", data: e.to_json(t.schedule) })
+                }
+            }
+        }
+    }
+}
+
+// Connects, follows, and reconnects with backoff, forever.
+priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio, http.HostLookup, http.SseHub, std.tasks.Tasks } {
+    let t: Tracker = Tracker.new(schedule)
+    let wait_ms: u64 = 500
+    loop {
+        let opened: Result<http.WsConn, http.WsConnError> = try http.WsConn.connect(url, [], .None, http.WsDialConfig {})
+        match opened {
+            .Ok(conn) => {
+                log("connected to $url")
+                wait_ms = 500
+                let r: Result<(), http.WsConnError> = try follow(mut conn, mut t)
+                conn.close(http.WsClose.NoStatus, 1_000)
+                if r is .Err(e) {
+                    log("stream ended: ${std.text.show(e)}")
+                } else {
+                    log("stream went quiet or closed")
+                }
+            },
+            .Err(e) => log("connect failed: ${std.text.show(e)}"),
+        }
+        let slept: Result<(), std.tasks.Cancelled> = try std.tasks.sleep(std.time.millis(wait_ms.to_i64()))
+        if slept.is_err() {
+            return
+        }
+        wait_ms = std.num.min(wait_ms * 2, 30_000)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, http.DnsLookup, std.tasks.Tasks = std.tasks.PoolTasks } {
+        let port: u64 = env_u64("PORT", 8787)
+        let url: str = std.sys.Env.var("RPC_WS") ?? "wss://api.mainnet-beta.solana.com/"
+        let schedule: Schedule = Schedule { leader_span: env_u64("LEADER_SPAN", 4), per_leader: env_u64("PER_LEADER", 2), reveal_len: env_u64("REVEAL_LEN", 2) }
+        if !schedule.is_valid() || port > 65_535 {
+            log("bad PORT or schedule")
+            return 2
+        }
+        let r: Result<(), std.sys.IoError> = try {
+            provide { http.SseHub = http.SseHub.Memory(http.SseHubConfig {}), http.WorkerLane.None, http.PipeLane.None, http.Ticker.None, Feed } {
+                scope {
+                    let feed: std.tasks.Task<(), std.tasks.NoError> = fork { ingest(url, schedule) }
+                    log("serving on :$port")
+                    try { http.serve_exchange(port.to_u16(), http.ServeOptions { addr: 0, tick_ms: .Some(50) })? } catch {
+                        std.sys.IoError { .. } => log("could not serve on :$port"),
+                        _ => log("route conflict"),
+                    }
+                    feed.cancel()
+                }
+            }
+        }
+        if r is .Err(e) {
+            log("server failed: ${std.text.show(e)}")
+            return 1
+        }
+        0
     }
 }

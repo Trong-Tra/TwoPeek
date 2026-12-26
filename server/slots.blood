@@ -1,0 +1,126 @@
+namespace feed
+
+// Slot stream to feed events: reads `slotNotification`s from Solana's RPC
+// websocket and turns each new slot into one event with its batch, the slots
+// it skipped, and the outcome of any batch whose reveal just ended. Pure.
+
+@derive(Copy, std.Eq, std.Show)
+pub struct Notice {
+    pub slot: u64,
+    pub parent: u64,
+    pub root: u64,
+}
+
+// A `slotNotification` from `slotSubscribe`, or `.None` for anything else
+// (the subscription reply, pings, other methods).
+pub fn parse_notice(text: str) -> Option<Notice> {
+    try {
+        let c: std.json.Cursor = std.json.Cursor.new(std.bytes.of_str(text))
+        if c.field("method")?.as_str()? != "slotNotification" {
+            return .None
+        }
+        let r: std.json.Cursor = c.field("params")?.field("result")?
+        .Some(Notice { slot: r.field("slot")?.as_u64()?, parent: r.field("parent")?.as_u64()?, root: r.field("root")?.as_u64()? })
+    } catch {
+        std.json.Bad { .. } => .None,
+    }
+}
+
+// Slots skipped are kept this far back: enough for any commit window.
+priv const KEEP: u64 = 64
+
+pub struct Tracker {
+    pub schedule: Schedule,
+    // Highest slot seen; 0 before the first.
+    pub last: u64,
+    // Recently skipped slots on the current fork, oldest first.
+    pub skipped: Vec<u64>,
+}
+
+pub fn Tracker.new(schedule: Schedule) -> Tracker {
+    Tracker { schedule, last: 0, skipped: [] }
+}
+
+// A batch whose reveal ended: settles if its surviving commit slots cover two turns.
+@derive(Copy, std.Eq, std.Show)
+pub struct Ended {
+    pub window: Window,
+    pub turns: u64,
+}
+
+pub struct Event {
+    pub slot: u64,
+    pub parent: u64,
+    pub root: u64,
+    pub turn: u64,
+    // Slots between the parent and this one: not on this fork.
+    pub skipped: Vec<u64>,
+    // The batch a commit sent now would target, and its phase.
+    pub target: Window,
+    pub phase: Phase,
+    pub ended: Vec<Ended>,
+}
+
+// Folds one notice in. `.None` for a slot at or below the last one seen.
+pub fn Tracker.on_notice(mut t: Tracker, n: Notice) -> Option<Event> {
+    if n.slot <= t.last {
+        return .None
+    }
+    let s: Schedule = t.schedule
+    let fresh: Vec<u64> = []
+    let from: u64 = if n.slot - n.parent > KEEP { n.slot - KEEP } else { n.parent + 1 }
+    for x in from..n.slot {
+        fresh.push(x)
+        t.skipped.push(x)
+    }
+    // Batches whose reveal ended in (last, slot]. On the first notice only this slot.
+    let first: u64 = if t.last == 0 || n.slot - t.last > KEEP { n.slot } else { t.last + 1 }
+    let ended: Vec<Ended> = []
+    let lag: u64 = s.per_leader + s.reveal_len
+    for x in first..n.slot + 1 {
+        if x >= lag && (x - lag) % s.leader_span == 0 {
+            let w: Window = s.window((x - lag) / s.leader_span)
+            ended.push(Ended { window: w, turns: s.turns_surviving(w, t.skipped) })
+        }
+    }
+    t.last = n.slot
+    let keep_from: u64 = if n.slot > KEEP { n.slot - KEEP } else { 0 }
+    t.skipped = t.skipped.filter { x => x >= keep_from }
+    let target: Window = s.target(n.slot)
+    .Some(Event { slot: n.slot, parent: n.parent, root: n.root, turn: s.turn_of(n.slot), skipped: fresh, target, phase: target.phase_at(n.slot), ended })
+}
+
+priv fn push_list(mut b: std.bytes.Bytes, xs: Vec<u64>) {
+    b.push_byte('[')
+    for i in 0..xs.len() {
+        if i > 0 {
+            b.push_byte(',')
+        }
+        b.push_u64(xs[i])
+    }
+    b.push_byte(']')
+}
+
+priv fn push_window(mut b: std.bytes.Bytes, w: Window) {
+    b.push_str("{\"id\":${w.id},\"commitStart\":${w.commit_start},\"commitEnd\":${w.commit_end},\"revealEnd\":${w.reveal_end}")
+}
+
+// The event as one line of JSON for SSE. Slots fit a JS number (< 2^53).
+pub fn Event.to_json(e: Event, s: Schedule) -> str {
+    let b: std.bytes.Bytes = std.bytes.Bytes.new()
+    b.push_str("{\"slot\":${e.slot},\"parent\":${e.parent},\"root\":${e.root},\"turn\":${e.turn},\"skipped\":")
+    push_list(mut b, e.skipped)
+    b.push_str(",\"schedule\":{\"leaderSpan\":${s.leader_span},\"perLeader\":${s.per_leader},\"revealLen\":${s.reveal_len}},\"target\":")
+    push_window(mut b, e.target)
+    b.push_str(",\"phase\":\"${e.phase.name()}\"},\"ended\":[")
+    for i in 0..e.ended.len() {
+        if i > 0 {
+            b.push_byte(',')
+        }
+        let x: Ended = e.ended[i]
+        push_window(mut b, x.window)
+        b.push_str(",\"turns\":${x.turns},\"result\":\"${if x.turns >= 2 { "settles" } else { "rolls" }}\"}")
+    }
+    b.push_str("]}")
+    b.to_str() ?? "{}"
+}
