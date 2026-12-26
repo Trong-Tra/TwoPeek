@@ -86,30 +86,53 @@ function halfBall() {
   const tone = new Float32Array(at.count * 3);
   for (let i = 0; i < at.count; i++) (at.getX(i) < 0.004 ? cut : skin).toArray(tone, i * 3);
   g.setAttribute("color", new THREE.BufferAttribute(tone, 3));
+
   return g;
 }
 
-/** A closed box with rounded corners, open to the front: only its white outside is seen. */
+/** A rounded rectangle, `inset` smaller than the doorway. */
+function outline<T extends THREE.Path>(s: T, inset: number): T {
+  const [w, h, r] = [W - inset, H - inset, Math.max(0.05, ROUND - inset)];
+  s.moveTo(-w + r, -h);
+  s.lineTo(w - r, -h);
+  s.absarc(w - r, -h + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(w, h - r);
+  s.absarc(w - r, h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(-w + r, h);
+  s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(-w, -h + r);
+  s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
+/** The white case around the room, open to the front. */
 function caseGeometry() {
-  const path = (s: THREE.Path, w: number, h: number, r: number) => {
-    s.moveTo(-w + r, -h);
-    s.lineTo(w - r, -h);
-    s.absarc(w - r, -h + r, r, -Math.PI / 2, 0, false);
-    s.lineTo(w, h - r);
-    s.absarc(w - r, h - r, r, 0, Math.PI / 2, false);
-    s.lineTo(-w + r, h);
-    s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
-    s.lineTo(-w, -h + r);
-    s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-  };
-  const s = new THREE.Shape();
-  path(s, W + 0.1, H + 0.1, ROUND + 0.1);
-  const hole = new THREE.Path();
-  path(hole, W, H, ROUND);
-  s.holes.push(hole);
+  const s = outline(new THREE.Shape(), -0.1);
+  s.holes.push(outline(new THREE.Path(), 0));
   const g = new THREE.ExtrudeGeometry(s, { depth: D + LEAF, bevelSize: 0.03, bevelThickness: 0.03, bevelOffset: -0.03, bevelSegments: 4, curveSegments: 16 });
   g.translate(0, 0, -D);
   return g;
+}
+
+/** The lip the leaves shut against: it hides the room behind the gap around them. */
+function stopGeometry() {
+  const s = outline(new THREE.Shape(), -0.02);
+  s.holes.push(outline(new THREE.Path(), 0.13));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 16 });
+  g.translate(0, 0, -0.115);
+  return g;
+}
+
+/** The right half of the room's back wall, its corners inside the case. */
+function backGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -H);
+  s.lineTo(W - ROUND, -H);
+  s.absarc(W - ROUND, -H + ROUND, ROUND, -Math.PI / 2, 0, false);
+  s.lineTo(W, H - ROUND);
+  s.absarc(W - ROUND, H - ROUND, ROUND, 0, Math.PI / 2, false);
+  s.lineTo(0, H);
+  return new THREE.ShapeGeometry(s, 16);
 }
 
 function leafMaterial(color: string) {
@@ -159,16 +182,14 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
   const tilt = useRef({ x: 0, y: 0 });
   const pointer = useRef({ x: 0, y: 0 });
 
-  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), half: halfBall() }), []);
+  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), stop: stopGeometry(), back: backGeometry(), half: halfBall() }), []);
   const mats = useMemo(() => [leafMaterial(palette.solidA), leafMaterial(palette.solidB)], []);
   const cloud = useMemo(() => buildCloud(), []);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), o: new THREE.Vector3(), s: new THREE.Vector3(), q: new THREE.Quaternion(), hand: new THREE.Vector3(), d: new THREE.Vector3() }), []);
 
   useEffect(
     () => () => {
-      geo.leaf.dispose();
-      geo.box.dispose();
-      geo.half.dispose();
+      Object.values(geo).forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
     },
     [geo, mats],
@@ -245,18 +266,20 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         q.push.lerp(d, 1 - Math.exp(-dt * 7));
         o.add(q.push);
       }
+      // In two while it is inside, whole before it leaves the doorway.
+      const split = q.you ? 1 - ramp(f, 0, 0.4) : 0;
       if (q.you) {
-        // In two while it is inside, whole before it leaves the doorway.
-        const split = 1 - ramp(f, 0, 0.4);
         yours.current.forEach((h, j) => {
+          if (!h) return;
           const s = j ? 1 : -1;
-          h?.position.set(o.x + s * lerp(-0.007, APART, split), o.y, o.z);
-          h?.rotation.set(0, s * TURN * split, 0);
-          h?.scale.set(s * q.r, q.r, q.r);
+          h.visible = split > 0;
+          h.position.set(o.x + s * APART * split, o.y, o.z);
+          h.rotation.set(0, s * TURN * split, 0);
+          h.scale.set(s * q.r, q.r, q.r);
         });
       }
       G.localToWorld(o);
-      tmp.m.compose(o, tmp.q, tmp.s.setScalar(q.you ? 1e-5 : q.r * G.scale.x));
+      tmp.m.compose(o, tmp.q, tmp.s.setScalar(split > 0 ? 1e-5 : q.r * G.scale.x));
       O.setMatrixAt(i, tmp.m);
     });
     O.instanceMatrix.needsUpdate = true;
@@ -272,20 +295,22 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         <mesh geometry={geo.box} castShadow receiveShadow>
           <meshStandardMaterial color="#ffffff" roughness={0.34} />
         </mesh>
+        <mesh geometry={geo.stop} receiveShadow>
+          <meshStandardMaterial color="#ffffff" roughness={0.34} />
+        </mesh>
         {/* The room: lit from within, so its colours stay clear behind the door. */}
         {sides.map(({ s, tone, deep }) => (
           <group key={tone}>
-            <mesh position={[(s * W) / 2, 0, -D + 0.02]} castShadow>
-              <planeGeometry args={[W, H * 2]} />
+            <mesh geometry={geo.back} position-z={-D + 0.02} scale-x={s} castShadow>
               <meshStandardMaterial color={tone} emissive={tone} emissiveIntensity={0.16} roughness={0.7} side={THREE.DoubleSide} />
             </mesh>
-            <mesh position={[s * (W - 0.005), 0, -D / 2]} rotation-y={(-s * Math.PI) / 2}>
-              <planeGeometry args={[D, H * 2]} />
+            <mesh position={[s * (W - 0.005), 0, -(D + 0.1) / 2]} rotation-y={(-s * Math.PI) / 2}>
+              <planeGeometry args={[D - 0.1, H * 2 - 0.32]} />
               <meshStandardMaterial color={deep} emissive={deep} emissiveIntensity={0.16} roughness={0.7} />
             </mesh>
             {[-1, 1].map((v) => (
-              <mesh key={v} position={[(s * W) / 2, v * (H - 0.005), -D / 2]} rotation-x={(v * Math.PI) / 2}>
-                <planeGeometry args={[W, D]} />
+              <mesh key={v} position={[(s * (W - 0.16)) / 2, v * (H - 0.005), -(D + 0.1) / 2]} rotation-x={(v * Math.PI) / 2}>
+                <planeGeometry args={[W - 0.16, D - 0.1]} />
                 <meshStandardMaterial color={deep} emissive={deep} emissiveIntensity={0.16} roughness={0.7} />
               </mesh>
             ))}
