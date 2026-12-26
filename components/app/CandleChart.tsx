@@ -1,7 +1,8 @@
 "use client";
 
 // Batch prices over time. Each candle covers `span` hours; green ones rose, red
-// ones fell. Your fills are the dots in your own colour.
+// ones fell. As a line, only the closing prices show, joined up: the candles
+// close up onto it, and open again on the way back. Your fills are the dots in your own colour.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { feedIsMock } from "@/components/feed/useFeed";
 import { groupHours, HOUR, type Candle } from "@/lib/market/candles";
@@ -40,7 +41,9 @@ function axisLabels(candles: readonly Candle[], span: number, step: number) {
   });
 }
 
-export const CandleChart = memo(function CandleChart({ hours, span, refPrice, mine }: { hours: Candle[]; span: number; refPrice: bigint | null; mine: MyOrder[] }) {
+export type Look = "candles" | "line";
+
+export const CandleChart = memo(function CandleChart({ hours, span, look, refPrice, mine }: { hours: Candle[]; span: number; look: Look; refPrice: bigint | null; mine: MyOrder[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
   const [hover, setHover] = useState<number | null>(null);
@@ -75,13 +78,21 @@ export const CandleChart = memo(function CandleChart({ hours, span, refPrice, mi
   const at = hover === null ? undefined : candles[hover];
   const grid = [0.1, 0.37, 0.63, 0.9].map((f) => Math.round(hi - (hi - lo) * f));
   const tone = (up: boolean) => (up ? UP : DOWN);
-  const lastTone = tone(!last || last.close >= last.open);
+  const line = look === "line";
+  // The colour of the newest candle, or of the whole line.
+  const lastTone = tone(!last || last.close >= (line ? candles[0].close : last.open));
+  const points = candles.map((c, i) => `${x(i).toFixed(1)} ${y(c.close).toFixed(1)}`).join("L");
+  const stroke = `M${points}`;
+  const area = `${stroke}L${x(candles.length - 1).toFixed(1)} ${floor}L${x(0).toFixed(1)} ${floor}Z`;
   const dots = mine.flatMap((o) => {
     if (o.price === null || o.time === null) return [];
     const i = candles.findLastIndex((c) => c.start <= o.time!);
     return i < 0 ? [] : [{ id: o.id, x: x(i), y: y(o.price) }];
   });
-  const ease = "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s] motion-reduce:transition-none";
+  const ease = "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,opacity_.4s] motion-reduce:transition-none";
+
+  // The path is also a style, because only that can ease; browsers without it use the attribute.
+  const shift = "[transition:d_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,stroke_.5s] motion-reduce:transition-none";
 
   return (
     <div ref={box} className="relative h-full min-h-0 overflow-hidden">
@@ -95,7 +106,7 @@ export const CandleChart = memo(function CandleChart({ hours, span, refPrice, mi
         }}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={last ? `SOL/USDC, one candle every ${span} hours, last ${usd(last.close)}` : "SOL/USDC batch prices, waiting for data"}
+        aria-label={last ? `SOL/USDC, one ${line ? "point" : "candle"} every ${span} hours, last ${usd(last.close)}` : "SOL/USDC batch prices, waiting for data"}
       >
         {grid.map((p, i) => (
           <g key={i}>
@@ -116,11 +127,18 @@ export const CandleChart = memo(function CandleChart({ hours, span, refPrice, mi
             // Keyed from the newest, so a change of span reshapes the same candles instead of swapping them.
             <g key={candles.length - i} opacity={hover === null || hover === i ? 1 : 0.45} className="transition-opacity duration-200">
               <rect className={ease} style={{ x: x(i) - bar / 2, y: base - vh, height: vh }} width={bar} fill={tone(up)} opacity={0.22} />
-              <rect className={ease} style={{ x: x(i) - 0.75, y: y(c.high), height: Math.max(1, y(c.low) - y(c.high)) }} width={1.5} fill={tone(up)} />
-              <rect className={ease} style={{ x: x(i) - bar / 2, y: y(up ? c.close : c.open), height: Math.max(2, Math.abs(y(c.close) - y(c.open))) }} width={bar} fill={tone(up)} />
+              <rect className={ease} style={{ x: x(i) - 0.75, y: y(line ? c.close : c.high), height: line ? 0 : Math.max(1, y(c.low) - y(c.high)), opacity: line ? 0 : 1 }} width={1.5} fill={tone(up)} />
+              <rect className={ease} style={{ x: x(i) - bar / 2, y: y(line || up ? c.close : c.open), height: line ? 2 : Math.max(2, Math.abs(y(c.close) - y(c.open))), opacity: line ? 0 : 1 }} width={bar} fill={tone(up)} />
             </g>
           );
         })}
+        {last && (
+          <g className="transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: line ? 1 : 0 }} aria-hidden>
+            <path className={shift} d={area} style={{ d: `path("${area}")` }} fill={lastTone} opacity={0.08} />
+            <path className={shift} d={stroke} style={{ d: `path("${stroke}")` }} fill="none" stroke={lastTone} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+            {at && <circle cx={x(hover!)} cy={y(at.close)} r={5} fill={lastTone} stroke="#fff" strokeWidth={2} />}
+          </g>
+        )}
         {labels.map((l) => {
           const lx = x(l.i);
           return lx > 24 && lx < plot - 16 ? (
@@ -144,7 +162,7 @@ export const CandleChart = memo(function CandleChart({ hours, span, refPrice, mi
       )}
       <p className="pointer-events-none absolute left-0 top-0 rounded-full bg-bg/90 pr-3 text-[13px] text-muted tabular-nums">
         {at
-          ? `${date.format(at.start)}, ${clock.format(at.start)}  ${w < 560 ? "" : `Open ${usd(at.open)}  High ${usd(at.high)}  Low ${usd(at.low)}  `}Close ${usd(at.close)}`
+          ? `${date.format(at.start)}, ${clock.format(at.start)}  ${w < 560 || line ? "" : `Open ${usd(at.open)}  High ${usd(at.high)}  Low ${usd(at.low)}  `}${line ? "" : "Close "}${usd(at.close)}`
           : refPrice !== null && `Dotted line: ${feedIsMock() ? "" : "Pyth "}SOL/USD price`}
       </p>
     </div>
