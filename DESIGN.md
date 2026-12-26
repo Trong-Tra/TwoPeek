@@ -40,7 +40,7 @@ Flat shapes have plain fills: no drawn gloss, bevels, gradients or shadows. Dept
 
 ## Swap screen
 
-One window, no scrolling on a desktop, read left to right: the order form, then the batch, then your orders. All flat, no 3D. The batch strip has the leaders on the outside and the price between them: a line crosses the first leader's block on the left, then the second's on the right, and orders land where it is; when the window closes both sides move into the middle, open, and settle onto one line. Sealing an order throws your ball into it; yours is solid with a white rim, the others see-through. Candles are green (rose) and red (fell), used only for price moves.
+One window, no scrolling on a desktop, read left to right: the order form, then the batch, then your orders. All flat, no 3D. The batch panel is grey like the form's frame, with the leaders on the outside and the price between them. Sealed orders take the next free place in rows, on the left in the first leader's turn, then on the right in the second's; a thin bar per slot fills under each. When the window closes both sides move into the middle, open in three rows, and settle onto one line. Leader colours appear only as small marks here, never as blocks. Sealing an order throws your ball into it; yours is black with a white rim, the others carry the colour of the leader whose turn they came in. Candles are green (rose) and red (fell), used only for price moves.
 
 ## Docs
 
@@ -58,7 +58,7 @@ Every colour lives in `lib/palette.ts`, which feeds the CSS tokens, the 3D objec
 | --- | --- |
 | `leader-a`, `leader-b` | the first and the second leader, and nothing else; clear sky blue and lagoon aqua |
 | `solid-a`, `solid-b` | the same two on 3D objects, in code only |
-| `you` | your order: near black, always; other people's are white in 3D and grey when flat |
+| `you` | your order: near black, always; other people's are white in 3D and grey when flat, or a leader's colour where it says whose turn they came in |
 | `ink` | text, main buttons, a switch's chosen side; never a large block, except "The leader sees" card |
 | `on` | text on both leader colours |
 | `bg` | the page, white |
