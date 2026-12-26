@@ -78,6 +78,7 @@ export const paletteVars = {
   "--line": palette.line,
   "--surface": palette.surface,
   "--mist": palette.mist,
+  "--steel": palette.steel,
   "--stage": palette.stage.join(","),
   "--night": palette.night.join(","),
 } as Record<string, string>;

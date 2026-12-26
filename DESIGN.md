@@ -49,7 +49,7 @@ Sections listed on the left, text in the middle, and on the right the thing the 
 
 ## Between pages
 
-The clicked black button grows until it fills the window, the next page's name rises on it in white, then it draws back to show the new page (`components/PageChange.tsx`). The browser's back and forward buttons play it from the top left. Reduced motion skips it. The header is held by the layout, above the colour, so it stays put on every page. It is flat: white with a 2 px `line` edge and no shadow (`ring-2 ring-line` in `Nav.tsx`).
+The clicked black button grows until it fills the window, the next page's name rises on it in white, then it draws back to show the new page (`components/PageChange.tsx`). The browser's back and forward buttons play it from the top left. Reduced motion skips it. The header is held by the layout, above the colour, so it stays put on every page. It is a thin white slab seen slightly from above: a solid 5 px side in `steel`, with no outline and no soft shadow (`Nav.tsx`).
 
 ## Colour
 
