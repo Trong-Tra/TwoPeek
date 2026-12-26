@@ -10,7 +10,7 @@ import { FeedPill } from "@/components/feed/FeedPill";
 import { EASE } from "@/components/landing/type";
 import { palette } from "@/lib/palette";
 import { BatchStage, type StageHandle } from "./BatchStage";
-import { CandleChart } from "./CandleChart";
+import { CandleChart, type Look } from "./CandleChart";
 import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
@@ -20,6 +20,15 @@ import { marketPriceError, useMarket } from "./useMarket";
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
 const DAY = 24;
+const icon = (d: string) => (
+  <svg viewBox="0 0 20 20" className="mx-auto size-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+const LOOKS: { value: Look; text: string; icon: ReactNode }[] = [
+  { value: "candles", text: "Candles", icon: icon("M6 2.5v3M6 13.5v4M4 5.5h4v8H4zM14 3.5v3M14 11.5v4M12 6.5h4v5h-4z") },
+  { value: "line", text: "Line", icon: icon("M2.5 14 7 8.5l4 3.5 6.5-7.5") },
+];
 
 function Enter({ i, className, children }: { i: number; className: string; children: ReactNode }) {
   return (
@@ -34,6 +43,7 @@ export function TradeApp() {
   const still = useReducedMotion() ?? false;
   const stage = useRef<StageHandle>(null);
   const [span, setSpan] = useState(1);
+  const [look, setLook] = useState<Look>("candles");
   const last = m.ticks.findLast((t) => t.price !== null)?.price ?? null;
   const before = m.hours.at(-1 - DAY)?.close ?? null;
   const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
@@ -76,12 +86,17 @@ export function TradeApp() {
                 )}
               </p>
             </div>
-            <div className="w-52">
-              <Segments label="Time each candle or point covers" options={FRAMES} value={span} onChange={setSpan} />
+            <div className="flex max-w-full items-center gap-3">
+              <div className="w-24 shrink-0">
+                <Segments label="Chart" options={LOOKS} value={look} onChange={setLook} />
+              </div>
+              <div className="w-52 min-w-0">
+                <Segments label="Time each candle or point covers" options={FRAMES} value={span} onChange={setSpan} />
+              </div>
             </div>
           </div>
           <div className="min-h-0 flex-1">
-            <CandleChart hours={m.hours} span={span} mine={m.mine} />
+            <CandleChart hours={m.hours} span={span} look={look} mine={m.mine} />
           </div>
         </Enter>
         <Enter i={2} className="min-w-0 max-lg:order-3">

@@ -3,12 +3,11 @@
 // Batch prices over time. Each candle covers `span` hours; green ones rose, red
 // ones fell. As a line, only the closing prices show, joined up: the candles
 // close up onto it, and open again on the way back. Your fills are the dots in your own colour.
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { groupHours, HOUR, type Candle } from "@/lib/market/candles";
 import type { MyOrder } from "@/lib/market/engine";
 import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
-import { Segments } from "./Segments";
 
 const AXIS = 62;
 /** Room for the times under the chart. */
@@ -41,21 +40,11 @@ function axisLabels(candles: readonly Candle[], span: number, step: number) {
   });
 }
 
-type Look = "candles" | "line";
-const icon = (d: string) => (
-  <svg viewBox="0 0 20 20" className="mx-auto size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={d} />
-  </svg>
-);
-const LOOKS: { value: Look; text: string; icon: ReactNode }[] = [
-  { value: "candles", text: "Candles", icon: icon("M6 2.5v3M6 13.5v4M4 5.5h4v8H4zM14 3.5v3M14 11.5v4M12 6.5h4v5h-4z") },
-  { value: "line", text: "Line", icon: icon("M2.5 14 7 8.5l4 3.5 6.5-7.5") },
-];
+export type Look = "candles" | "line";
 
-export const CandleChart = memo(function CandleChart({ hours, span, mine }: { hours: Candle[]; span: number; mine: MyOrder[] }) {
+export const CandleChart = memo(function CandleChart({ hours, span, look, mine }: { hours: Candle[]; span: number; look: Look; mine: MyOrder[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
-  const [look, setLook] = useState<Look>("candles");
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
@@ -174,10 +163,6 @@ export const CandleChart = memo(function CandleChart({ hours, span, mine }: { ho
       <p className={`pointer-events-none absolute left-0 top-0 rounded-full bg-bg/90 pr-3 text-[13px] text-muted tabular-nums transition-opacity duration-300 ${at ? "" : "opacity-0"}`}>
         {at && `${date.format(at.start)}, ${clock.format(at.start)}  ${w < 560 || line ? "" : `Open ${usd(at.open)}  High ${usd(at.high)}  Low ${usd(at.low)}  `}${line ? "" : "Close "}${usd(at.close)}`}
       </p>
-      {/* In the corner the price scale and the volume bars leave free. */}
-      <div className="absolute bottom-0 right-0" style={{ width: AXIS }}>
-        <Segments small label="Chart" options={LOOKS} value={look} onChange={setLook} />
-      </div>
     </div>
   );
 });
