@@ -1,18 +1,15 @@
-"use client";
-
 // Hero object: the logo as the thing it stands for. A white door in two leaves
 // with a keyhole cut through both; behind it a room, blue on the first leader's
 // side, aqua on the second's, with a wall between them. Each side holds half of
 // what is in there: your order comes apart into two halves, one in each room,
 // and is whole again only when both leaves open and the orders come out.
 import { useFrame, useThree } from "@react-three/fiber";
-import type { MotionValue } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
-import { Studio, VIEW_H, type SceneProps } from "./Studio";
+import { VIEW_H, type Follow, type SceneProps } from "./Studio";
 import { keys, lerp, ramp } from "./timeline";
 
 const COUNT = 46;
@@ -197,9 +194,10 @@ function buildCloud() {
 }
 
 /** For the closing: how far the door has shut, and how far you are through it, both 0..1. */
-type Closing = { shut: MotionValue<number>; through: MotionValue<number> };
+type Closing = { shut: Follow; through: Follow };
 
-function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
+/** `pointer` is where the mouse is in the window, each way from -1 to 1. */
+export function Door({ p, still, closing, pointer }: SceneProps & { closing?: Closing; pointer: { x: number; y: number } }) {
   const { size } = useThree();
   const root = useRef<THREE.Group>(null);
   const left = useRef<THREE.Group>(null);
@@ -208,7 +206,6 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
   const orders = useRef<THREE.InstancedMesh>(null);
   const yours = useRef<(THREE.Mesh | null)[]>([]);
   const tilt = useRef({ x: 0, y: 0 });
-  const pointer = useRef({ x: 0, y: 0 });
 
   const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), stop: stopGeometry(), rooms: SIDES.map((c) => roomGeometry(c.tone, c.deep)), half: halfBall() }), []);
   const mats = useMemo(() => ({ leaves: SIDES.map((c) => leafMaterial(c.tone)), room: roomMaterial() }), []);
@@ -227,15 +224,6 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     cloud.forEach((q, i) => orders.current?.setColorAt(i, c.set(q.you ? palette.you : "#ffffff")));
     if (orders.current?.instanceColor) orders.current.instanceColor.needsUpdate = true;
   }, [cloud]);
-  useEffect(() => {
-    if (still) return;
-    const move = (e: PointerEvent) => {
-      pointer.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
-    };
-    addEventListener("pointermove", move, { passive: true });
-    return () => removeEventListener("pointermove", move);
-  }, [still]);
-
   useFrame((state, dt) => {
     const [G, L, R, P, O] = [root.current, left.current, right.current, wall.current, orders.current];
     if (!G || !L || !R || !P || !O) return;
@@ -251,8 +239,8 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     const out = closing ? 1 - ramp(still ? 1 : closing.shut.get(), 0, 0.7) : ramp(open, 0.3, 1);
 
     const k = 1 - Math.exp(-dt * 4);
-    tilt.current.x += (pointer.current.y * 0.14 - tilt.current.x) * k;
-    tilt.current.y += (pointer.current.x * 0.34 - tilt.current.y) * k;
+    tilt.current.x += (pointer.y * 0.14 - tilt.current.x) * k;
+    tilt.current.y += (pointer.x * 0.34 - tilt.current.y) * k;
     const home = closing
       ? { x: 0, y: wide ? -0.68 : 0.3, s: (wide ? 0.9 : 0.86) * Math.min(1, viewW / 5) }
       : { x: wide ? viewW * 0.3 : 0, y: wide ? -1.36 : -1.75, s: (wide ? 1.1 : 0.92) * Math.min(1, viewW / 5) };
@@ -268,7 +256,7 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     P.scale.z = Math.max(1 - ramp(open, 0, 0.45), 1e-3);
     G.updateMatrixWorld(true);
     // The pointer just in front of the door, in its own space.
-    const hand = G.worldToLocal(tmp.hand.set((pointer.current.x * viewW) / 2, (-pointer.current.y * VIEW_H) / 2, 1.2));
+    const hand = G.worldToLocal(tmp.hand.set((pointer.x * viewW) / 2, (-pointer.y * VIEW_H) / 2, 1.2));
 
     cloud.forEach((q, i) => {
       const { o } = tmp;
@@ -357,13 +345,5 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         <meshStandardMaterial roughness={0.24} />
       </instancedMesh>
     </>
-  );
-}
-
-export default function HeroScene({ active, ...props }: SceneProps & { active: boolean; closing?: Closing }) {
-  return (
-    <Studio active={active}>
-      <Door {...props} />
-    </Studio>
   );
 }

@@ -1,5 +1,3 @@
-"use client";
-
 // One batch, told with three objects: two jars (one per leader) fill with
 // orders, a padlock shuts on them, and a balance scale settles level. The
 // orders are the thread between them. Everything follows one clock.
@@ -12,12 +10,12 @@ import { rng } from "@/lib/rng";
 import type { Scenario } from "@/lib/story/scenario";
 import { packRound } from "@/lib/story/pack";
 import { jarGlass } from "./glass";
-import { Studio, VIEW_H, type SceneProps } from "./Studio";
-import { darkness, keys, lerp, ramp } from "./timeline";
+import type { LabelId } from "./engine";
+import { VIEW_H, type SceneProps } from "./Studio";
+import { keys, lerp, ramp } from "./timeline";
 
-export type LabelId = "a" | "b";
 /** Moves a DOM label to a point on the stage, in pixels. */
-export type PlaceLabel = (id: LabelId, x: number, y: number) => void;
+type PlaceLabel = (id: LabelId, x: number, y: number) => void;
 type BatchProps = SceneProps & { scenario: Scenario; youId: number; place: PlaceLabel };
 
 const JAR_R = 0.95;
@@ -107,7 +105,7 @@ function buildOrders(s: Scenario, youId: number) {
   }));
 }
 
-function Story({ p, scenario, youId, place, still }: BatchProps) {
+export function Story({ p, scenario, youId, place, still }: BatchProps) {
   const { size, camera } = useThree();
   const g = useMemo(() => shapes(), []);
   const orders = useMemo(() => buildOrders(scenario, youId), [scenario, youId]);
@@ -346,13 +344,5 @@ function Story({ p, scenario, youId, place, still }: BatchProps) {
         <meshStandardMaterial roughness={0.22} />
       </instancedMesh>
     </>
-  );
-}
-
-export default function BatchScene({ active, ...props }: BatchProps & { active: boolean }) {
-  return (
-    <Studio active={active} dark={() => darkness(props.p.get())}>
-      <Story {...props} />
-    </Studio>
   );
 }

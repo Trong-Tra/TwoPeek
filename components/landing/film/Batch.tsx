@@ -4,17 +4,15 @@
 // itself in one screen, and the buttons jump between chapters. Copy lives in
 // the DOM; the objects behind it follow the same clock.
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPrice } from "@/lib/story/scenario";
 import { DISPLAY, GUTTER, H2, LEAD } from "../type";
 import { useCommitment } from "../useCommitment";
 import { darkness, REST } from "./timeline";
 import { useFilm } from "./useFilm";
-import type { LabelId, PlaceLabel } from "./BatchScene";
+import type { LabelId } from "./engine";
 import { Stage } from "./Stage";
-import { STORY as s, YOU } from "./story";
-
-const BatchScene = lazy(() => import("./BatchScene"));
+import { STORY as s } from "./story";
 
 const CHAPTERS = ["Split", "Seal", "Settle"] as const;
 const FILLED = s.orders.filter((o) => o.matched).length;
@@ -57,7 +55,8 @@ export function Batch() {
     return () => clearTimeout(t);
   }, []);
   const { p, chapter, show } = useFilm(ref, ready);
-  const [place] = useState<PlaceLabel>(() => (id: LabelId, x: number, y: number) => {
+  const [values] = useState(() => ({ p }));
+  const [place] = useState(() => (id: LabelId, x: number, y: number) => {
     const el = labels.current[id];
     if (!el) return;
     el.style.transform = `translate3d(${x}px, ${y}px, 0) translateX(-50%)`;
@@ -93,9 +92,7 @@ export function Batch() {
         className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_50%_38%,var(--stage))] motion-reduce:[clip-path:none]!"
       >
         <motion.div style={{ opacity: dark }} className="absolute inset-0 bg-[radial-gradient(90%_80%_at_50%_38%,var(--night))]" />
-        <Stage flat="left-1/2 -translate-x-1/2">
-          {(st) => <BatchScene p={p} place={place} scenario={s} youId={YOU} {...st} />}
-        </Stage>
+        <Stage scene="batch" values={values} onLabel={place} flat="left-1/2 -translate-x-1/2" />
         <div className="pointer-events-none absolute inset-0">
           {label("a", "Leader A", `${s.seenA} orders`)}
           {label("b", "Leader B", `${s.seenB} orders`)}
