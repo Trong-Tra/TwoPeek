@@ -36,6 +36,15 @@ pub fn send(svm: &mut LiteSVM, ixs: &[Instruction], payer: &Keypair, extra: &[&K
     r
 }
 
+/// Like `send`, but returns the compute units the transaction used.
+pub fn send_cu(svm: &mut LiteSVM, ixs: &[Instruction], payer: &Keypair) -> Result<u64, String> {
+    let msg = Message::new(ixs, Some(&payer.pubkey()));
+    let tx = Transaction::new(&[payer], msg, svm.latest_blockhash());
+    let r = svm.send_transaction(tx).map(|m| m.compute_units_consumed).map_err(|e| format!("{:?}", e.err) + &e.meta.logs.join("\n"));
+    svm.expire_blockhash();
+    r
+}
+
 pub fn ix(accounts: impl ToAccountMetas, data: impl InstructionData) -> Instruction {
     Instruction { program_id: twopeek::ID, accounts: accounts.to_account_metas(None), data: data.data() }
 }
@@ -267,6 +276,11 @@ impl World {
     pub fn settle(&mut self, settler: &Keypair, batch_id: u64) -> Result<(), String> {
         let accounts = twopeek::accounts::Settle { settler: settler.pubkey(), market: self.market, batch: self.batch(batch_id), slot_hashes: SlotHashes::id() };
         send(&mut self.svm, &[ix(accounts, twopeek::instruction::Settle {})], settler, &[])
+    }
+
+    pub fn settle_cu(&mut self, settler: &Keypair, batch_id: u64) -> Result<u64, String> {
+        let accounts = twopeek::accounts::Settle { settler: settler.pubkey(), market: self.market, batch: self.batch(batch_id), slot_hashes: SlotHashes::id() };
+        send_cu(&mut self.svm, &[ix(accounts, twopeek::instruction::Settle {})], settler)
     }
 
     /// `by` pays the fee; anyone may claim.
