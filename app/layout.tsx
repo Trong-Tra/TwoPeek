@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Host_Grotesk, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { ClickMark } from "@/components/ClickMark";
 import { PageChange } from "@/components/PageChange";
 import { Nav } from "@/components/landing/Nav";
 import { paletteVars } from "@/lib/palette";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <PageChange />
+        <ClickMark />
         <div data-look="light" className="font-sans">
           <Nav />
         </div>

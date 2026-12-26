@@ -76,7 +76,9 @@ Host Grotesk for everything, medium weight, tight tracking on large sizes (`comp
 
 Scrolling is eased and paced: slow around a section in place, quick between two, so it tends to rest near one but never snaps or takes over (`SmoothScroll.tsx`, `lib/scroll/pace.ts`; mark places with `data-stop="Name"`, which the progress bar shows beside itself, keep each section one window tall). Scrolling drives most of the page: headline words rise in, the stage opens from a card to full width. **Stories play by themselves:** the sandwich bars loop without end (one block, three, back to one), the batch story starts when it comes into view, and neither needs scrolling to move on, so no section is taller than the window to pin an animation. Every section fits one window (check at 1530×730). The hero mark spins in shut, bursts open and throws its orders out in front of the headline; they shy away from the pointer. The header's mark parts while the page moves and closes at rest. In the 3D, objects turn into each other rather than swap (jars condense into the lock's halves, which part to let the orders out), and every movement is a protocol event: orders landing, the lock closing, the scale levelling. Under `prefers-reduced-motion` scrolling is native, reveals are plain fades, and the batch story cuts between finished states.
 
-Keep it smooth: animate `transform`, `opacity` and `clip-path`; no backdrop blur or animated gradients over the 3D; the canvas lowers its own resolution when frames run late.
+A mouse click lands like an order: a thin grey ring spreads from the pointer and a few tiny balls drift out, blue to the left and aqua to the right, gone within about half a second (`components/ClickMark.tsx`). It never blocks a click, and touch and reduced motion skip it.
+
+Keep it smooth: animate `transform`, `opacity` and `clip-path`; no backdrop blur or animated gradients over the 3D; set 3D up through `Studio.tsx`, which readies it in the background and names the parts of three it needs (add new ones there); the canvas lowers its own resolution when frames run late.
 
 ## Voice
 
