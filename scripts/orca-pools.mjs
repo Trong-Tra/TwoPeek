@@ -168,11 +168,16 @@ for (const b of BASES) {
     console.log(
       `pool ${b.pair}/USDC at ${price.toFixed(2)}: ${made.poolAddress} (${sig})`,
     );
-    pool = { address: made.poolAddress };
+    pool = await fetchSplashPool(createSolanaRpc(RPC), a, bb, DEPLOY);
+  } else {
+    console.log(`pool ${b.pair}/USDC exists: ${pool.address}`);
+  }
+  // A re-run after a timed-out send can find the pool made but empty.
+  if (!pool.liquidity) {
     const baseAmt = units(SIDE_USD / price, b.decimals);
     const quoteAmt = units(SIDE_USD, QUOTE.decimals);
     const pos = await openFullRangePosition(
-      made.poolAddress,
+      pool.address,
       {
         tokenMaxA: baseIsA ? baseAmt : quoteAmt,
         tokenMaxB: baseIsA ? quoteAmt : baseAmt,
@@ -181,7 +186,7 @@ for (const b of BASES) {
     );
     console.log(`liquidity ${b.pair}: ${await pos.callback()}`);
   } else {
-    console.log(`pool ${b.pair}/USDC exists: ${pool.address}`);
+    console.log(`liquidity ${b.pair}: ${pool.liquidity}`);
   }
   markets.push({
     pair: `${b.pair}/USDC`,
