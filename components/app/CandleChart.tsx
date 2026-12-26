@@ -19,7 +19,7 @@ const { up: UP, down: DOWN } = palette;
 
 const usd = (c: bigint) => formatUnits(c, 2);
 
-export const CandleChart = memo(function CandleChart({ ticks, per, refPrice, mine }: { ticks: Tick[]; per: number; refPrice: bigint | null; mine: MyOrder[] }) {
+export const CandleChart = memo(function CandleChart({ ticks, per, refPrice, mine, pair = "SOL/USDC" }: { ticks: Tick[]; per: number; refPrice: bigint | null; mine: MyOrder[]; pair?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
   const [hover, setHover] = useState<number | null>(null);
@@ -71,7 +71,7 @@ export const CandleChart = memo(function CandleChart({ ticks, per, refPrice, min
         }}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={last ? `SOL/USDC batch prices, last ${usd(last.close!)}` : "SOL/USDC batch prices, waiting for data"}
+        aria-label={last ? `${pair} batch prices, last ${usd(last.close!)}` : `${pair} batch prices, waiting for data`}
       >
         {grid.map((p, i) => (
           <g key={i}>
@@ -123,7 +123,7 @@ export const CandleChart = memo(function CandleChart({ ticks, per, refPrice, min
             : per === 1
               ? `Batch #${at.key.toLocaleString("en-US")}: ${usd(at.close)}`
               : `Open ${usd(at.open!)}  High ${usd(at.high!)}  Low ${usd(at.low!)}  Close ${usd(at.close)}`
-          : refPrice !== null && `Dotted line: ${feedIsMock() ? "" : "Pyth "}SOL/USD price`}
+          : refPrice !== null && `Dotted line: ${feedIsMock() ? "" : "Pyth "}${pair.split("/")[0]}/USD price`}
       </p>
     </div>
   );

@@ -13,14 +13,14 @@ const STAGE = { sealed: 1, revealed: 2, filled: 3, unfilled: 3 };
 const SAYS = { sealed: "Sealed", revealed: "Opening", filled: "Filled", unfilled: "Not filled" };
 const row = { layout: "position" as const, initial: { opacity: 0, y: -16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE } };
 
-function Order({ o }: { o: MyOrder }) {
+function Order({ o, base }: { o: MyOrder; base: string }) {
   const filled = o.status === "filled" && o.price !== null;
   return (
     <motion.li {...row} className="py-2.5">
       <div className="flex justify-between gap-3 font-medium">
         <span className="flex items-center gap-2">
           <span className="size-2.5 rounded-full bg-you" aria-hidden />
-          {o.side === "buy" ? "Buy" : "Sell"} {formatUnits(filled ? o.fill : o.size, 2)} SOL
+          {o.side === "buy" ? "Buy" : "Sell"} {formatUnits(filled ? o.fill : o.size, 2)} {base}
         </span>
         <span className="tabular-nums">{filled ? formatUnits(o.price!, 2) : SAYS[o.status]}</span>
       </div>
@@ -46,7 +46,7 @@ function Order({ o }: { o: MyOrder }) {
   );
 }
 
-function Batch({ t }: { t: Tick }) {
+function Batch({ t, base }: { t: Tick; base: string }) {
   return (
     <motion.li {...row} className="flex justify-between gap-3 py-2 tabular-nums">
       <span className="text-muted">#{t.id.toLocaleString("en-US")}</span>
@@ -56,7 +56,7 @@ function Batch({ t }: { t: Tick }) {
         <span className="text-muted">No match</span>
       ) : (
         <span className="font-medium">
-          <span className="mr-3 font-normal text-muted">{formatUnits(t.volume, 2, 1)} SOL</span>
+          <span className="mr-3 font-normal text-muted">{formatUnits(t.volume, 2, base === "SOL" ? 1 : 2)} {base}</span>
           {formatUnits(t.price, 2)}
         </span>
       )}
@@ -64,7 +64,7 @@ function Batch({ t }: { t: Tick }) {
   );
 }
 
-export function Activity({ orders, ticks }: { orders: MyOrder[]; ticks: Tick[] }) {
+export function Activity({ orders, ticks, base = "SOL" }: { orders: MyOrder[]; ticks: Tick[]; base?: string }) {
   const [tab, setTab] = useState<"orders" | "batches">("orders");
   const mine = tab === "orders";
   const recent = ticks.slice(-14).reverse();
@@ -90,7 +90,7 @@ export function Activity({ orders, ticks }: { orders: MyOrder[]; ticks: Tick[] }
           <p className="pt-4 leading-snug text-muted">No orders yet. Seal one and follow your ball through the batch.</p>
         ) : (
           <ul className="divide-y divide-line">
-            <AnimatePresence initial={false}>{mine ? orders.slice(0, 20).map((o) => <Order key={o.id} o={o} />) : recent.map((t) => <Batch key={String(t.id)} t={t} />)}</AnimatePresence>
+            <AnimatePresence initial={false}>{mine ? orders.slice(0, 20).map((o) => <Order key={o.id} o={o} base={base} />) : recent.map((t) => <Batch key={String(t.id)} t={t} base={base} />)}</AnimatePresence>
           </ul>
         )}
       </motion.div>

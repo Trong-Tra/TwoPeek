@@ -10,7 +10,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { DEFAULT_SCHEDULE as S, batchById, targetBatch } from "@/lib/batch";
 import { CORNER } from "@/components/landing/type";
-import { marketNow } from "./useMarket";
+import { DEFAULT_PAIR, marketNow } from "./useMarket";
 import { sealedSoFar, type Market } from "@/lib/market/engine";
 import { simulateOrders } from "@/lib/market/sim";
 import { formatUnits } from "@/lib/market/units";
@@ -72,7 +72,11 @@ function layout(W: number, H: number) {
   };
 }
 
-export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
+export function BatchStage({ m, ref, pair = DEFAULT_PAIR }: { m: Market; ref: Ref<StageHandle>; pair?: string }) {
+  const pairNow = useRef(pair);
+  useEffect(() => {
+    pairNow.current = pair;
+  }, [pair]);
   const still = useReducedMotion() ?? false;
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -119,7 +123,7 @@ export function BatchStage({ m, ref }: { m: Market; ref: Ref<StageHandle> }) {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      const mk = marketNow();
+      const mk = marketNow(pairNow.current);
       if (mk.slot === null || !W) return;
       if (clock.current?.slot !== mk.slot) clock.current = { slot: mk.slot, since: now };
       const t = Math.min(1, (now - clock.current.since) / SLOT_MS);
