@@ -9,7 +9,9 @@ import type { MyOrder } from "@/lib/market/engine";
 import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
 
+/** Room for the prices at the right; wider from $10,000. */
 const AXIS = 62;
+const WIDE_AXIS = 88;
 /** Room for the times under the chart. */
 const FOOT = 24;
 const VOL = 36;
@@ -42,7 +44,7 @@ function axisLabels(candles: readonly Candle[], span: number, step: number) {
 
 export type Look = "candles" | "line";
 
-export const CandleChart = memo(function CandleChart({ hours, span, look, mine }: { hours: Candle[]; span: number; look: Look; mine: MyOrder[] }) {
+export const CandleChart = memo(function CandleChart({ pair, hours, span, look, mine }: { pair: string; hours: Candle[]; span: number; look: Look; mine: MyOrder[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 800, h: 280 });
   const [hover, setHover] = useState<number | null>(null);
@@ -54,7 +56,7 @@ export const CandleChart = memo(function CandleChart({ hours, span, look, mine }
     return () => ro.disconnect();
   }, []);
 
-  const plot = w - AXIS;
+  const plot = w - ((hours.at(-1)?.close ?? 0n) >= 1_000_000n ? WIDE_AXIS : AXIS);
   const step = w < 560 ? NARROW_STEP : STEP;
   const n = Math.floor(plot / step) - 1;
   const candles = useMemo(() => groupHours(hours, span).slice(-n), [hours, span, n]);
@@ -105,7 +107,7 @@ export const CandleChart = memo(function CandleChart({ hours, span, look, mine }
         }}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={last ? `SOL/USDC, one ${line ? "point" : "candle"} every ${span} hours, last ${usd(last.close)}` : "SOL/USDC batch prices, waiting for data"}
+        aria-label={last ? `${pair}, one ${line ? "point" : "candle"} every ${span} hours, last ${usd(last.close)}` : `${pair} batch prices, waiting for data`}
       >
         {grid.map((p, i) => (
           <g key={i}>

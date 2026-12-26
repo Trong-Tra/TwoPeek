@@ -15,7 +15,7 @@ import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
-import { marketPriceError, useMarket } from "./useMarket";
+import { marketPriceError, useMarket, useMarkets } from "./useMarket";
 
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
@@ -39,7 +39,10 @@ function Enter({ i, className, children }: { i: number; className: string; child
 }
 
 export function TradeApp() {
-  const m = useMarket();
+  const defs = useMarkets();
+  const [pair, setPair] = useState(defs[0].pair);
+  const def = defs.find((d) => d.pair === pair) ?? defs[0];
+  const m = useMarket(def.pair);
   const still = useReducedMotion() ?? false;
   const stage = useRef<StageHandle>(null);
   const [span, setSpan] = useState(1);
@@ -58,20 +61,27 @@ export function TradeApp() {
     <main data-look="light" className="flex min-h-svh flex-col px-4 pb-5 pt-20 font-sans sm:px-6 lg:h-svh lg:min-h-[700px] lg:px-8 lg:pt-4">
       <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[330px_minmax(0,1fr)_250px] xl:grid-cols-[380px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)_236px]">
         <Enter i={0} className="max-lg:order-2 lg:row-span-2">
-          <SwapCard ready={m.slot !== null} last={last} onSealed={onSealed} />
+          <SwapCard key={def.pair} pair={def.pair} base={def.base} ready={m.slot !== null} last={last} onSealed={onSealed} />
         </Enter>
-        <Enter i={1} className="flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-80 lg:col-span-2">
+        <Enter i={1} className="flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-[28rem] lg:col-span-2">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-3">
             <div>
-              <div className="flex h-8 items-center gap-3">
-                <h1 className="text-[15px] font-medium text-muted">SOL / USDC</h1>
+              <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+                {defs.length > 1 ? (
+                  <span className="flex items-center gap-2">
+                    <Segments label="Pair" options={defs.map((d) => ({ value: d.pair, text: d.base }))} value={def.pair} onChange={setPair} />
+                    <span className="text-[15px] font-medium text-muted">/ USDC</span>
+                  </span>
+                ) : (
+                  <h1 className="text-[15px] font-medium text-muted">{def.base} / USDC</h1>
+                )}
                 <FeedPill />
               </div>
               <p className="flex items-baseline gap-4">
                 <span className="font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
                   <Digits text={last !== null ? formatUnits(last, 2) : "0.00"} />
                 </span>
-                {marketPriceError() && m.ref === null ? (
+                {marketPriceError(def.pair) && m.ref === null ? (
                   <span className="text-[15px] text-muted">Price feed unreachable</span>
                 ) : (
                   change !== null && (
@@ -96,14 +106,14 @@ export function TradeApp() {
             </div>
           </div>
           <div className="min-h-0 flex-1">
-            <CandleChart hours={m.hours} span={span} look={look} mine={m.mine} />
+            <CandleChart pair={def.pair} hours={m.hours} span={span} look={look} mine={m.mine} />
           </div>
         </Enter>
         <Enter i={2} className="min-w-0 max-lg:order-3">
-          <BatchStage m={m} ref={stage} />
+          <BatchStage m={m} ref={stage} pair={def.pair} />
         </Enter>
         <Enter i={3} className="min-h-0 max-lg:order-4">
-          <Activity orders={m.mine} ticks={m.ticks} />
+          <Activity orders={m.mine} ticks={m.ticks} base={def.base} />
         </Enter>
       </div>
     </main>

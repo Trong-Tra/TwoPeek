@@ -1,0 +1,18 @@
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+twopeek = "7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA"
+
+[programs.devnet]
+twopeek = "7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/twopeek/devnet-pools.json"
+
+[scripts]
+test = "cargo test"

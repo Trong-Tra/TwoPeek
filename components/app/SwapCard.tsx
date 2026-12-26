@@ -16,7 +16,12 @@ import { Segments } from "./Segments";
 import type { Point } from "./fly";
 import { sealOrder } from "./useMarket";
 
-const AMOUNTS = ["0.5", "1", "5", "10"].map((v) => ({ value: v, text: v }));
+/** Quick amounts, and the one filled in at the start, per base token. */
+const QUICK: Record<string, { start: string; picks: string[] }> = {
+  SOL: { start: "1.5", picks: ["0.5", "1", "5", "10"] },
+  ETH: { start: "0.5", picks: ["0.1", "0.5", "1", "2"] },
+  BTC: { start: "0.05", picks: ["0.01", "0.05", "0.1", "0.5"] },
+};
 /** How far the limit sits from the last price, in tenths of a percent. */
 const ROOM = [
   { value: 1, text: "0.1%" },
@@ -29,16 +34,18 @@ const FIELD = "w-full min-w-0 bg-transparent font-display font-medium tracking-[
 /** Inside the frame: its corner less its padding, so the two curves run parallel. */
 const INNER = "rounded-2xl";
 const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
-export function SwapCard({ ready, last, onSealed }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void }) {
+export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL" }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void; pair?: string; base?: string }) {
+  const quick = QUICK[base] ?? QUICK.SOL;
+  const amounts = quick.picks.map((v) => ({ value: v, text: v }));
   const [side, setSide] = useState<Side>("buy");
-  const [amount, setAmount] = useState("1.5");
+  const [amount, setAmount] = useState(quick.start);
   const [room, setRoom] = useState(5);
   const [typed, setTyped] = useState("");
   const [sent, setSent] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const buy = side === "buy";
 
-  const size = parseUnits(amount, 2); // lots of 0.01 SOL
+  const size = parseUnits(amount, 2); // lots of 0.01 base
   const step = last === null ? 0n : (last * BigInt(room)) / 1000n;
   const suggested = last === null ? null : buy ? last + step : last - step;
   const limit = typed ? parseUnits(typed, 2) : suggested;
@@ -48,7 +55,7 @@ export function SwapCard({ ready, last, onSealed }: { ready: boolean; last: bigi
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!valid) return;
-    const id = await sealOrder({ side, size, limit });
+    const id = await sealOrder({ side, size, limit }, pair);
     const r = button.current?.getBoundingClientRect();
     if (r) onSealed(id, { x: r.left + r.width / 2, y: r.top });
     setSent((n) => n + 1);
@@ -72,11 +79,11 @@ export function SwapCard({ ready, last, onSealed }: { ready: boolean; last: bigi
           <span className="text-[15px] text-muted">{buy ? "You buy" : "You sell"}</span>
           <span className="flex items-baseline gap-3">
             <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
-            <span className="text-xl font-medium">SOL</span>
+            <span className="text-xl font-medium">{base}</span>
           </span>
         </label>
         <div className="px-4 pb-4">
-          <Segments label="Quick amounts, SOL" options={AMOUNTS} value={amount} onChange={setAmount} />
+          <Segments label={`Quick amounts, ${base}`} options={amounts} value={amount} onChange={setAmount} />
         </div>
       </div>
 
@@ -92,7 +99,7 @@ export function SwapCard({ ready, last, onSealed }: { ready: boolean; last: bigi
               className={`${FIELD} text-[2.5rem] leading-[1.25]`}
               placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
             />
-            <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per SOL</span>
+            <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per {base}</span>
           </span>
         </label>
         <div className="px-4 pb-4">

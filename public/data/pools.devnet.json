@@ -1,0 +1,55 @@
+{
+  "cluster": "devnet",
+  "program": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+  "config": "FcrweFY1G9HJAHG5inkGB6pKg1HZ6x9UC2WioAfWrGkR",
+  "markets": [
+    {
+      "pair": "SOL/USDC",
+      "pool": "CkG3xtEjpnWFgsSwJ7LMAJUHPgdmohyBxfSqFj6oD5uT",
+      "pyth": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      "base": {
+        "symbol": "tSOL",
+        "mint": "HTwPU8qxXPGUeTChjVYWoosJ1vL2bLEqNFdLJu9s4RGT",
+        "decimals": 9
+      },
+      "quote": {
+        "symbol": "tUSDC",
+        "mint": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+        "decimals": 6
+      },
+      "baseIsA": false
+    },
+    {
+      "pair": "BTC/USDC",
+      "pool": "EqBsV1Cq2mNtWMTExTtTXqjxtJjix132jRi63D8D3N7v",
+      "pyth": "4cSM2e6rvbGQUFiJbqytoVMi5GgghSMr8LwVrT9VPSPo",
+      "base": {
+        "symbol": "tBTC",
+        "mint": "51coeQhr1wG7pvEq1udVapbkSt7QyegoeNX7zPkUZ8Dc",
+        "decimals": 8
+      },
+      "quote": {
+        "symbol": "tUSDC",
+        "mint": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+        "decimals": 6
+      },
+      "baseIsA": true
+    },
+    {
+      "pair": "ETH/USDC",
+      "pool": "6LUTMkuxLHxhBpwcoNzGjGu3RRSCLjaEJ4yrDtC8v5XX",
+      "pyth": "42amVS4KgzR9rA28tkVYqVXjq9Qa8dcZQMbH5EYFX6XC",
+      "base": {
+        "symbol": "tETH",
+        "mint": "7yCPAobrKHcbFwKdwvEw5Xyi4xt9RXKTQaM6G1Ymwh4T",
+        "decimals": 8
+      },
+      "quote": {
+        "symbol": "tUSDC",
+        "mint": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
+        "decimals": 6
+      },
+      "baseIsA": false
+    }
+  ]
+}

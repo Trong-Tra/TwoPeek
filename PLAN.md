@@ -46,6 +46,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): receipt page` — `/receipt/[id]`.
 - [ ] `feat(ui): replay page` — `/replay`: three lanes, 4-step stepper, totals bars with source line.
 - [ ] `polish(ui): motion + reduced motion` — audit every animation.
+- [x] `feat(docs): docs site` — `/docs`: tabs, sidebar, on-this-page; pages for the basics, the model, 2-slot leaders (SIMD-0497), the feed, and an update log.
 - [ ] `test: screenshots` — reference PNGs of each page at 1440×900 and 390×844 under `docs/design/shots/`.
 
 **Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
@@ -61,6 +62,10 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
 - [ ] `feat(server): pyth price` — read SOL/USD from Pyth and stream it; the simulated orders follow it.
 - [ ] `chore(server): dockerfile + render` — build and run on Render's free web service; `/health` for wake-up pings.
+- [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
+- [x] `feat(scripts): orca test markets` — `scripts/orca-pools.mjs`: test tokens, one Orca splash pool per pair at Pyth's price, full-range liquidity; `orca-swap.mjs`. Proven on a local validator cloning Orca from devnet.
+- [x] `feat(app): pairs and their Orca pools` — SOL, BTC, ETH tabs from `public/data/pools.<cluster>.json`; venue card per pair.
+- [x] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
 
@@ -75,16 +80,19 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M5 · On-chain program (Jan 8–13)
 
-- [ ] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `per_leader` (k = 1..leader_span), `reveal_len`.
-- [ ] `feat(program): deposit/withdraw` — per-user vault balances.
-- [ ] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
-- [ ] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
-- [ ] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
-- [ ] `feat(program): claim` — users pull fills.
-- [ ] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
+- [x] `feat(program): anchor workspace` — `program/twopeek/`, config account with `leader_span`, `per_leader` (k = 1..leader_span), `reveal_len`.
+- [x] `feat(program): deposit/withdraw` — per-user vault balances.
+- [x] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
+- [x] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
+- [x] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
+- [ ] `feat(program): route the leftover through Orca` — at settle, CPI-swap only the batch's imbalance through the pair's Whirlpool.
+- [x] `feat(program): claim` — users pull fills.
+- [x] `feat(program): carry and expiry` — sealed orders in a rolled batch move to the next one; a batch nobody settles within 150 slots gives everything back.
+- [x] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
 - [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
-- [ ] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover.
+- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`.)
+- [x] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA (SBPF v3); one market per pair on the test tokens (`scripts/program-markets.mjs`, `public/data/program.devnet.json`).
 
 ## M6 · Ship (Jan 14–16)
 

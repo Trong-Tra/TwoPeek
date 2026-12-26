@@ -1,0 +1,4764 @@
+[
+ {
+  "name": "empty",
+  "orders": [],
+  "result": null
+ },
+ {
+  "name": "no cross",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "10",
+    "limit": "99"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "100"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "one each, balanced",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "10",
+    "limit": "101"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "100"
+   }
+  ],
+  "result": {
+   "price": "100",
+   "volume": "10",
+   "fills": [
+    "10",
+    "10"
+   ]
+  }
+ },
+ {
+  "name": "excess demand takes the highest tie",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "30",
+    "limit": "105"
+   },
+   {
+    "side": "buy",
+    "size": "10",
+    "limit": "103"
+   },
+   {
+    "side": "sell",
+    "size": "20",
+    "limit": "100"
+   }
+  ],
+  "result": {
+   "price": "105",
+   "volume": "20",
+   "fills": [
+    "20",
+    "0",
+    "20"
+   ]
+  }
+ },
+ {
+  "name": "excess supply takes the lowest tie",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "20",
+    "limit": "105"
+   },
+   {
+    "side": "sell",
+    "size": "30",
+    "limit": "100"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "102"
+   }
+  ],
+  "result": {
+   "price": "100",
+   "volume": "20",
+   "fills": [
+    "20",
+    "20",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "pro rata with leftovers in reveal order",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "7",
+    "limit": "110"
+   },
+   {
+    "side": "buy",
+    "size": "7",
+    "limit": "110"
+   },
+   {
+    "side": "buy",
+    "size": "7",
+    "limit": "110"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "100"
+   }
+  ],
+  "result": {
+   "price": "110",
+   "volume": "10",
+   "fills": [
+    "4",
+    "3",
+    "3",
+    "10"
+   ]
+  }
+ },
+ {
+  "name": "orders outside the price get nothing",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "10",
+    "limit": "100"
+   },
+   {
+    "side": "buy",
+    "size": "10",
+    "limit": "90"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "95"
+   },
+   {
+    "side": "sell",
+    "size": "10",
+    "limit": "120"
+   }
+  ],
+  "result": {
+   "price": "95",
+   "volume": "10",
+   "fills": [
+    "10",
+    "0",
+    "10",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "huge sizes",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "18000000000000000000",
+    "limit": "9223372036854775808"
+   },
+   {
+    "side": "sell",
+    "size": "18000000000000000000",
+    "limit": "1"
+   }
+  ],
+  "result": {
+   "price": "1",
+   "volume": "18000000000000000000",
+   "fills": [
+    "18000000000000000000",
+    "18000000000000000000"
+   ]
+  }
+ },
+ {
+  "name": "random 0",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "118",
+    "limit": "6846"
+   },
+   {
+    "side": "sell",
+    "size": "133",
+    "limit": "6833"
+   },
+   {
+    "side": "sell",
+    "size": "21",
+    "limit": "6839"
+   },
+   {
+    "side": "sell",
+    "size": "497",
+    "limit": "6849"
+   },
+   {
+    "side": "sell",
+    "size": "298",
+    "limit": "6858"
+   },
+   {
+    "side": "buy",
+    "size": "84",
+    "limit": "6853"
+   },
+   {
+    "side": "sell",
+    "size": "178",
+    "limit": "6833"
+   },
+   {
+    "side": "sell",
+    "size": "148",
+    "limit": "6847"
+   },
+   {
+    "side": "buy",
+    "size": "62",
+    "limit": "6861"
+   },
+   {
+    "side": "buy",
+    "size": "226",
+    "limit": "6851"
+   },
+   {
+    "side": "sell",
+    "size": "92",
+    "limit": "6853"
+   },
+   {
+    "side": "buy",
+    "size": "188",
+    "limit": "6827"
+   },
+   {
+    "side": "sell",
+    "size": "436",
+    "limit": "6856"
+   },
+   {
+    "side": "buy",
+    "size": "307",
+    "limit": "6841"
+   },
+   {
+    "side": "buy",
+    "size": "66",
+    "limit": "6830"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "6832"
+   },
+   {
+    "side": "buy",
+    "size": "220",
+    "limit": "6839"
+   },
+   {
+    "side": "sell",
+    "size": "208",
+    "limit": "6833"
+   },
+   {
+    "side": "buy",
+    "size": "153",
+    "limit": "6850"
+   },
+   {
+    "side": "buy",
+    "size": "450",
+    "limit": "6849"
+   },
+   {
+    "side": "buy",
+    "size": "299",
+    "limit": "6854"
+   },
+   {
+    "side": "sell",
+    "size": "14",
+    "limit": "6840"
+   },
+   {
+    "side": "buy",
+    "size": "14",
+    "limit": "6853"
+   },
+   {
+    "side": "sell",
+    "size": "251",
+    "limit": "6848"
+   },
+   {
+    "side": "buy",
+    "size": "299",
+    "limit": "6832"
+   },
+   {
+    "side": "sell",
+    "size": "161",
+    "limit": "6851"
+   },
+   {
+    "side": "buy",
+    "size": "387",
+    "limit": "6827"
+   },
+   {
+    "side": "sell",
+    "size": "329",
+    "limit": "6826"
+   },
+   {
+    "side": "sell",
+    "size": "442",
+    "limit": "6853"
+   },
+   {
+    "side": "buy",
+    "size": "135",
+    "limit": "6861"
+   },
+   {
+    "side": "sell",
+    "size": "183",
+    "limit": "6853"
+   }
+  ],
+  "result": {
+   "price": "6848",
+   "volume": "1423",
+   "fills": [
+    "0",
+    "124",
+    "20",
+    "0",
+    "0",
+    "84",
+    "166",
+    "138",
+    "62",
+    "226",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "230",
+    "0",
+    "193",
+    "153",
+    "450",
+    "299",
+    "13",
+    "14",
+    "233",
+    "0",
+    "0",
+    "0",
+    "306",
+    "0",
+    "135",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 1",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "106",
+    "limit": "9868"
+   },
+   {
+    "side": "sell",
+    "size": "332",
+    "limit": "9856"
+   },
+   {
+    "side": "sell",
+    "size": "421",
+    "limit": "9855"
+   },
+   {
+    "side": "sell",
+    "size": "231",
+    "limit": "9855"
+   },
+   {
+    "side": "sell",
+    "size": "66",
+    "limit": "9863"
+   },
+   {
+    "side": "buy",
+    "size": "381",
+    "limit": "9877"
+   },
+   {
+    "side": "buy",
+    "size": "66",
+    "limit": "9864"
+   },
+   {
+    "side": "buy",
+    "size": "91",
+    "limit": "9876"
+   },
+   {
+    "side": "buy",
+    "size": "269",
+    "limit": "9846"
+   },
+   {
+    "side": "sell",
+    "size": "388",
+    "limit": "9871"
+   },
+   {
+    "side": "buy",
+    "size": "149",
+    "limit": "9843"
+   },
+   {
+    "side": "buy",
+    "size": "368",
+    "limit": "9865"
+   },
+   {
+    "side": "buy",
+    "size": "262",
+    "limit": "9841"
+   },
+   {
+    "side": "buy",
+    "size": "33",
+    "limit": "9866"
+   },
+   {
+    "side": "buy",
+    "size": "477",
+    "limit": "9858"
+   },
+   {
+    "side": "buy",
+    "size": "116",
+    "limit": "9859"
+   },
+   {
+    "side": "sell",
+    "size": "36",
+    "limit": "9859"
+   },
+   {
+    "side": "sell",
+    "size": "473",
+    "limit": "9840"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "9877"
+   },
+   {
+    "side": "buy",
+    "size": "308",
+    "limit": "9847"
+   },
+   {
+    "side": "sell",
+    "size": "185",
+    "limit": "9848"
+   },
+   {
+    "side": "buy",
+    "size": "309",
+    "limit": "9879"
+   },
+   {
+    "side": "sell",
+    "size": "121",
+    "limit": "9863"
+   },
+   {
+    "side": "sell",
+    "size": "136",
+    "limit": "9844"
+   },
+   {
+    "side": "sell",
+    "size": "432",
+    "limit": "9871"
+   },
+   {
+    "side": "buy",
+    "size": "29",
+    "limit": "9873"
+   },
+   {
+    "side": "sell",
+    "size": "407",
+    "limit": "9860"
+   },
+   {
+    "side": "sell",
+    "size": "157",
+    "limit": "9852"
+   },
+   {
+    "side": "sell",
+    "size": "362",
+    "limit": "9854"
+   },
+   {
+    "side": "buy",
+    "size": "312",
+    "limit": "9859"
+   }
+  ],
+  "result": {
+   "price": "9856",
+   "volume": "2182",
+   "fills": [
+    "0",
+    "316",
+    "400",
+    "220",
+    "0",
+    "381",
+    "66",
+    "91",
+    "0",
+    "0",
+    "0",
+    "368",
+    "0",
+    "33",
+    "477",
+    "116",
+    "0",
+    "450",
+    "0",
+    "0",
+    "175",
+    "309",
+    "0",
+    "129",
+    "0",
+    "29",
+    "0",
+    "149",
+    "343",
+    "312"
+   ]
+  }
+ },
+ {
+  "name": "random 2",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "260",
+    "limit": "7270"
+   },
+   {
+    "side": "buy",
+    "size": "95",
+    "limit": "7250"
+   },
+   {
+    "side": "buy",
+    "size": "100",
+    "limit": "7247"
+   },
+   {
+    "side": "buy",
+    "size": "440",
+    "limit": "7238"
+   },
+   {
+    "side": "sell",
+    "size": "443",
+    "limit": "7239"
+   },
+   {
+    "side": "sell",
+    "size": "265",
+    "limit": "7271"
+   },
+   {
+    "side": "buy",
+    "size": "235",
+    "limit": "7235"
+   },
+   {
+    "side": "sell",
+    "size": "134",
+    "limit": "7261"
+   },
+   {
+    "side": "sell",
+    "size": "40",
+    "limit": "7239"
+   },
+   {
+    "side": "sell",
+    "size": "54",
+    "limit": "7233"
+   },
+   {
+    "side": "buy",
+    "size": "443",
+    "limit": "7258"
+   },
+   {
+    "side": "buy",
+    "size": "247",
+    "limit": "7260"
+   },
+   {
+    "side": "buy",
+    "size": "272",
+    "limit": "7245"
+   },
+   {
+    "side": "buy",
+    "size": "279",
+    "limit": "7267"
+   },
+   {
+    "side": "sell",
+    "size": "459",
+    "limit": "7253"
+   },
+   {
+    "side": "buy",
+    "size": "418",
+    "limit": "7251"
+   },
+   {
+    "side": "sell",
+    "size": "347",
+    "limit": "7264"
+   },
+   {
+    "side": "sell",
+    "size": "407",
+    "limit": "7232"
+   },
+   {
+    "side": "buy",
+    "size": "44",
+    "limit": "7240"
+   },
+   {
+    "side": "sell",
+    "size": "12",
+    "limit": "7261"
+   },
+   {
+    "side": "buy",
+    "size": "335",
+    "limit": "7270"
+   },
+   {
+    "side": "buy",
+    "size": "60",
+    "limit": "7263"
+   },
+   {
+    "side": "buy",
+    "size": "483",
+    "limit": "7235"
+   },
+   {
+    "side": "sell",
+    "size": "211",
+    "limit": "7232"
+   },
+   {
+    "side": "sell",
+    "size": "213",
+    "limit": "7265"
+   },
+   {
+    "side": "sell",
+    "size": "358",
+    "limit": "7262"
+   },
+   {
+    "side": "buy",
+    "size": "253",
+    "limit": "7260"
+   },
+   {
+    "side": "buy",
+    "size": "59",
+    "limit": "7258"
+   },
+   {
+    "side": "buy",
+    "size": "462",
+    "limit": "7259"
+   },
+   {
+    "side": "sell",
+    "size": "490",
+    "limit": "7254"
+   },
+   {
+    "side": "sell",
+    "size": "453",
+    "limit": "7247"
+   },
+   {
+    "side": "sell",
+    "size": "424",
+    "limit": "7253"
+   }
+  ],
+  "result": {
+   "price": "7253",
+   "volume": "2138",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "381",
+    "0",
+    "0",
+    "0",
+    "35",
+    "47",
+    "443",
+    "247",
+    "0",
+    "279",
+    "394",
+    "0",
+    "0",
+    "349",
+    "0",
+    "0",
+    "335",
+    "60",
+    "0",
+    "181",
+    "0",
+    "0",
+    "253",
+    "59",
+    "462",
+    "0",
+    "388",
+    "363"
+   ]
+  }
+ },
+ {
+  "name": "random 3",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "319",
+    "limit": "5026"
+   },
+   {
+    "side": "buy",
+    "size": "44",
+    "limit": "5041"
+   },
+   {
+    "side": "buy",
+    "size": "3",
+    "limit": "5037"
+   },
+   {
+    "side": "buy",
+    "size": "343",
+    "limit": "5056"
+   },
+   {
+    "side": "buy",
+    "size": "191",
+    "limit": "5029"
+   },
+   {
+    "side": "sell",
+    "size": "30",
+    "limit": "5045"
+   },
+   {
+    "side": "sell",
+    "size": "440",
+    "limit": "5044"
+   },
+   {
+    "side": "sell",
+    "size": "442",
+    "limit": "5047"
+   },
+   {
+    "side": "buy",
+    "size": "51",
+    "limit": "5057"
+   },
+   {
+    "side": "sell",
+    "size": "477",
+    "limit": "5033"
+   },
+   {
+    "side": "sell",
+    "size": "41",
+    "limit": "5039"
+   },
+   {
+    "side": "buy",
+    "size": "24",
+    "limit": "5045"
+   },
+   {
+    "side": "sell",
+    "size": "446",
+    "limit": "5035"
+   },
+   {
+    "side": "buy",
+    "size": "95",
+    "limit": "5058"
+   },
+   {
+    "side": "buy",
+    "size": "280",
+    "limit": "5035"
+   },
+   {
+    "side": "buy",
+    "size": "146",
+    "limit": "5037"
+   },
+   {
+    "side": "buy",
+    "size": "107",
+    "limit": "5060"
+   }
+  ],
+  "result": {
+   "price": "5035",
+   "volume": "1093",
+   "fills": [
+    "281",
+    "44",
+    "3",
+    "343",
+    "0",
+    "0",
+    "0",
+    "0",
+    "51",
+    "420",
+    "0",
+    "24",
+    "392",
+    "95",
+    "280",
+    "146",
+    "107"
+   ]
+  }
+ },
+ {
+  "name": "random 4",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "35",
+    "limit": "7129"
+   },
+   {
+    "side": "sell",
+    "size": "55",
+    "limit": "7136"
+   },
+   {
+    "side": "buy",
+    "size": "309",
+    "limit": "7123"
+   },
+   {
+    "side": "sell",
+    "size": "495",
+    "limit": "7127"
+   },
+   {
+    "side": "sell",
+    "size": "260",
+    "limit": "7135"
+   },
+   {
+    "side": "sell",
+    "size": "243",
+    "limit": "7154"
+   },
+   {
+    "side": "sell",
+    "size": "368",
+    "limit": "7143"
+   },
+   {
+    "side": "buy",
+    "size": "469",
+    "limit": "7145"
+   },
+   {
+    "side": "sell",
+    "size": "406",
+    "limit": "7126"
+   },
+   {
+    "side": "sell",
+    "size": "7",
+    "limit": "7130"
+   },
+   {
+    "side": "sell",
+    "size": "316",
+    "limit": "7128"
+   },
+   {
+    "side": "buy",
+    "size": "186",
+    "limit": "7122"
+   },
+   {
+    "side": "buy",
+    "size": "481",
+    "limit": "7121"
+   },
+   {
+    "side": "buy",
+    "size": "415",
+    "limit": "7146"
+   },
+   {
+    "side": "buy",
+    "size": "84",
+    "limit": "7140"
+   },
+   {
+    "side": "sell",
+    "size": "213",
+    "limit": "7119"
+   },
+   {
+    "side": "sell",
+    "size": "33",
+    "limit": "7135"
+   },
+   {
+    "side": "sell",
+    "size": "482",
+    "limit": "7151"
+   },
+   {
+    "side": "sell",
+    "size": "16",
+    "limit": "7153"
+   },
+   {
+    "side": "sell",
+    "size": "73",
+    "limit": "7118"
+   },
+   {
+    "side": "sell",
+    "size": "254",
+    "limit": "7153"
+   },
+   {
+    "side": "buy",
+    "size": "488",
+    "limit": "7153"
+   },
+   {
+    "side": "sell",
+    "size": "363",
+    "limit": "7129"
+   },
+   {
+    "side": "sell",
+    "size": "105",
+    "limit": "7140"
+   },
+   {
+    "side": "buy",
+    "size": "78",
+    "limit": "7150"
+   },
+   {
+    "side": "buy",
+    "size": "75",
+    "limit": "7115"
+   },
+   {
+    "side": "sell",
+    "size": "131",
+    "limit": "7125"
+   },
+   {
+    "side": "sell",
+    "size": "431",
+    "limit": "7132"
+   },
+   {
+    "side": "buy",
+    "size": "67",
+    "limit": "7144"
+   }
+  ],
+  "result": {
+   "price": "7128",
+   "volume": "1601",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "486",
+    "0",
+    "0",
+    "0",
+    "469",
+    "398",
+    "0",
+    "310",
+    "0",
+    "0",
+    "415",
+    "84",
+    "208",
+    "0",
+    "0",
+    "0",
+    "71",
+    "0",
+    "488",
+    "0",
+    "0",
+    "78",
+    "0",
+    "128",
+    "0",
+    "67"
+   ]
+  }
+ },
+ {
+  "name": "random 5",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "392",
+    "limit": "6854"
+   },
+   {
+    "side": "sell",
+    "size": "488",
+    "limit": "6850"
+   },
+   {
+    "side": "buy",
+    "size": "335",
+    "limit": "6839"
+   },
+   {
+    "side": "sell",
+    "size": "144",
+    "limit": "6860"
+   },
+   {
+    "side": "buy",
+    "size": "44",
+    "limit": "6836"
+   },
+   {
+    "side": "buy",
+    "size": "22",
+    "limit": "6839"
+   },
+   {
+    "side": "sell",
+    "size": "280",
+    "limit": "6861"
+   },
+   {
+    "side": "sell",
+    "size": "314",
+    "limit": "6850"
+   },
+   {
+    "side": "buy",
+    "size": "236",
+    "limit": "6848"
+   },
+   {
+    "side": "sell",
+    "size": "137",
+    "limit": "6847"
+   },
+   {
+    "side": "sell",
+    "size": "142",
+    "limit": "6836"
+   },
+   {
+    "side": "buy",
+    "size": "433",
+    "limit": "6848"
+   },
+   {
+    "side": "sell",
+    "size": "226",
+    "limit": "6846"
+   },
+   {
+    "side": "sell",
+    "size": "247",
+    "limit": "6863"
+   },
+   {
+    "side": "buy",
+    "size": "108",
+    "limit": "6835"
+   },
+   {
+    "side": "buy",
+    "size": "195",
+    "limit": "6858"
+   },
+   {
+    "side": "sell",
+    "size": "115",
+    "limit": "6835"
+   },
+   {
+    "side": "sell",
+    "size": "434",
+    "limit": "6862"
+   },
+   {
+    "side": "buy",
+    "size": "485",
+    "limit": "6845"
+   }
+  ],
+  "result": {
+   "price": "6848",
+   "volume": "620",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "170",
+    "137",
+    "142",
+    "311",
+    "226",
+    "0",
+    "0",
+    "139",
+    "115",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 6",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "338",
+    "limit": "4329"
+   },
+   {
+    "side": "sell",
+    "size": "180",
+    "limit": "4333"
+   },
+   {
+    "side": "sell",
+    "size": "344",
+    "limit": "4344"
+   },
+   {
+    "side": "sell",
+    "size": "314",
+    "limit": "4326"
+   },
+   {
+    "side": "buy",
+    "size": "180",
+    "limit": "4330"
+   },
+   {
+    "side": "buy",
+    "size": "110",
+    "limit": "4311"
+   },
+   {
+    "side": "buy",
+    "size": "312",
+    "limit": "4347"
+   },
+   {
+    "side": "buy",
+    "size": "144",
+    "limit": "4319"
+   },
+   {
+    "side": "sell",
+    "size": "25",
+    "limit": "4326"
+   },
+   {
+    "side": "buy",
+    "size": "469",
+    "limit": "4326"
+   },
+   {
+    "side": "sell",
+    "size": "450",
+    "limit": "4335"
+   },
+   {
+    "side": "buy",
+    "size": "320",
+    "limit": "4308"
+   },
+   {
+    "side": "sell",
+    "size": "233",
+    "limit": "4336"
+   },
+   {
+    "side": "buy",
+    "size": "445",
+    "limit": "4314"
+   },
+   {
+    "side": "buy",
+    "size": "416",
+    "limit": "4326"
+   },
+   {
+    "side": "buy",
+    "size": "432",
+    "limit": "4330"
+   },
+   {
+    "side": "buy",
+    "size": "154",
+    "limit": "4314"
+   }
+  ],
+  "result": {
+   "price": "4330",
+   "volume": "677",
+   "fills": [
+    "338",
+    "0",
+    "0",
+    "314",
+    "132",
+    "0",
+    "229",
+    "0",
+    "25",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "316",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 7",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "355",
+    "limit": "2869"
+   },
+   {
+    "side": "sell",
+    "size": "496",
+    "limit": "2854"
+   },
+   {
+    "side": "sell",
+    "size": "401",
+    "limit": "2884"
+   },
+   {
+    "side": "sell",
+    "size": "329",
+    "limit": "2860"
+   },
+   {
+    "side": "buy",
+    "size": "370",
+    "limit": "2870"
+   },
+   {
+    "side": "sell",
+    "size": "369",
+    "limit": "2854"
+   },
+   {
+    "side": "buy",
+    "size": "313",
+    "limit": "2856"
+   },
+   {
+    "side": "sell",
+    "size": "467",
+    "limit": "2886"
+   },
+   {
+    "side": "buy",
+    "size": "371",
+    "limit": "2852"
+   },
+   {
+    "side": "buy",
+    "size": "368",
+    "limit": "2880"
+   },
+   {
+    "side": "buy",
+    "size": "467",
+    "limit": "2864"
+   },
+   {
+    "side": "sell",
+    "size": "353",
+    "limit": "2865"
+   },
+   {
+    "side": "buy",
+    "size": "213",
+    "limit": "2860"
+   },
+   {
+    "side": "buy",
+    "size": "411",
+    "limit": "2871"
+   },
+   {
+    "side": "sell",
+    "size": "54",
+    "limit": "2885"
+   },
+   {
+    "side": "buy",
+    "size": "270",
+    "limit": "2880"
+   },
+   {
+    "side": "buy",
+    "size": "233",
+    "limit": "2849"
+   }
+  ],
+  "result": {
+   "price": "2865",
+   "volume": "1419",
+   "fills": [
+    "0",
+    "455",
+    "0",
+    "302",
+    "370",
+    "339",
+    "0",
+    "0",
+    "0",
+    "368",
+    "0",
+    "323",
+    "0",
+    "411",
+    "0",
+    "270",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 8",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "284",
+    "limit": "8721"
+   },
+   {
+    "side": "buy",
+    "size": "5",
+    "limit": "8709"
+   },
+   {
+    "side": "sell",
+    "size": "434",
+    "limit": "8711"
+   },
+   {
+    "side": "buy",
+    "size": "35",
+    "limit": "8724"
+   },
+   {
+    "side": "buy",
+    "size": "404",
+    "limit": "8717"
+   },
+   {
+    "side": "buy",
+    "size": "75",
+    "limit": "8690"
+   },
+   {
+    "side": "buy",
+    "size": "452",
+    "limit": "8723"
+   },
+   {
+    "side": "sell",
+    "size": "324",
+    "limit": "8695"
+   },
+   {
+    "side": "buy",
+    "size": "26",
+    "limit": "8701"
+   },
+   {
+    "side": "sell",
+    "size": "384",
+    "limit": "8700"
+   },
+   {
+    "side": "sell",
+    "size": "34",
+    "limit": "8702"
+   },
+   {
+    "side": "buy",
+    "size": "493",
+    "limit": "8717"
+   },
+   {
+    "side": "buy",
+    "size": "264",
+    "limit": "8710"
+   },
+   {
+    "side": "sell",
+    "size": "348",
+    "limit": "8713"
+   },
+   {
+    "side": "buy",
+    "size": "193",
+    "limit": "8697"
+   },
+   {
+    "side": "sell",
+    "size": "295",
+    "limit": "8714"
+   },
+   {
+    "side": "sell",
+    "size": "316",
+    "limit": "8708"
+   },
+   {
+    "side": "sell",
+    "size": "372",
+    "limit": "8694"
+   },
+   {
+    "side": "sell",
+    "size": "93",
+    "limit": "8717"
+   },
+   {
+    "side": "buy",
+    "size": "44",
+    "limit": "8687"
+   },
+   {
+    "side": "sell",
+    "size": "351",
+    "limit": "8714"
+   }
+  ],
+  "result": {
+   "price": "8710",
+   "volume": "1430",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "31",
+    "351",
+    "0",
+    "392",
+    "324",
+    "0",
+    "384",
+    "34",
+    "427",
+    "229",
+    "0",
+    "0",
+    "0",
+    "316",
+    "372",
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 9",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "314",
+    "limit": "5201"
+   },
+   {
+    "side": "sell",
+    "size": "44",
+    "limit": "5217"
+   },
+   {
+    "side": "sell",
+    "size": "219",
+    "limit": "5201"
+   },
+   {
+    "side": "buy",
+    "size": "100",
+    "limit": "5201"
+   },
+   {
+    "side": "sell",
+    "size": "443",
+    "limit": "5211"
+   },
+   {
+    "side": "buy",
+    "size": "217",
+    "limit": "5191"
+   },
+   {
+    "side": "sell",
+    "size": "170",
+    "limit": "5189"
+   },
+   {
+    "side": "sell",
+    "size": "415",
+    "limit": "5215"
+   },
+   {
+    "side": "buy",
+    "size": "113",
+    "limit": "5210"
+   },
+   {
+    "side": "buy",
+    "size": "338",
+    "limit": "5207"
+   },
+   {
+    "side": "sell",
+    "size": "479",
+    "limit": "5194"
+   },
+   {
+    "side": "sell",
+    "size": "268",
+    "limit": "5204"
+   },
+   {
+    "side": "sell",
+    "size": "318",
+    "limit": "5216"
+   },
+   {
+    "side": "sell",
+    "size": "396",
+    "limit": "5195"
+   },
+   {
+    "side": "sell",
+    "size": "468",
+    "limit": "5188"
+   },
+   {
+    "side": "buy",
+    "size": "259",
+    "limit": "5195"
+   },
+   {
+    "side": "sell",
+    "size": "399",
+    "limit": "5214"
+   },
+   {
+    "side": "buy",
+    "size": "451",
+    "limit": "5199"
+   },
+   {
+    "side": "buy",
+    "size": "6",
+    "limit": "5209"
+   },
+   {
+    "side": "sell",
+    "size": "445",
+    "limit": "5186"
+   },
+   {
+    "side": "buy",
+    "size": "455",
+    "limit": "5198"
+   }
+  ],
+  "result": {
+   "price": "5195",
+   "volume": "1958",
+   "fills": [
+    "302",
+    "0",
+    "0",
+    "97",
+    "0",
+    "0",
+    "170",
+    "0",
+    "109",
+    "326",
+    "479",
+    "0",
+    "0",
+    "396",
+    "468",
+    "249",
+    "0",
+    "433",
+    "5",
+    "445",
+    "437"
+   ]
+  }
+ },
+ {
+  "name": "random 10",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "450",
+    "limit": "8068"
+   },
+   {
+    "side": "sell",
+    "size": "138",
+    "limit": "8053"
+   },
+   {
+    "side": "buy",
+    "size": "404",
+    "limit": "8041"
+   },
+   {
+    "side": "buy",
+    "size": "269",
+    "limit": "8031"
+   },
+   {
+    "side": "buy",
+    "size": "482",
+    "limit": "8029"
+   },
+   {
+    "side": "sell",
+    "size": "12",
+    "limit": "8030"
+   },
+   {
+    "side": "buy",
+    "size": "147",
+    "limit": "8033"
+   },
+   {
+    "side": "buy",
+    "size": "353",
+    "limit": "8037"
+   },
+   {
+    "side": "sell",
+    "size": "201",
+    "limit": "8049"
+   },
+   {
+    "side": "sell",
+    "size": "380",
+    "limit": "8034"
+   },
+   {
+    "side": "buy",
+    "size": "84",
+    "limit": "8039"
+   },
+   {
+    "side": "buy",
+    "size": "446",
+    "limit": "8050"
+   },
+   {
+    "side": "sell",
+    "size": "212",
+    "limit": "8038"
+   },
+   {
+    "side": "buy",
+    "size": "239",
+    "limit": "8042"
+   },
+   {
+    "side": "buy",
+    "size": "266",
+    "limit": "8029"
+   },
+   {
+    "side": "buy",
+    "size": "359",
+    "limit": "8038"
+   },
+   {
+    "side": "sell",
+    "size": "482",
+    "limit": "8066"
+   },
+   {
+    "side": "buy",
+    "size": "144",
+    "limit": "8034"
+   }
+  ],
+  "result": {
+   "price": "8042",
+   "volume": "604",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "12",
+    "0",
+    "0",
+    "0",
+    "380",
+    "0",
+    "394",
+    "212",
+    "210",
+    "0",
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 11",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "333",
+    "limit": "2268"
+   },
+   {
+    "side": "sell",
+    "size": "6",
+    "limit": "2242"
+   },
+   {
+    "side": "sell",
+    "size": "262",
+    "limit": "2268"
+   },
+   {
+    "side": "sell",
+    "size": "347",
+    "limit": "2249"
+   },
+   {
+    "side": "sell",
+    "size": "396",
+    "limit": "2243"
+   },
+   {
+    "side": "sell",
+    "size": "254",
+    "limit": "2242"
+   },
+   {
+    "side": "sell",
+    "size": "357",
+    "limit": "2259"
+   },
+   {
+    "side": "buy",
+    "size": "318",
+    "limit": "2259"
+   },
+   {
+    "side": "sell",
+    "size": "64",
+    "limit": "2274"
+   },
+   {
+    "side": "sell",
+    "size": "464",
+    "limit": "2238"
+   }
+  ],
+  "result": {
+   "price": "2238",
+   "volume": "318",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "318",
+    "0",
+    "318"
+   ]
+  }
+ },
+ {
+  "name": "random 12",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "297",
+    "limit": "8175"
+   },
+   {
+    "side": "sell",
+    "size": "86",
+    "limit": "8156"
+   },
+   {
+    "side": "sell",
+    "size": "111",
+    "limit": "8153"
+   },
+   {
+    "side": "sell",
+    "size": "455",
+    "limit": "8153"
+   },
+   {
+    "side": "buy",
+    "size": "262",
+    "limit": "8153"
+   },
+   {
+    "side": "sell",
+    "size": "175",
+    "limit": "8179"
+   },
+   {
+    "side": "sell",
+    "size": "469",
+    "limit": "8183"
+   },
+   {
+    "side": "sell",
+    "size": "173",
+    "limit": "8162"
+   },
+   {
+    "side": "sell",
+    "size": "120",
+    "limit": "8175"
+   },
+   {
+    "side": "buy",
+    "size": "214",
+    "limit": "8150"
+   },
+   {
+    "side": "buy",
+    "size": "295",
+    "limit": "8170"
+   }
+  ],
+  "result": {
+   "price": "8153",
+   "volume": "557",
+   "fills": [
+    "0",
+    "0",
+    "110",
+    "447",
+    "262",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "295"
+   ]
+  }
+ },
+ {
+  "name": "random 13",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "427",
+    "limit": "2628"
+   },
+   {
+    "side": "sell",
+    "size": "152",
+    "limit": "2599"
+   },
+   {
+    "side": "buy",
+    "size": "370",
+    "limit": "2594"
+   },
+   {
+    "side": "buy",
+    "size": "375",
+    "limit": "2598"
+   },
+   {
+    "side": "buy",
+    "size": "167",
+    "limit": "2607"
+   },
+   {
+    "side": "buy",
+    "size": "413",
+    "limit": "2606"
+   },
+   {
+    "side": "sell",
+    "size": "308",
+    "limit": "2591"
+   },
+   {
+    "side": "buy",
+    "size": "309",
+    "limit": "2604"
+   },
+   {
+    "side": "buy",
+    "size": "488",
+    "limit": "2613"
+   },
+   {
+    "side": "sell",
+    "size": "103",
+    "limit": "2625"
+   },
+   {
+    "side": "buy",
+    "size": "42",
+    "limit": "2603"
+   },
+   {
+    "side": "buy",
+    "size": "456",
+    "limit": "2615"
+   },
+   {
+    "side": "sell",
+    "size": "464",
+    "limit": "2592"
+   },
+   {
+    "side": "buy",
+    "size": "95",
+    "limit": "2601"
+   },
+   {
+    "side": "sell",
+    "size": "355",
+    "limit": "2595"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "2599"
+   },
+   {
+    "side": "buy",
+    "size": "495",
+    "limit": "2592"
+   },
+   {
+    "side": "sell",
+    "size": "471",
+    "limit": "2619"
+   },
+   {
+    "side": "sell",
+    "size": "348",
+    "limit": "2617"
+   },
+   {
+    "side": "buy",
+    "size": "154",
+    "limit": "2609"
+   },
+   {
+    "side": "sell",
+    "size": "195",
+    "limit": "2606"
+   },
+   {
+    "side": "buy",
+    "size": "467",
+    "limit": "2624"
+   },
+   {
+    "side": "sell",
+    "size": "421",
+    "limit": "2624"
+   },
+   {
+    "side": "sell",
+    "size": "179",
+    "limit": "2622"
+   },
+   {
+    "side": "sell",
+    "size": "182",
+    "limit": "2622"
+   },
+   {
+    "side": "buy",
+    "size": "239",
+    "limit": "2610"
+   },
+   {
+    "side": "buy",
+    "size": "125",
+    "limit": "2604"
+   },
+   {
+    "side": "sell",
+    "size": "434",
+    "limit": "2605"
+   }
+  ],
+  "result": {
+   "price": "2609",
+   "volume": "2154",
+   "fills": [
+    "413",
+    "152",
+    "0",
+    "0",
+    "0",
+    "0",
+    "308",
+    "0",
+    "472",
+    "0",
+    "0",
+    "441",
+    "464",
+    "0",
+    "355",
+    "246",
+    "0",
+    "0",
+    "0",
+    "148",
+    "195",
+    "450",
+    "0",
+    "0",
+    "0",
+    "230",
+    "0",
+    "434"
+   ]
+  }
+ },
+ {
+  "name": "random 14",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "24",
+    "limit": "2942"
+   },
+   {
+    "side": "buy",
+    "size": "83",
+    "limit": "2928"
+   },
+   {
+    "side": "sell",
+    "size": "438",
+    "limit": "2947"
+   },
+   {
+    "side": "buy",
+    "size": "102",
+    "limit": "2957"
+   },
+   {
+    "side": "sell",
+    "size": "279",
+    "limit": "2931"
+   },
+   {
+    "side": "sell",
+    "size": "249",
+    "limit": "2937"
+   },
+   {
+    "side": "sell",
+    "size": "112",
+    "limit": "2923"
+   },
+   {
+    "side": "buy",
+    "size": "356",
+    "limit": "2956"
+   },
+   {
+    "side": "buy",
+    "size": "395",
+    "limit": "2940"
+   },
+   {
+    "side": "sell",
+    "size": "64",
+    "limit": "2942"
+   },
+   {
+    "side": "sell",
+    "size": "326",
+    "limit": "2933"
+   },
+   {
+    "side": "sell",
+    "size": "372",
+    "limit": "2921"
+   },
+   {
+    "side": "buy",
+    "size": "313",
+    "limit": "2943"
+   }
+  ],
+  "result": {
+   "price": "2937",
+   "volume": "1166",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "102",
+    "244",
+    "217",
+    "97",
+    "356",
+    "395",
+    "0",
+    "284",
+    "324",
+    "313"
+   ]
+  }
+ },
+ {
+  "name": "random 15",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "24",
+    "limit": "6247"
+   },
+   {
+    "side": "sell",
+    "size": "5",
+    "limit": "6280"
+   },
+   {
+    "side": "buy",
+    "size": "82",
+    "limit": "6278"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "random 16",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "72",
+    "limit": "5758"
+   },
+   {
+    "side": "sell",
+    "size": "420",
+    "limit": "5720"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "5758"
+   },
+   {
+    "side": "sell",
+    "size": "340",
+    "limit": "5755"
+   },
+   {
+    "side": "sell",
+    "size": "19",
+    "limit": "5752"
+   },
+   {
+    "side": "sell",
+    "size": "175",
+    "limit": "5721"
+   },
+   {
+    "side": "buy",
+    "size": "421",
+    "limit": "5744"
+   },
+   {
+    "side": "sell",
+    "size": "172",
+    "limit": "5725"
+   },
+   {
+    "side": "buy",
+    "size": "443",
+    "limit": "5734"
+   },
+   {
+    "side": "buy",
+    "size": "222",
+    "limit": "5752"
+   },
+   {
+    "side": "sell",
+    "size": "300",
+    "limit": "5733"
+   },
+   {
+    "side": "buy",
+    "size": "234",
+    "limit": "5743"
+   },
+   {
+    "side": "buy",
+    "size": "380",
+    "limit": "5746"
+   },
+   {
+    "side": "sell",
+    "size": "350",
+    "limit": "5746"
+   },
+   {
+    "side": "buy",
+    "size": "4",
+    "limit": "5736"
+   },
+   {
+    "side": "buy",
+    "size": "476",
+    "limit": "5738"
+   },
+   {
+    "side": "buy",
+    "size": "443",
+    "limit": "5748"
+   },
+   {
+    "side": "buy",
+    "size": "344",
+    "limit": "5729"
+   },
+   {
+    "side": "buy",
+    "size": "373",
+    "limit": "5759"
+   },
+   {
+    "side": "buy",
+    "size": "306",
+    "limit": "5748"
+   }
+  ],
+  "result": {
+   "price": "5746",
+   "volume": "1417",
+   "fills": [
+    "0",
+    "420",
+    "0",
+    "0",
+    "0",
+    "175",
+    "0",
+    "172",
+    "0",
+    "183",
+    "300",
+    "0",
+    "313",
+    "350",
+    "0",
+    "0",
+    "364",
+    "0",
+    "306",
+    "251"
+   ]
+  }
+ },
+ {
+  "name": "random 17",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "44",
+    "limit": "5835"
+   },
+   {
+    "side": "buy",
+    "size": "472",
+    "limit": "5821"
+   },
+   {
+    "side": "buy",
+    "size": "168",
+    "limit": "5840"
+   },
+   {
+    "side": "buy",
+    "size": "50",
+    "limit": "5847"
+   },
+   {
+    "side": "sell",
+    "size": "345",
+    "limit": "5829"
+   },
+   {
+    "side": "sell",
+    "size": "382",
+    "limit": "5832"
+   },
+   {
+    "side": "sell",
+    "size": "41",
+    "limit": "5841"
+   },
+   {
+    "side": "buy",
+    "size": "419",
+    "limit": "5814"
+   },
+   {
+    "side": "sell",
+    "size": "237",
+    "limit": "5846"
+   },
+   {
+    "side": "buy",
+    "size": "339",
+    "limit": "5824"
+   },
+   {
+    "side": "buy",
+    "size": "177",
+    "limit": "5847"
+   },
+   {
+    "side": "buy",
+    "size": "496",
+    "limit": "5829"
+   },
+   {
+    "side": "sell",
+    "size": "289",
+    "limit": "5849"
+   },
+   {
+    "side": "sell",
+    "size": "283",
+    "limit": "5823"
+   },
+   {
+    "side": "buy",
+    "size": "51",
+    "limit": "5812"
+   },
+   {
+    "side": "sell",
+    "size": "422",
+    "limit": "5846"
+   },
+   {
+    "side": "sell",
+    "size": "176",
+    "limit": "5816"
+   },
+   {
+    "side": "sell",
+    "size": "298",
+    "limit": "5840"
+   },
+   {
+    "side": "sell",
+    "size": "463",
+    "limit": "5823"
+   },
+   {
+    "side": "buy",
+    "size": "21",
+    "limit": "5824"
+   }
+  ],
+  "result": {
+   "price": "5829",
+   "volume": "935",
+   "fills": [
+    "44",
+    "0",
+    "168",
+    "50",
+    "255",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "177",
+    "496",
+    "0",
+    "209",
+    "0",
+    "0",
+    "130",
+    "0",
+    "341",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 18",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "117",
+    "limit": "4699"
+   },
+   {
+    "side": "buy",
+    "size": "201",
+    "limit": "4698"
+   },
+   {
+    "side": "buy",
+    "size": "254",
+    "limit": "4706"
+   },
+   {
+    "side": "buy",
+    "size": "169",
+    "limit": "4694"
+   },
+   {
+    "side": "buy",
+    "size": "323",
+    "limit": "4687"
+   },
+   {
+    "side": "buy",
+    "size": "353",
+    "limit": "4691"
+   },
+   {
+    "side": "buy",
+    "size": "481",
+    "limit": "4714"
+   },
+   {
+    "side": "sell",
+    "size": "63",
+    "limit": "4687"
+   },
+   {
+    "side": "buy",
+    "size": "463",
+    "limit": "4704"
+   },
+   {
+    "side": "sell",
+    "size": "37",
+    "limit": "4707"
+   },
+   {
+    "side": "buy",
+    "size": "456",
+    "limit": "4702"
+   },
+   {
+    "side": "buy",
+    "size": "52",
+    "limit": "4696"
+   },
+   {
+    "side": "sell",
+    "size": "30",
+    "limit": "4704"
+   },
+   {
+    "side": "buy",
+    "size": "492",
+    "limit": "4712"
+   },
+   {
+    "side": "buy",
+    "size": "494",
+    "limit": "4704"
+   },
+   {
+    "side": "sell",
+    "size": "119",
+    "limit": "4701"
+   },
+   {
+    "side": "sell",
+    "size": "130",
+    "limit": "4699"
+   },
+   {
+    "side": "sell",
+    "size": "183",
+    "limit": "4677"
+   },
+   {
+    "side": "buy",
+    "size": "309",
+    "limit": "4680"
+   },
+   {
+    "side": "buy",
+    "size": "182",
+    "limit": "4708"
+   },
+   {
+    "side": "buy",
+    "size": "79",
+    "limit": "4710"
+   },
+   {
+    "side": "sell",
+    "size": "112",
+    "limit": "4701"
+   },
+   {
+    "side": "buy",
+    "size": "446",
+    "limit": "4683"
+   },
+   {
+    "side": "buy",
+    "size": "485",
+    "limit": "4682"
+   },
+   {
+    "side": "buy",
+    "size": "23",
+    "limit": "4679"
+   },
+   {
+    "side": "buy",
+    "size": "349",
+    "limit": "4705"
+   },
+   {
+    "side": "buy",
+    "size": "375",
+    "limit": "4680"
+   },
+   {
+    "side": "buy",
+    "size": "409",
+    "limit": "4690"
+   },
+   {
+    "side": "sell",
+    "size": "257",
+    "limit": "4700"
+   },
+   {
+    "side": "buy",
+    "size": "450",
+    "limit": "4709"
+   }
+  ],
+  "result": {
+   "price": "4710",
+   "volume": "1048",
+   "fills": [
+    "117",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "480",
+    "63",
+    "0",
+    "37",
+    "0",
+    "0",
+    "30",
+    "490",
+    "0",
+    "119",
+    "130",
+    "183",
+    "0",
+    "0",
+    "78",
+    "112",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "257",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 19",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "488",
+    "limit": "9544"
+   },
+   {
+    "side": "buy",
+    "size": "424",
+    "limit": "9545"
+   },
+   {
+    "side": "buy",
+    "size": "5",
+    "limit": "9560"
+   },
+   {
+    "side": "buy",
+    "size": "156",
+    "limit": "9539"
+   },
+   {
+    "side": "sell",
+    "size": "249",
+    "limit": "9560"
+   },
+   {
+    "side": "sell",
+    "size": "378",
+    "limit": "9552"
+   },
+   {
+    "side": "buy",
+    "size": "14",
+    "limit": "9559"
+   },
+   {
+    "side": "sell",
+    "size": "202",
+    "limit": "9537"
+   },
+   {
+    "side": "buy",
+    "size": "437",
+    "limit": "9538"
+   },
+   {
+    "side": "sell",
+    "size": "381",
+    "limit": "9559"
+   },
+   {
+    "side": "sell",
+    "size": "327",
+    "limit": "9559"
+   },
+   {
+    "side": "sell",
+    "size": "224",
+    "limit": "9552"
+   },
+   {
+    "side": "sell",
+    "size": "210",
+    "limit": "9545"
+   },
+   {
+    "side": "buy",
+    "size": "427",
+    "limit": "9537"
+   },
+   {
+    "side": "sell",
+    "size": "404",
+    "limit": "9559"
+   },
+   {
+    "side": "sell",
+    "size": "150",
+    "limit": "9544"
+   },
+   {
+    "side": "sell",
+    "size": "254",
+    "limit": "9531"
+   },
+   {
+    "side": "sell",
+    "size": "378",
+    "limit": "9559"
+   },
+   {
+    "side": "buy",
+    "size": "453",
+    "limit": "9547"
+   },
+   {
+    "side": "sell",
+    "size": "292",
+    "limit": "9548"
+   },
+   {
+    "side": "buy",
+    "size": "457",
+    "limit": "9541"
+   },
+   {
+    "side": "buy",
+    "size": "161",
+    "limit": "9547"
+   },
+   {
+    "side": "buy",
+    "size": "27",
+    "limit": "9564"
+   },
+   {
+    "side": "sell",
+    "size": "168",
+    "limit": "9555"
+   },
+   {
+    "side": "sell",
+    "size": "340",
+    "limit": "9540"
+   },
+   {
+    "side": "buy",
+    "size": "434",
+    "limit": "9544"
+   },
+   {
+    "side": "sell",
+    "size": "398",
+    "limit": "9544"
+   },
+   {
+    "side": "buy",
+    "size": "12",
+    "limit": "9554"
+   },
+   {
+    "side": "buy",
+    "size": "55",
+    "limit": "9528"
+   }
+  ],
+  "result": {
+   "price": "9544",
+   "volume": "1344",
+   "fills": [
+    "326",
+    "283",
+    "4",
+    "0",
+    "0",
+    "0",
+    "10",
+    "202",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "150",
+    "254",
+    "0",
+    "301",
+    "0",
+    "0",
+    "107",
+    "17",
+    "0",
+    "340",
+    "289",
+    "398",
+    "7",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 20",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "464",
+    "limit": "7500"
+   },
+   {
+    "side": "buy",
+    "size": "425",
+    "limit": "7524"
+   },
+   {
+    "side": "buy",
+    "size": "241",
+    "limit": "7521"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "random 21",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "143",
+    "limit": "7074"
+   },
+   {
+    "side": "buy",
+    "size": "262",
+    "limit": "7111"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "random 22",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "58",
+    "limit": "2001"
+   },
+   {
+    "side": "sell",
+    "size": "453",
+    "limit": "1969"
+   },
+   {
+    "side": "buy",
+    "size": "425",
+    "limit": "1999"
+   },
+   {
+    "side": "sell",
+    "size": "247",
+    "limit": "2000"
+   },
+   {
+    "side": "sell",
+    "size": "173",
+    "limit": "1983"
+   },
+   {
+    "side": "sell",
+    "size": "140",
+    "limit": "1993"
+   },
+   {
+    "side": "sell",
+    "size": "237",
+    "limit": "1981"
+   },
+   {
+    "side": "buy",
+    "size": "165",
+    "limit": "1971"
+   },
+   {
+    "side": "sell",
+    "size": "74",
+    "limit": "2004"
+   },
+   {
+    "side": "sell",
+    "size": "177",
+    "limit": "1989"
+   },
+   {
+    "side": "buy",
+    "size": "232",
+    "limit": "1974"
+   },
+   {
+    "side": "sell",
+    "size": "66",
+    "limit": "2002"
+   },
+   {
+    "side": "sell",
+    "size": "400",
+    "limit": "1998"
+   }
+  ],
+  "result": {
+   "price": "1981",
+   "volume": "483",
+   "fills": [
+    "58",
+    "318",
+    "425",
+    "0",
+    "0",
+    "0",
+    "165",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 23",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "147",
+    "limit": "1132"
+   },
+   {
+    "side": "buy",
+    "size": "389",
+    "limit": "1127"
+   },
+   {
+    "side": "sell",
+    "size": "240",
+    "limit": "1119"
+   },
+   {
+    "side": "buy",
+    "size": "21",
+    "limit": "1126"
+   },
+   {
+    "side": "sell",
+    "size": "234",
+    "limit": "1141"
+   },
+   {
+    "side": "buy",
+    "size": "252",
+    "limit": "1140"
+   },
+   {
+    "side": "buy",
+    "size": "359",
+    "limit": "1127"
+   }
+  ],
+  "result": {
+   "price": "1140",
+   "volume": "240",
+   "fills": [
+    "0",
+    "0",
+    "240",
+    "0",
+    "0",
+    "240",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 24",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "73",
+    "limit": "3551"
+   },
+   {
+    "side": "sell",
+    "size": "82",
+    "limit": "3555"
+   },
+   {
+    "side": "buy",
+    "size": "252",
+    "limit": "3552"
+   },
+   {
+    "side": "buy",
+    "size": "289",
+    "limit": "3586"
+   },
+   {
+    "side": "sell",
+    "size": "34",
+    "limit": "3568"
+   },
+   {
+    "side": "sell",
+    "size": "215",
+    "limit": "3555"
+   },
+   {
+    "side": "buy",
+    "size": "26",
+    "limit": "3583"
+   },
+   {
+    "side": "buy",
+    "size": "27",
+    "limit": "3574"
+   },
+   {
+    "side": "sell",
+    "size": "468",
+    "limit": "3577"
+   },
+   {
+    "side": "buy",
+    "size": "209",
+    "limit": "3559"
+   },
+   {
+    "side": "sell",
+    "size": "365",
+    "limit": "3559"
+   },
+   {
+    "side": "sell",
+    "size": "128",
+    "limit": "3572"
+   },
+   {
+    "side": "sell",
+    "size": "304",
+    "limit": "3567"
+   },
+   {
+    "side": "sell",
+    "size": "424",
+    "limit": "3550"
+   },
+   {
+    "side": "sell",
+    "size": "99",
+    "limit": "3569"
+   },
+   {
+    "side": "buy",
+    "size": "420",
+    "limit": "3572"
+   },
+   {
+    "side": "sell",
+    "size": "363",
+    "limit": "3555"
+   },
+   {
+    "side": "sell",
+    "size": "211",
+    "limit": "3568"
+   },
+   {
+    "side": "sell",
+    "size": "233",
+    "limit": "3560"
+   }
+  ],
+  "result": {
+   "price": "3555",
+   "volume": "971",
+   "fills": [
+    "62",
+    "69",
+    "0",
+    "289",
+    "0",
+    "181",
+    "26",
+    "27",
+    "0",
+    "209",
+    "0",
+    "0",
+    "0",
+    "355",
+    "0",
+    "420",
+    "304",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 25",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "55",
+    "limit": "1567"
+   },
+   {
+    "side": "sell",
+    "size": "313",
+    "limit": "1545"
+   },
+   {
+    "side": "sell",
+    "size": "230",
+    "limit": "1565"
+   },
+   {
+    "side": "sell",
+    "size": "202",
+    "limit": "1572"
+   },
+   {
+    "side": "buy",
+    "size": "97",
+    "limit": "1558"
+   },
+   {
+    "side": "buy",
+    "size": "51",
+    "limit": "1565"
+   },
+   {
+    "side": "sell",
+    "size": "241",
+    "limit": "1553"
+   },
+   {
+    "side": "sell",
+    "size": "189",
+    "limit": "1555"
+   },
+   {
+    "side": "buy",
+    "size": "482",
+    "limit": "1535"
+   },
+   {
+    "side": "sell",
+    "size": "53",
+    "limit": "1549"
+   },
+   {
+    "side": "buy",
+    "size": "72",
+    "limit": "1555"
+   },
+   {
+    "side": "buy",
+    "size": "469",
+    "limit": "1569"
+   },
+   {
+    "side": "buy",
+    "size": "292",
+    "limit": "1551"
+   },
+   {
+    "side": "sell",
+    "size": "80",
+    "limit": "1543"
+   },
+   {
+    "side": "buy",
+    "size": "132",
+    "limit": "1571"
+   }
+  ],
+  "result": {
+   "price": "1555",
+   "volume": "876",
+   "fills": [
+    "55",
+    "313",
+    "0",
+    "0",
+    "97",
+    "51",
+    "241",
+    "189",
+    "0",
+    "53",
+    "72",
+    "469",
+    "0",
+    "80",
+    "132"
+   ]
+  }
+ },
+ {
+  "name": "random 26",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "359",
+    "limit": "2062"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "2055"
+   },
+   {
+    "side": "buy",
+    "size": "131",
+    "limit": "2053"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "random 27",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "174",
+    "limit": "9768"
+   },
+   {
+    "side": "buy",
+    "size": "249",
+    "limit": "9767"
+   },
+   {
+    "side": "sell",
+    "size": "53",
+    "limit": "9782"
+   },
+   {
+    "side": "buy",
+    "size": "110",
+    "limit": "9783"
+   },
+   {
+    "side": "sell",
+    "size": "429",
+    "limit": "9784"
+   },
+   {
+    "side": "sell",
+    "size": "234",
+    "limit": "9777"
+   },
+   {
+    "side": "sell",
+    "size": "6",
+    "limit": "9762"
+   }
+  ],
+  "result": {
+   "price": "9777",
+   "volume": "110",
+   "fills": [
+    "0",
+    "0",
+    "0",
+    "110",
+    "0",
+    "108",
+    "2"
+   ]
+  }
+ },
+ {
+  "name": "random 28",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "225",
+    "limit": "2094"
+   },
+   {
+    "side": "buy",
+    "size": "259",
+    "limit": "2107"
+   },
+   {
+    "side": "sell",
+    "size": "298",
+    "limit": "2095"
+   },
+   {
+    "side": "buy",
+    "size": "210",
+    "limit": "2091"
+   },
+   {
+    "side": "sell",
+    "size": "217",
+    "limit": "2091"
+   },
+   {
+    "side": "buy",
+    "size": "297",
+    "limit": "2078"
+   },
+   {
+    "side": "buy",
+    "size": "441",
+    "limit": "2098"
+   },
+   {
+    "side": "buy",
+    "size": "462",
+    "limit": "2103"
+   },
+   {
+    "side": "sell",
+    "size": "6",
+    "limit": "2082"
+   },
+   {
+    "side": "buy",
+    "size": "420",
+    "limit": "2094"
+   },
+   {
+    "side": "buy",
+    "size": "241",
+    "limit": "2081"
+   },
+   {
+    "side": "buy",
+    "size": "184",
+    "limit": "2073"
+   },
+   {
+    "side": "buy",
+    "size": "200",
+    "limit": "2097"
+   },
+   {
+    "side": "sell",
+    "size": "258",
+    "limit": "2078"
+   },
+   {
+    "side": "buy",
+    "size": "209",
+    "limit": "2112"
+   },
+   {
+    "side": "sell",
+    "size": "245",
+    "limit": "2102"
+   },
+   {
+    "side": "buy",
+    "size": "267",
+    "limit": "2108"
+   },
+   {
+    "side": "sell",
+    "size": "7",
+    "limit": "2088"
+   },
+   {
+    "side": "sell",
+    "size": "36",
+    "limit": "2078"
+   },
+   {
+    "side": "buy",
+    "size": "227",
+    "limit": "2093"
+   },
+   {
+    "side": "buy",
+    "size": "490",
+    "limit": "2100"
+   }
+  ],
+  "result": {
+   "price": "2102",
+   "volume": "1197",
+   "fills": [
+    "209",
+    "259",
+    "277",
+    "0",
+    "202",
+    "0",
+    "0",
+    "462",
+    "5",
+    "0",
+    "0",
+    "0",
+    "0",
+    "239",
+    "209",
+    "226",
+    "267",
+    "6",
+    "33",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 29",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "71",
+    "limit": "6233"
+   },
+   {
+    "side": "sell",
+    "size": "32",
+    "limit": "6251"
+   },
+   {
+    "side": "buy",
+    "size": "28",
+    "limit": "6256"
+   },
+   {
+    "side": "buy",
+    "size": "69",
+    "limit": "6241"
+   },
+   {
+    "side": "buy",
+    "size": "236",
+    "limit": "6236"
+   },
+   {
+    "side": "buy",
+    "size": "449",
+    "limit": "6257"
+   },
+   {
+    "side": "buy",
+    "size": "186",
+    "limit": "6245"
+   },
+   {
+    "side": "buy",
+    "size": "465",
+    "limit": "6249"
+   },
+   {
+    "side": "sell",
+    "size": "496",
+    "limit": "6260"
+   },
+   {
+    "side": "sell",
+    "size": "251",
+    "limit": "6241"
+   },
+   {
+    "side": "sell",
+    "size": "107",
+    "limit": "6228"
+   },
+   {
+    "side": "sell",
+    "size": "59",
+    "limit": "6259"
+   },
+   {
+    "side": "buy",
+    "size": "417",
+    "limit": "6238"
+   },
+   {
+    "side": "sell",
+    "size": "460",
+    "limit": "6231"
+   },
+   {
+    "side": "sell",
+    "size": "381",
+    "limit": "6253"
+   },
+   {
+    "side": "buy",
+    "size": "60",
+    "limit": "6262"
+   },
+   {
+    "side": "buy",
+    "size": "228",
+    "limit": "6255"
+   },
+   {
+    "side": "sell",
+    "size": "231",
+    "limit": "6228"
+   },
+   {
+    "side": "buy",
+    "size": "159",
+    "limit": "6231"
+   },
+   {
+    "side": "sell",
+    "size": "87",
+    "limit": "6250"
+   },
+   {
+    "side": "buy",
+    "size": "116",
+    "limit": "6232"
+   },
+   {
+    "side": "sell",
+    "size": "456",
+    "limit": "6262"
+   },
+   {
+    "side": "buy",
+    "size": "480",
+    "limit": "6228"
+   },
+   {
+    "side": "sell",
+    "size": "11",
+    "limit": "6254"
+   },
+   {
+    "side": "buy",
+    "size": "84",
+    "limit": "6257"
+   },
+   {
+    "side": "sell",
+    "size": "230",
+    "limit": "6257"
+   },
+   {
+    "side": "sell",
+    "size": "157",
+    "limit": "6260"
+   }
+  ],
+  "result": {
+   "price": "6249",
+   "volume": "1049",
+   "fills": [
+    "0",
+    "0",
+    "23",
+    "0",
+    "0",
+    "359",
+    "0",
+    "371",
+    "0",
+    "251",
+    "107",
+    "0",
+    "0",
+    "460",
+    "0",
+    "47",
+    "182",
+    "231",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "67",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 30",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "91",
+    "limit": "2660"
+   },
+   {
+    "side": "buy",
+    "size": "399",
+    "limit": "2681"
+   },
+   {
+    "side": "sell",
+    "size": "246",
+    "limit": "2669"
+   },
+   {
+    "side": "buy",
+    "size": "172",
+    "limit": "2677"
+   },
+   {
+    "side": "sell",
+    "size": "23",
+    "limit": "2680"
+   },
+   {
+    "side": "sell",
+    "size": "33",
+    "limit": "2663"
+   },
+   {
+    "side": "buy",
+    "size": "377",
+    "limit": "2670"
+   }
+  ],
+  "result": {
+   "price": "2681",
+   "volume": "302",
+   "fills": [
+    "0",
+    "302",
+    "246",
+    "0",
+    "23",
+    "33",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 31",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "35",
+    "limit": "6977"
+   },
+   {
+    "side": "sell",
+    "size": "253",
+    "limit": "6953"
+   },
+   {
+    "side": "buy",
+    "size": "248",
+    "limit": "6974"
+   },
+   {
+    "side": "sell",
+    "size": "201",
+    "limit": "6975"
+   },
+   {
+    "side": "buy",
+    "size": "230",
+    "limit": "6957"
+   },
+   {
+    "side": "buy",
+    "size": "132",
+    "limit": "6961"
+   },
+   {
+    "side": "buy",
+    "size": "376",
+    "limit": "6959"
+   },
+   {
+    "side": "buy",
+    "size": "482",
+    "limit": "6974"
+   },
+   {
+    "side": "sell",
+    "size": "409",
+    "limit": "6941"
+   },
+   {
+    "side": "buy",
+    "size": "116",
+    "limit": "6949"
+   },
+   {
+    "side": "buy",
+    "size": "461",
+    "limit": "6969"
+   },
+   {
+    "side": "sell",
+    "size": "421",
+    "limit": "6958"
+   },
+   {
+    "side": "buy",
+    "size": "332",
+    "limit": "6968"
+   },
+   {
+    "side": "sell",
+    "size": "136",
+    "limit": "6960"
+   },
+   {
+    "side": "sell",
+    "size": "249",
+    "limit": "6943"
+   },
+   {
+    "side": "buy",
+    "size": "423",
+    "limit": "6967"
+   },
+   {
+    "side": "sell",
+    "size": "463",
+    "limit": "6969"
+   },
+   {
+    "side": "sell",
+    "size": "401",
+    "limit": "6949"
+   },
+   {
+    "side": "sell",
+    "size": "449",
+    "limit": "6944"
+   },
+   {
+    "side": "sell",
+    "size": "428",
+    "limit": "6939"
+   },
+   {
+    "side": "sell",
+    "size": "315",
+    "limit": "6966"
+   },
+   {
+    "side": "sell",
+    "size": "468",
+    "limit": "6941"
+   },
+   {
+    "side": "buy",
+    "size": "292",
+    "limit": "6943"
+   },
+   {
+    "side": "buy",
+    "size": "453",
+    "limit": "6967"
+   },
+   {
+    "side": "sell",
+    "size": "461",
+    "limit": "6969"
+   },
+   {
+    "side": "buy",
+    "size": "168",
+    "limit": "6965"
+   },
+   {
+    "side": "sell",
+    "size": "147",
+    "limit": "6974"
+   },
+   {
+    "side": "buy",
+    "size": "228",
+    "limit": "6962"
+   }
+  ],
+  "result": {
+   "price": "6959",
+   "volume": "3078",
+   "fills": [
+    "33",
+    "253",
+    "229",
+    "0",
+    "0",
+    "122",
+    "347",
+    "445",
+    "409",
+    "0",
+    "425",
+    "421",
+    "306",
+    "0",
+    "249",
+    "390",
+    "0",
+    "401",
+    "449",
+    "428",
+    "0",
+    "468",
+    "0",
+    "417",
+    "0",
+    "154",
+    "0",
+    "210"
+   ]
+  }
+ },
+ {
+  "name": "random 32",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "151",
+    "limit": "2732"
+   },
+   {
+    "side": "buy",
+    "size": "68",
+    "limit": "2724"
+   },
+   {
+    "side": "sell",
+    "size": "363",
+    "limit": "2732"
+   },
+   {
+    "side": "sell",
+    "size": "437",
+    "limit": "2719"
+   },
+   {
+    "side": "buy",
+    "size": "398",
+    "limit": "2703"
+   },
+   {
+    "side": "buy",
+    "size": "229",
+    "limit": "2707"
+   },
+   {
+    "side": "sell",
+    "size": "397",
+    "limit": "2726"
+   },
+   {
+    "side": "buy",
+    "size": "171",
+    "limit": "2720"
+   },
+   {
+    "side": "sell",
+    "size": "30",
+    "limit": "2694"
+   },
+   {
+    "side": "buy",
+    "size": "419",
+    "limit": "2726"
+   },
+   {
+    "side": "sell",
+    "size": "170",
+    "limit": "2722"
+   },
+   {
+    "side": "sell",
+    "size": "446",
+    "limit": "2701"
+   },
+   {
+    "side": "sell",
+    "size": "370",
+    "limit": "2712"
+   },
+   {
+    "side": "sell",
+    "size": "89",
+    "limit": "2707"
+   },
+   {
+    "side": "sell",
+    "size": "105",
+    "limit": "2700"
+   },
+   {
+    "side": "sell",
+    "size": "258",
+    "limit": "2704"
+   },
+   {
+    "side": "buy",
+    "size": "327",
+    "limit": "2699"
+   },
+   {
+    "side": "buy",
+    "size": "221",
+    "limit": "2699"
+   },
+   {
+    "side": "sell",
+    "size": "402",
+    "limit": "2704"
+   },
+   {
+    "side": "buy",
+    "size": "266",
+    "limit": "2728"
+   }
+  ],
+  "result": {
+   "price": "2707",
+   "volume": "1304",
+   "fills": [
+    "151",
+    "68",
+    "0",
+    "0",
+    "0",
+    "229",
+    "0",
+    "171",
+    "30",
+    "419",
+    "0",
+    "438",
+    "0",
+    "88",
+    "102",
+    "252",
+    "0",
+    "0",
+    "394",
+    "266"
+   ]
+  }
+ },
+ {
+  "name": "random 33",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "55",
+    "limit": "8336"
+   },
+   {
+    "side": "sell",
+    "size": "44",
+    "limit": "8341"
+   },
+   {
+    "side": "buy",
+    "size": "418",
+    "limit": "8337"
+   },
+   {
+    "side": "sell",
+    "size": "499",
+    "limit": "8340"
+   },
+   {
+    "side": "sell",
+    "size": "457",
+    "limit": "8356"
+   },
+   {
+    "side": "sell",
+    "size": "271",
+    "limit": "8335"
+   },
+   {
+    "side": "sell",
+    "size": "56",
+    "limit": "8345"
+   },
+   {
+    "side": "buy",
+    "size": "264",
+    "limit": "8326"
+   },
+   {
+    "side": "sell",
+    "size": "267",
+    "limit": "8344"
+   },
+   {
+    "side": "buy",
+    "size": "421",
+    "limit": "8352"
+   },
+   {
+    "side": "buy",
+    "size": "134",
+    "limit": "8322"
+   },
+   {
+    "side": "sell",
+    "size": "209",
+    "limit": "8353"
+   },
+   {
+    "side": "sell",
+    "size": "297",
+    "limit": "8322"
+   },
+   {
+    "side": "buy",
+    "size": "412",
+    "limit": "8347"
+   },
+   {
+    "side": "buy",
+    "size": "200",
+    "limit": "8340"
+   },
+   {
+    "side": "buy",
+    "size": "479",
+    "limit": "8336"
+   },
+   {
+    "side": "buy",
+    "size": "21",
+    "limit": "8322"
+   },
+   {
+    "side": "buy",
+    "size": "465",
+    "limit": "8330"
+   },
+   {
+    "side": "buy",
+    "size": "138",
+    "limit": "8329"
+   },
+   {
+    "side": "buy",
+    "size": "55",
+    "limit": "8351"
+   },
+   {
+    "side": "sell",
+    "size": "498",
+    "limit": "8347"
+   }
+  ],
+  "result": {
+   "price": "8340",
+   "volume": "1088",
+   "fills": [
+    "54",
+    "0",
+    "0",
+    "484",
+    "0",
+    "262",
+    "0",
+    "0",
+    "0",
+    "421",
+    "0",
+    "0",
+    "288",
+    "412",
+    "200",
+    "0",
+    "0",
+    "0",
+    "0",
+    "55",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 34",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "106",
+    "limit": "5983"
+   },
+   {
+    "side": "buy",
+    "size": "416",
+    "limit": "5998"
+   },
+   {
+    "side": "buy",
+    "size": "290",
+    "limit": "6005"
+   },
+   {
+    "side": "sell",
+    "size": "150",
+    "limit": "5997"
+   },
+   {
+    "side": "sell",
+    "size": "274",
+    "limit": "5992"
+   },
+   {
+    "side": "sell",
+    "size": "293",
+    "limit": "5988"
+   },
+   {
+    "side": "sell",
+    "size": "455",
+    "limit": "6006"
+   },
+   {
+    "side": "buy",
+    "size": "352",
+    "limit": "5972"
+   },
+   {
+    "side": "buy",
+    "size": "349",
+    "limit": "5987"
+   },
+   {
+    "side": "sell",
+    "size": "270",
+    "limit": "5990"
+   },
+   {
+    "side": "sell",
+    "size": "33",
+    "limit": "5990"
+   },
+   {
+    "side": "buy",
+    "size": "211",
+    "limit": "6002"
+   },
+   {
+    "side": "sell",
+    "size": "34",
+    "limit": "6008"
+   },
+   {
+    "side": "sell",
+    "size": "33",
+    "limit": "5990"
+   },
+   {
+    "side": "sell",
+    "size": "160",
+    "limit": "5995"
+   }
+  ],
+  "result": {
+   "price": "5992",
+   "volume": "917",
+   "fills": [
+    "97",
+    "416",
+    "290",
+    "0",
+    "250",
+    "267",
+    "0",
+    "0",
+    "0",
+    "245",
+    "29",
+    "211",
+    "0",
+    "29",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 35",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "498",
+    "limit": "6282"
+   },
+   {
+    "side": "buy",
+    "size": "442",
+    "limit": "6304"
+   },
+   {
+    "side": "sell",
+    "size": "219",
+    "limit": "6299"
+   },
+   {
+    "side": "sell",
+    "size": "193",
+    "limit": "6317"
+   },
+   {
+    "side": "buy",
+    "size": "487",
+    "limit": "6280"
+   },
+   {
+    "side": "buy",
+    "size": "480",
+    "limit": "6281"
+   },
+   {
+    "side": "buy",
+    "size": "236",
+    "limit": "6285"
+   },
+   {
+    "side": "buy",
+    "size": "379",
+    "limit": "6301"
+   },
+   {
+    "side": "sell",
+    "size": "291",
+    "limit": "6299"
+   },
+   {
+    "side": "buy",
+    "size": "34",
+    "limit": "6294"
+   },
+   {
+    "side": "buy",
+    "size": "103",
+    "limit": "6284"
+   },
+   {
+    "side": "sell",
+    "size": "140",
+    "limit": "6280"
+   },
+   {
+    "side": "buy",
+    "size": "491",
+    "limit": "6280"
+   },
+   {
+    "side": "buy",
+    "size": "98",
+    "limit": "6282"
+   },
+   {
+    "side": "buy",
+    "size": "137",
+    "limit": "6304"
+   },
+   {
+    "side": "sell",
+    "size": "197",
+    "limit": "6293"
+   },
+   {
+    "side": "sell",
+    "size": "102",
+    "limit": "6286"
+   },
+   {
+    "side": "sell",
+    "size": "434",
+    "limit": "6289"
+   },
+   {
+    "side": "sell",
+    "size": "332",
+    "limit": "6305"
+   },
+   {
+    "side": "buy",
+    "size": "158",
+    "limit": "6288"
+   },
+   {
+    "side": "buy",
+    "size": "4",
+    "limit": "6319"
+   },
+   {
+    "side": "sell",
+    "size": "257",
+    "limit": "6282"
+   },
+   {
+    "side": "sell",
+    "size": "347",
+    "limit": "6299"
+   },
+   {
+    "side": "sell",
+    "size": "222",
+    "limit": "6295"
+   },
+   {
+    "side": "buy",
+    "size": "213",
+    "limit": "6284"
+   },
+   {
+    "side": "buy",
+    "size": "314",
+    "limit": "6301"
+   },
+   {
+    "side": "buy",
+    "size": "273",
+    "limit": "6290"
+   }
+  ],
+  "result": {
+   "price": "6290",
+   "volume": "1431",
+   "fills": [
+    "498",
+    "400",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "343",
+    "0",
+    "31",
+    "0",
+    "140",
+    "0",
+    "0",
+    "124",
+    "0",
+    "102",
+    "434",
+    "0",
+    "0",
+    "4",
+    "257",
+    "0",
+    "0",
+    "0",
+    "283",
+    "246"
+   ]
+  }
+ },
+ {
+  "name": "random 36",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "462",
+    "limit": "1369"
+   }
+  ],
+  "result": null
+ },
+ {
+  "name": "random 37",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "236",
+    "limit": "9572"
+   },
+   {
+    "side": "sell",
+    "size": "229",
+    "limit": "9582"
+   },
+   {
+    "side": "sell",
+    "size": "152",
+    "limit": "9598"
+   },
+   {
+    "side": "buy",
+    "size": "13",
+    "limit": "9594"
+   },
+   {
+    "side": "sell",
+    "size": "57",
+    "limit": "9609"
+   },
+   {
+    "side": "sell",
+    "size": "152",
+    "limit": "9610"
+   },
+   {
+    "side": "sell",
+    "size": "142",
+    "limit": "9594"
+   },
+   {
+    "side": "sell",
+    "size": "362",
+    "limit": "9581"
+   },
+   {
+    "side": "sell",
+    "size": "89",
+    "limit": "9571"
+   },
+   {
+    "side": "sell",
+    "size": "394",
+    "limit": "9593"
+   },
+   {
+    "side": "buy",
+    "size": "158",
+    "limit": "9595"
+   },
+   {
+    "side": "sell",
+    "size": "254",
+    "limit": "9586"
+   }
+  ],
+  "result": {
+   "price": "9572",
+   "volume": "171",
+   "fills": [
+    "125",
+    "0",
+    "0",
+    "13",
+    "0",
+    "0",
+    "0",
+    "0",
+    "46",
+    "0",
+    "158",
+    "0"
+   ]
+  }
+ },
+ {
+  "name": "random 38",
+  "orders": [
+   {
+    "side": "sell",
+    "size": "337",
+    "limit": "1324"
+   },
+   {
+    "side": "buy",
+    "size": "355",
+    "limit": "1340"
+   },
+   {
+    "side": "sell",
+    "size": "222",
+    "limit": "1312"
+   },
+   {
+    "side": "buy",
+    "size": "340",
+    "limit": "1313"
+   },
+   {
+    "side": "sell",
+    "size": "240",
+    "limit": "1326"
+   },
+   {
+    "side": "sell",
+    "size": "76",
+    "limit": "1319"
+   },
+   {
+    "side": "buy",
+    "size": "102",
+    "limit": "1306"
+   },
+   {
+    "side": "sell",
+    "size": "441",
+    "limit": "1312"
+   },
+   {
+    "side": "buy",
+    "size": "198",
+    "limit": "1336"
+   },
+   {
+    "side": "buy",
+    "size": "379",
+    "limit": "1311"
+   },
+   {
+    "side": "buy",
+    "size": "206",
+    "limit": "1326"
+   },
+   {
+    "side": "buy",
+    "size": "472",
+    "limit": "1309"
+   },
+   {
+    "side": "sell",
+    "size": "128",
+    "limit": "1331"
+   },
+   {
+    "side": "sell",
+    "size": "212",
+    "limit": "1323"
+   },
+   {
+    "side": "buy",
+    "size": "387",
+    "limit": "1305"
+   },
+   {
+    "side": "buy",
+    "size": "152",
+    "limit": "1315"
+   },
+   {
+    "side": "buy",
+    "size": "200",
+    "limit": "1337"
+   },
+   {
+    "side": "sell",
+    "size": "120",
+    "limit": "1324"
+   },
+   {
+    "side": "buy",
+    "size": "394",
+    "limit": "1309"
+   },
+   {
+    "side": "sell",
+    "size": "273",
+    "limit": "1344"
+   },
+   {
+    "side": "sell",
+    "size": "267",
+    "limit": "1316"
+   },
+   {
+    "side": "buy",
+    "size": "30",
+    "limit": "1309"
+   },
+   {
+    "side": "buy",
+    "size": "422",
+    "limit": "1319"
+   },
+   {
+    "side": "sell",
+    "size": "56",
+    "limit": "1315"
+   },
+   {
+    "side": "buy",
+    "size": "300",
+    "limit": "1305"
+   },
+   {
+    "side": "sell",
+    "size": "41",
+    "limit": "1340"
+   },
+   {
+    "side": "buy",
+    "size": "203",
+    "limit": "1327"
+   }
+  ],
+  "result": {
+   "price": "1323",
+   "volume": "1162",
+   "fills": [
+    "0",
+    "355",
+    "203",
+    "0",
+    "0",
+    "70",
+    "0",
+    "402",
+    "198",
+    "0",
+    "206",
+    "0",
+    "0",
+    "193",
+    "0",
+    "0",
+    "200",
+    "0",
+    "0",
+    "0",
+    "243",
+    "0",
+    "0",
+    "51",
+    "0",
+    "0",
+    "203"
+   ]
+  }
+ },
+ {
+  "name": "random 39",
+  "orders": [
+   {
+    "side": "buy",
+    "size": "269",
+    "limit": "7753"
+   },
+   {
+    "side": "buy",
+    "size": "195",
+    "limit": "7774"
+   },
+   {
+    "side": "sell",
+    "size": "12",
+    "limit": "7748"
+   }
+  ],
+  "result": {
+   "price": "7774",
+   "volume": "12",
+   "fills": [
+    "0",
+    "12",
+    "12"
+   ]
+  }
+ }
+]
