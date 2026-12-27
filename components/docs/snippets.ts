@@ -1,15 +1,19 @@
 /** The code samples on the docs page, exactly as they are copied. */
-export const HASH_CODE = `const order = "buy|1.5|142.00"; // side, SOL, limit in USDC
+export const HASH_CODE = `import { orderHash } from "@/lib/seal";
 
-// A secret only you hold. Keep it to open the order.
-const hex = (bytes) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+// A secret only you hold: 32 random bytes. Keep it to open the order.
+const salt = crypto.getRandomValues(new Uint8Array(32));
 
-// The only part anyone sees while the batch is open.
-const text = new TextEncoder().encode(\`\${order}|\${salt}\`);
-const digest = await crypto.subtle.digest("SHA-256", text);
-const hash = hex(new Uint8Array(digest));`;
+// sha256(owner ‖ market ‖ side ‖ size ‖ limit ‖ salt), byte for byte
+// what the program checks when the order opens.
+const hash = await orderHash(
+  owner,     // your wallet's 32 key bytes
+  market,    // the pair's market account
+  "buy",
+  150n,      // size in lots of 0.01 SOL: 1.5 SOL
+  1_420_000n, // limit in USDC base units per lot: 142.00 per SOL
+  salt,
+);`;
 
 export const BATCH_CODE = `import { batchById, settleOutcome } from "@/lib/batch";
 
@@ -33,3 +37,5 @@ clear([
 
 export const RUN_CODE = `npm install
 npm run dev # http://localhost:3000/docs`;
+
+export const PROGRAM_ID = "7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA";

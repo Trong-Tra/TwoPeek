@@ -8,6 +8,7 @@ export const CONTENTS = [
     group: "Life of an order",
     items: [
       { id: "seal", text: "Seal it" },
+      { id: "why-hash", text: "Why a hash, not ZK" },
       { id: "open", text: "Open it" },
       { id: "price", text: "One price" },
       { id: "rollover", text: "Skipped blocks" },
@@ -18,6 +19,7 @@ export const CONTENTS = [
     items: [
       { id: "timing", text: "Slots and timing" },
       { id: "leader-span", text: "2-slot leaders" },
+      { id: "program", text: "The program" },
       { id: "code", text: "In code" },
       { id: "questions", text: "Questions" },
       { id: "status", text: "What works today" },

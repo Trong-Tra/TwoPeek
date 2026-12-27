@@ -12,9 +12,11 @@ import { Contents } from "./Contents";
 import { Code, CopyLink } from "./Copy";
 import { ForkFigure } from "./ForkFigure";
 import { PriceFigure } from "./PriceFigure";
-import { BATCH_CODE, CLEAR_CODE, HASH_CODE, RUN_CODE } from "./snippets";
+import { BATCH_CODE, CLEAR_CODE, HASH_CODE, PROGRAM_ID, RUN_CODE } from "./snippets";
 
 const SIMD = "https://github.com/solana-foundation/solana-improvement-documents/pull/498";
+const EXPLORER = `https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`;
+const LINK = "font-medium text-text underline decoration-text/30 underline-offset-4 hover:decoration-text";
 const BODY = "max-w-[62ch] space-y-4 text-[17px] leading-[1.55] text-pretty text-muted [&_strong]:font-medium [&_strong]:text-text";
 
 /** One section: the text on the left, what it talks about on the right. */
@@ -106,13 +108,50 @@ export function Docs() {
                   An order is a <strong>side</strong>, a <strong>size</strong> and a <strong>limit</strong>: the most you’ll pay per SOL, or the least you’ll take.
                 </p>
                 <p>
-                  Your browser adds a random salt and hashes all of it. Only the hash goes to the chain, so leaders can count the orders in an open batch but can’t
-                  read them.
+                  Your browser adds a random salt and hashes it with your wallet, the market and the order. Only the hash goes to the chain, so leaders can count
+                  the orders in an open batch but can’t read them. Your wallet is in the hash, so nobody can copy your hash and open it as theirs.
                 </p>
                 <p>
-                  A sealed order also puts up a <strong>bond</strong>. You get it back when your order opens. The app shows a bond of 0.01 SOL.
+                  A sealed order also puts up a <strong>bond</strong> of 0.01 SOL. You get it back when your order opens.
                 </p>
-                <p>Keep the salt. Without it, nobody can open your order, including you. The program’s exact byte layout isn’t final.</p>
+                <p>Keep the salt. Without it, nobody can open your order, including you.</p>
+              </Section>
+
+              <Section
+                id="why-hash"
+                title="Why a hash, not ZK"
+                aside={
+                  <Table
+                    label="A hash next to a zero-knowledge proof"
+                    head={["", "Salted hash", "Zero-knowledge proof"]}
+                    rows={[
+                      ["Hides the order while the batch is open", "Yes", "Yes"],
+                      ["Order public after the batch closes", "Yes, it has to be", "Yes, for one shared price"],
+                      ["Cost on chain", "One SHA-256, built into Solana", "A proof check in every order"],
+                      ["Work in your browser", "Under a millisecond", "Building a proof"],
+                      ["New code to trust", "None", "A circuit and its verifier"],
+                    ]}
+                  />
+                }
+              >
+                <p>
+                  Sealed orders don’t use zero-knowledge proofs. We looked at them and chose a salted hash on purpose.
+                </p>
+                <p>
+                  Each order only needs to stay hidden <strong>until the batch closes</strong>. After that, every order is opened, because one shared price is
+                  worked out from the real sizes and limits, in public, on chain. A proof would keep secret something that is published a second later.
+                </p>
+                <p>
+                  The hash already covers that window. Without the 32-byte salt nobody can guess the order behind it. It costs one SHA-256 on chain, and there is no
+                  circuit or verifier to get wrong.
+                </p>
+                <p>
+                  The protection from leaders comes from the batch, not from cryptography. The batch is split across two leaders, it has one price, and the fork
+                  rule rolls it over if one leader is left alone with it. A proof wouldn’t change who orders the transactions.
+                </p>
+                <p>
+                  The bond does the rest. An order that never opens loses it, so sealing orders you won’t stand behind costs money.
+                </p>
               </Section>
 
               <Section
@@ -222,7 +261,7 @@ export function Docs() {
               >
                 <p>
                   Solana may cut each leader’s turn from four slots to two. The proposal is{" "}
-                  <a href={SIMD} target="_blank" rel="noreferrer" className="font-medium text-text underline decoration-text/30 underline-offset-4 hover:decoration-text">
+                  <a href={SIMD} target="_blank" rel="noreferrer" className={LINK}>
                     SIMD-0497
                   </a>
                   , behind one feature gate. Shorter turns mean less time for one leader to reorder or delay orders.
@@ -234,6 +273,46 @@ export function Docs() {
                 <p>
                   Where it stands: proposed in March 2026 and given a concept ACK in April. The pull request was closed as stale in June 2026 without merging, so
                   the gate is not active. We follow it and will update this section when it moves.
+                </p>
+              </Section>
+
+              <Section
+                id="program"
+                title="The program"
+                aside={
+                  <Table
+                    label="The program's instructions"
+                    head={["Instruction", "Who", "What it does"]}
+                    rows={[
+                      ["open_vault, deposit, withdraw", "You", "Your own vault for a market. Only you can withdraw from it."],
+                      ["commit", "You", "Seals an order's hash into a batch and puts up the bond. Moves no tokens."],
+                      ["reveal", "You", "Opens the order. Checks the hash and the fork rule, and locks what it can spend."],
+                      ["settle", "Anyone", "One price for the batch, or rolls it over. Splits forfeited bonds."],
+                      ["route_leftover", "Anyone", "Sends the unfilled part to the pair's Orca pool, within every limit."],
+                      ["claim", "Anyone", "Pays each order back to its owner's vault."],
+                      ["carry", "You", "Moves a sealed order from a rolled batch to a later one."],
+                    ]}
+                  />
+                }
+              >
+                <p>
+                  The on-chain program is written in Rust with Anchor. It is on devnet as{" "}
+                  <a href={EXPLORER} target="_blank" rel="noreferrer" className={`${LINK} break-all font-mono text-[15px]`}>
+                    {PROGRAM_ID}
+                  </a>
+                  , with a market for each of SOL, BTC and ETH against test USDC.
+                </p>
+                <p>
+                  <strong>There is no admin key.</strong> Each market’s settings are fixed when it is made. Settling, the Orca step and claims are open to anyone,
+                  and a claim can only pay the order’s owner.
+                </p>
+                <p>
+                  A batch holds up to 32 orders. Orders that miss the batch price can go to Orca within 40 slots of settling. Those orders all get one Orca price
+                  and never go past their limit. If nobody settles a batch within 150 slots, everything in it goes back, bonds included.
+                </p>
+                <p>
+                  The clearing price runs from the same test cases as the site’s, so a receipt can’t disagree with the chain. The tests run the program with
+                  Orca’s real program. The Orca step is tested but not on devnet yet, and the app doesn’t send orders to the program yet.
                 </p>
               </Section>
 
@@ -276,7 +355,8 @@ export function Docs() {
                     rows={[
                       ["Batch rules and clearing price", "Built and tested"],
                       ["Site and swap screen", "Built, to try out"],
-                      ["On-chain program", "On devnet, with a market per pair; the app doesn’t send to it yet"],
+                      ["On-chain program", "On devnet, with a market per pair; the Orca step is tested, not on devnet yet"],
+                      ["Sending orders from the app", "Next"],
                       ["Wallets", "Next, on devnet first"],
                     ]}
                   />

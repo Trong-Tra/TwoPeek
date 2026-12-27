@@ -4,7 +4,7 @@
 export const secs = (slots: number) => `${((slots * 400) / 1000).toFixed(1)} s`;
 
 export const QUESTIONS: [string, string][] = [
-  ["Can I trade on it today?", "Not yet. The on-chain program and wallets come next, on devnet first."],
+  ["Can I trade on it today?", "Not yet. The on-chain program is on devnet; wallets and sending orders from the app come next."],
   [
     "Does it stop every kind of MEV?",
     "No. It hides what’s in an open batch and gives every fill one price, which takes away the room a sandwich needs. A leader can still drop blocks. If too many go missing, the batch rolls over into the next one and nobody loses a bond.",
