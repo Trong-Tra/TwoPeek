@@ -14,7 +14,11 @@ test "batch geometry matches lib/batch.ts" {
         loop (i: u64 = 0) {
             let .Some(v) = at(all, i) else { break }
             let sc: std.json.Cursor = v.field("schedule")?
-            let s: Schedule = Schedule { leader_span: sc.field("leaderSpan")?.as_u64()?, per_leader: sc.field("perLeader")?.as_u64()?, reveal_len: sc.field("revealLen")?.as_u64()? }
+            let s: Schedule = Schedule {
+                leader_span: sc.field("leaderSpan")?.as_u64()?,
+                per_leader: sc.field("perLeader")?.as_u64()?,
+                reveal_len: sc.field("revealLen")?.as_u64()?,
+            }
             assert s.is_valid()
             let slots: std.json.Cursor = v.field("slots")?
             loop (j: u64 = 0) {

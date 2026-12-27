@@ -7,7 +7,8 @@ priv fn notice(slot: u64, parent: u64) -> Notice {
 }
 
 test "reads slotNotification and ignores the rest" {
-    let msg: str = "{\"jsonrpc\":\"2.0\",\"method\":\"slotNotification\",\"params\":{\"result\":{\"slot\":537374991,\"parent\":537374990,\"root\":537374987},\"subscription\":6}}"
+    let msg: str = r#"{"jsonrpc":"2.0","method":"slotNotification","params":{"result":"#
+    msg.push(r#"{"slot":537374991,"parent":537374990,"root":537374987},"subscription":6}}"#)
     assert parse_notice(msg) == .Some(Notice { slot: 537374991, parent: 537374990, root: 537374987 })
     assert parse_notice("{\"jsonrpc\":\"2.0\",\"result\":6,\"id\":1}") is .None
     assert parse_notice("not json") is .None

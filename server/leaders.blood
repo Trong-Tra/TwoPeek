@@ -60,7 +60,9 @@ pub fn http_url(ws: str) -> str {
 
 pub fn fetch_leaders(url: str, start: u64) -> Leaders needs { http.Client } fails { http.ClientError, std.json.Bad } {
     let body: str = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSlotLeaders\",\"params\":[$start,$LEADER_RUN]}"
-    let req: http.ClientRequest = http.ClientRequest.post(url).with_json_body(body).with_timeout(http.ClientTimeout { total_ms: 5_000 })
+    let req: http.ClientRequest = http.ClientRequest.post(url)
+        .with_json_body(body)
+        .with_timeout(http.ClientTimeout { total_ms: 5_000 })
     let text: str = http.Client.execute(req)?.filter_status_ok()?.text()?
     parse_leaders(text, start)?
 }

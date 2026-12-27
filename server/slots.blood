@@ -20,7 +20,11 @@ pub fn parse_notice(text: str) -> Option<Notice> {
             return .None
         }
         let r: std.json.Cursor = c.field("params")?.field("result")?
-        .Some(Notice { slot: r.field("slot")?.as_u64()?, parent: r.field("parent")?.as_u64()?, root: r.field("root")?.as_u64()? })
+        .Some(Notice {
+            slot: r.field("slot")?.as_u64()?,
+            parent: r.field("parent")?.as_u64()?,
+            root: r.field("root")?.as_u64()?,
+        })
     } catch {
         std.json.Bad { .. } => .None,
     }
@@ -87,7 +91,16 @@ pub fn Tracker.on_notice(mut t: Tracker, n: Notice) -> Option<Event> {
     let keep_from: u64 = if n.slot > KEEP { n.slot - KEEP } else { 0 }
     t.skipped = t.skipped.filter { x => x >= keep_from }
     let target: Window = s.target(n.slot)
-    .Some(Event { slot: n.slot, parent: n.parent, root: n.root, turn: s.turn_of(n.slot), skipped: fresh, target, phase: target.phase_at(n.slot), ended })
+    .Some(Event {
+        slot: n.slot,
+        parent: n.parent,
+        root: n.root,
+        turn: s.turn_of(n.slot),
+        skipped: fresh,
+        target,
+        phase: target.phase_at(n.slot),
+        ended,
+    })
 }
 
 priv fn push_list(mut b: std.bytes.Bytes, xs: Vec<u64>) {
@@ -102,7 +115,8 @@ priv fn push_list(mut b: std.bytes.Bytes, xs: Vec<u64>) {
 }
 
 priv fn push_window(mut b: std.bytes.Bytes, w: Window) {
-    b.push_str("{\"id\":${w.id},\"commitStart\":${w.commit_start},\"commitEnd\":${w.commit_end},\"revealEnd\":${w.reveal_end}")
+    b.push_str("{\"id\":${w.id},\"commitStart\":${w.commit_start}")
+    b.push_str(",\"commitEnd\":${w.commit_end},\"revealEnd\":${w.reveal_end}")
 }
 
 priv fn push_key(mut b: std.bytes.Bytes, key: Option<str>) {
@@ -121,7 +135,8 @@ pub fn Event.to_json(e: Event, s: Schedule, l: Leaders) -> str {
     push_key(mut b, l.at(e.slot))
     b.push_str(",\"skipped\":")
     push_list(mut b, e.skipped)
-    b.push_str(",\"schedule\":{\"leaderSpan\":${s.leader_span},\"perLeader\":${s.per_leader},\"revealLen\":${s.reveal_len}},\"target\":")
+    b.push_str(",\"schedule\":{\"leaderSpan\":${s.leader_span},\"perLeader\":${s.per_leader}")
+    b.push_str(",\"revealLen\":${s.reveal_len}},\"target\":")
     push_window(mut b, e.target)
     let handover: u64 = e.target.id * s.leader_span
     b.push_str(",\"leaders\":[")

@@ -54,7 +54,12 @@ pub fn Schedule.turn_of(s: Schedule, slot: u64) -> u64 {
 pub fn Schedule.window(s: Schedule, id: u64) -> Window {
     let handover: u64 = id * s.leader_span
     let start: u64 = if handover >= s.per_leader { handover - s.per_leader } else { 0 }
-    Window { id, commit_start: start, commit_end: handover + s.per_leader, reveal_end: handover + s.per_leader + s.reveal_len }
+    Window {
+        id,
+        commit_start: start,
+        commit_end: handover + s.per_leader,
+        reveal_end: handover + s.per_leader + s.reveal_len,
+    }
 }
 
 pub fn Window.in_commit(w: Window, slot: u64) -> bool {

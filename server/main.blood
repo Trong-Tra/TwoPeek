@@ -58,8 +58,11 @@ priv fn log(line: str) needs { std.sys.Stdio } {
 }
 
 // Reads notifications until the socket fails or goes quiet for 30 s.
-priv fn follow(mut conn: http.WsConn, mut t: Tracker, mut leaders: Leaders, rpc: str) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Stdio, http.SseHub, http.Client } fails { http.WsConnError } {
-    conn.send_text("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"slotSubscribe\"}", http.read_deadline(std.sys.Clock.now(), 5_000))?
+priv fn follow(mut conn: http.WsConn, mut t: Tracker, mut leaders: Leaders, rpc: str)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Stdio, http.SseHub, http.Client }
+    fails { http.WsConnError } {
+    let subscribe: str = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"slotSubscribe\"}"
+    conn.send_text(subscribe, http.read_deadline(std.sys.Clock.now(), 5_000))?
     loop {
         let got: Option<http.WsEvent> = conn.next_event(http.read_deadline(std.sys.Clock.now(), 30_000))?
         let .Some(ev) = got else { return }
@@ -75,7 +78,9 @@ priv fn follow(mut conn: http.WsConn, mut t: Tracker, mut leaders: Leaders, rpc:
                     }
                 }
                 if t.on_notice(n) is .Some(e) {
-                    let _ = http.SseHub.publish(TOPIC, http.SseFrame { event: "slot", id: "${e.slot}", data: e.to_json(t.schedule, leaders) })
+                    let data: str = e.to_json(t.schedule, leaders)
+                    let frame: http.SseFrame = http.SseFrame { event: "slot", id: "${e.slot}", data }
+                    let _ = http.SseHub.publish(TOPIC, frame)
                 }
             }
         }
@@ -83,13 +88,18 @@ priv fn follow(mut conn: http.WsConn, mut t: Tracker, mut leaders: Leaders, rpc:
 }
 
 // Connects, follows, and reconnects with backoff, forever.
-priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio, http.HostLookup, http.SseHub, http.Client, std.tasks.Tasks } {
+priv fn ingest(url: str, schedule: Schedule)
+    needs {
+        std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio,
+        http.HostLookup, http.SseHub, http.Client, std.tasks.Tasks,
+    } {
     let t: Tracker = Tracker.new(schedule)
     let leaders: Leaders = Leaders.empty()
     let rpc: str = http_url(url)
     let wait_ms: u64 = 500
     loop {
-        let opened: Result<http.WsConn, http.WsConnError> = try http.WsConn.connect(url, [], .None, http.WsDialConfig {})
+        let opened: Result<http.WsConn, http.WsConnError> =
+            try http.WsConn.connect(url, [], .None, http.WsDialConfig {})
         match opened {
             .Ok(conn) => {
                 log("connected to $url")
@@ -113,20 +123,36 @@ priv fn ingest(url: str, schedule: Schedule) needs { std.sys.Net, std.sys.Poll, 
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, http.DnsLookup, std.tasks.Tasks = std.tasks.PoolTasks, http.ClientFetch(http.ClientFetchConfig.default()) } {
+    provide {
+        std.sys.Host,
+        http.DnsLookup,
+        std.tasks.Tasks = std.tasks.PoolTasks,
+        http.ClientFetch(http.ClientFetchConfig.default()),
+    } {
         let port: u64 = env_u64("PORT", 8787)
         let url: str = std.sys.Env.var("RPC_WS") ?? "wss://api.mainnet-beta.solana.com/"
-        let schedule: Schedule = Schedule { leader_span: env_u64("LEADER_SPAN", 4), per_leader: env_u64("PER_LEADER", 2), reveal_len: env_u64("REVEAL_LEN", 2) }
+        let schedule: Schedule = Schedule {
+            leader_span: env_u64("LEADER_SPAN", 4),
+            per_leader: env_u64("PER_LEADER", 2),
+            reveal_len: env_u64("REVEAL_LEN", 2),
+        }
         if !schedule.is_valid() || port > 65_535 {
             log("bad PORT or schedule")
             return 2
         }
         let r: Result<(), std.sys.IoError> = try {
-            provide { http.SseHub = http.SseHub.Memory(http.SseHubConfig {}), http.WorkerLane.None, http.PipeLane.None, http.Ticker.None, Feed } {
+            provide {
+                http.SseHub = http.SseHub.Memory(http.SseHubConfig {}),
+                http.WorkerLane.None,
+                http.PipeLane.None,
+                http.Ticker.None,
+                Feed,
+            } {
                 scope {
                     let feed: std.tasks.Task<(), std.tasks.NoError> = fork { ingest(url, schedule) }
                     log("serving on :$port")
-                    try { http.serve_exchange(port.to_u16(), http.ServeOptions { addr: 0, tick_ms: .Some(50) })? } catch {
+                    let options: http.ServeOptions = http.ServeOptions { addr: 0, tick_ms: .Some(50) }
+                    try { http.serve_exchange(port.to_u16(), options)? } catch {
                         std.sys.IoError { .. } => log("could not serve on :$port"),
                         _ => log("route conflict"),
                     }
