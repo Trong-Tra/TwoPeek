@@ -16,7 +16,11 @@ import { flatSince, historyUrl, parseHistory, withHistory, type Gecko } from "@/
 import { baseCents, decodeWhirlpool } from "@/lib/market/orca";
 import { feedCluster, feedIsMock, feedReplay, feedRpc, subscribeFeed, subscribeNetwork } from "@/components/feed/useFeed";
 
-const PRICE_MS = 4000;
+/**
+ * How often the pair on screen is read. A mainnet pool moves every few seconds,
+ * so once a second keeps the chart close to it; devnet pools rarely move.
+ */
+const priceMs = () => (feedCluster() === "mainnet" ? 1000 : 4000);
 /** Enough for a wide chart of 8-hour candles. */
 const HISTORY_HOURS = 1500;
 /** The pair a caller gets when it names none. */
@@ -185,7 +189,12 @@ function start() {
   void feedReplay().start();
   void loadDefs().then(() => {
     loadAll();
-    setInterval(pollWatched, PRICE_MS);
+    // One read at a time, and none while the tab is hidden.
+    const tick = async () => {
+      if (document.visibilityState === "visible") await pollPrice(watchedDef());
+      setTimeout(tick, priceMs());
+    };
+    setTimeout(tick, priceMs());
   });
 }
 
