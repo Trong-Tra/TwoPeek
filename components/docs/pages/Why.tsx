@@ -1,9 +1,8 @@
 // Background only: our research's numbers about Solana and about other
 // ordering rules. TwoPeek itself hasn't been measured; say so.
-import { Out, Section, Source, Table } from "../ui";
+import { Section, Source, Table } from "../ui";
 
-const REPO = "https://github.com/TanVi3001/SolanaMEV";
-const SOURCE = "Our research, SolMEV";
+const SOURCE = "From our research";
 
 export function Why() {
   return (
@@ -86,10 +85,6 @@ export function Why() {
             <strong>A bond on every sealed order,</strong> so flooding copies costs money.
           </li>
         </ul>
-        <p>
-          These are design reasons, not results: TwoPeek isn’t running real trades yet, so it hasn’t been measured. The research, code and data are public:{" "}
-          <Out href={REPO}>github.com/TanVi3001/SolanaMEV</Out>.
-        </p>
       </Section>
     </>
   );

@@ -41,7 +41,7 @@ Each batch's commit window spans two leader turns, so no single block leader see
 
 ## Evidence on Hand
 
-- Our own MEV research (SolMEV, github.com/TanVi3001/SolanaMEV). Use it as background, in the team's voice ("we found"), linked to the repo; no author names on the site: 1,364 chance-controlled sandwiches (57.3% in one Jito bundle); in a replay of 1,265 SOL cases, 400 ms one-price batches kept 38.7% of losses away, random order and 8 proposers fell to ~32% and ~31% under spam; a proof that one price per batch zeroes intra-batch sandwich profit. None of it measures TwoPeek. The 93.4% and 3.61 SOL figures are retired.
+- Our own MEV research, unpublished. Use it as background, in the team's voice ("we found"); the site names no paper, repo, link or authors: 1,364 chance-controlled sandwiches (57.3% in one Jito bundle); in a replay of 1,265 SOL cases, 400 ms one-price batches kept 38.7% of losses away, random order and 8 proposers fell to ~32% and ~31% under spam; a proof that one price per batch zeroes intra-batch sandwich profit. None of it measures TwoPeek. The 93.4% and 3.61 SOL figures are retired.
 - No testimonials, users, volumes or partners exist; do not invent any. Demo order flow is synthetic and must read as such.
 
 ## Product Principles
