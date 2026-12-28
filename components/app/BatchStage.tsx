@@ -17,8 +17,8 @@ import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
 import { Digits } from "./Digits";
 import { FLIGHT_MS, type Point } from "./fly";
+import { SLOT_MS } from "@/lib/questions";
 
-const SLOT_MS = 400;
 const WINDOW = 2 * S.perLeader; // slots taking orders
 /** Labels sit above the orders, the slot bars below them. */
 const TOP = 96;
