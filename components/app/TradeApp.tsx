@@ -7,6 +7,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
 import { Activity } from "./Activity";
 import { FeedPill } from "@/components/feed/FeedPill";
+import { setNetwork, useIsMock, useNetwork } from "@/components/feed/useFeed";
+import type { Network } from "@/lib/market/networks";
 import { EASE } from "@/components/landing/type";
 import { palette } from "@/lib/palette";
 import { BatchStage, type StageHandle } from "./BatchStage";
@@ -20,6 +22,11 @@ import { marketPriceError, useMarket, useMarkets } from "./useMarket";
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
 const DAY = 24;
+const NETS: { value: Network; text: string }[] = [
+  { value: "devnet", text: "Devnet" },
+  { value: "mainnet", text: "Mainnet" },
+];
+const explorer = (address: string, net: Network) => `https://explorer.solana.com/address/${address}${net === "devnet" ? "?cluster=devnet" : ""}`;
 const icon = (d: string) => (
   <svg viewBox="0 0 20 20" className="mx-auto size-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d={d} />
@@ -43,6 +50,8 @@ export function TradeApp() {
   const [pair, setPair] = useState(defs[0].pair);
   const def = defs.find((d) => d.pair === pair) ?? defs[0];
   const m = useMarket(def.pair);
+  const net = useNetwork();
+  const mock = useIsMock();
   const still = useReducedMotion() ?? false;
   const stage = useRef<StageHandle>(null);
   const [span, setSpan] = useState(1);
@@ -77,10 +86,22 @@ export function TradeApp() {
                 )}
                 <FeedPill />
               </div>
-              <p className="flex items-baseline gap-4">
+              <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <span className="font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
                   <Digits text={last !== null ? formatUnits(last, 2) : "0.00"} />
                 </span>
+                {!mock && m.ref !== null && (
+                  <a
+                    href={explorer(def.pool, net)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`The ${def.baseToken.symbol}/${def.quoteToken.symbol} pool on Orca, ${net}`}
+                    className="whitespace-nowrap text-[15px] text-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current"
+                  >
+                    Orca {def.baseToken.symbol}/{def.quoteToken.symbol}{" "}
+                    <b className="text-lg font-medium tabular-nums text-text">{formatUnits(m.ref, 2)}</b>
+                  </a>
+                )}
                 {marketPriceError(def.pair) && m.ref === null ? (
                   <span className="text-[15px] text-muted">Price feed unreachable</span>
                 ) : (
@@ -96,7 +117,12 @@ export function TradeApp() {
                 )}
               </p>
             </div>
-            <div className="flex max-w-full items-center gap-3">
+            <div className="flex max-w-full flex-wrap items-center gap-3">
+              {!mock && (
+                <div className="w-44 shrink-0">
+                  <Segments label="Network" options={NETS} value={net} onChange={setNetwork} />
+                </div>
+              )}
               <div className="w-24 shrink-0">
                 <Segments label="Chart" options={LOOKS} value={look} onChange={setLook} />
               </div>

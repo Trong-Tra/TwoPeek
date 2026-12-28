@@ -1,7 +1,7 @@
 // The /app market, as a pure state machine. Real inputs: slots (with skips)
-// from the feed, and the Pyth SOL/USD price. Simulated: the other traders'
+// from the feed, and the pair's price from its Orca pool. Simulated: the other traders'
 // orders. Each real batch window that closes either settles (simulated flow
-// around the Pyth price, cleared by lib/clearing) or rolls by the fork rule.
+// around that price, cleared by lib/clearing) or rolls by the fork rule.
 import { batchById, settleOutcome, targetBatch, turnOf, type Schedule } from "../batch";
 import type { Side } from "../clearing";
 import type { FeedSlot } from "../feed/window";
@@ -30,7 +30,7 @@ export type MyOrder = {
 };
 
 export type Market = {
-  /** Reference price from Pyth, cents. */
+  /** Reference price, from the pair's Orca pool, in cents. */
   ref: bigint | null;
   refTime: number | null;
   ticks: Tick[];
