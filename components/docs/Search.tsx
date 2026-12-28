@@ -4,8 +4,10 @@
 // read from the pages themselves the first time the box is used, so there is
 // no separate index to keep in step.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { PAGES, href } from "./nav";
+import { Drop, Hint, Lens, SPRING, Unseal } from "./SearchMotion";
 
 type Entry = { slug: string; id?: string; page: string; title: string; text: string };
 
@@ -81,26 +83,41 @@ function Snippet({ text, query }: { text: string; query: string }) {
   );
 }
 
+/** The box unrolls from its magnifier once a visit, not on every docs page. */
+let arrived = false;
+
 /**
- * The search box: a white slab like the site header, level with it. Typing
- * makes it wider and it opens downwards to the results, over the page. On a
- * phone it keeps its width and pushes the list of pages down.
+ * The search box: flat and plain at rest, all springs in use. Typing makes it
+ * wider and it opens downwards to the results, over the page. On a phone it
+ * keeps its width and pushes the list of pages down.
  */
 export function Search({ current }: { current: string }) {
   const id = useId();
+  const still = useReducedMotion() ?? false;
+  const [first] = useState(() => !arrived);
   const [query, setQuery] = useState("");
   /** The last words typed, so the results stay in place while the box closes. */
   const [shown, setShown] = useState("");
   const [inside, setInside] = useState(false);
+  /** Goes up each time the box opens, so the results arrive afresh. */
+  const [round, setRound] = useState(0);
   const [at, setAt] = useState(0);
   const [entries, setEntries] = useState(TITLES);
   const [tall, setTall] = useState(0);
   const box = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const found = find(entries, shown);
   const typed = query.trim() !== "";
   const open = typed && inside;
   const to = (e: Entry) => (e.id ? (e.slug === current ? `#${e.id}` : `${href(e.slug)}#${e.id}`) : href(e.slug));
+
+  useEffect(() => {
+    arrived = true;
+  }, []);
+
+  /** Named after the page and section: a row on its way out must not share an id with a new one. */
+  const rowId = (e?: Entry) => (e ? `${id}-${e.slug}-${e.id ?? ""}` : "");
 
   // "/" goes to the box from anywhere on the page.
   useEffect(() => {
@@ -127,6 +144,7 @@ export function Search({ current }: { current: string }) {
   const type = (words: string) => {
     setQuery(words);
     setAt(0);
+    if (!typed && words.trim()) setRound(round + 1);
     if (words.trim()) setShown(words);
   };
   const leave = () => {
@@ -142,45 +160,46 @@ export function Search({ current }: { current: string }) {
       setAt((at + (e.key === "ArrowDown" ? 1 : -1) + found.length) % found.length);
     } else if (open && found[at] && e.key === "Enter" && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      document.getElementById(`${id}-${at}`)?.click();
+      document.getElementById(rowId(found[at]))?.click();
     }
   };
 
   return (
     <div role="search" className="relative z-20 shrink-0 lg:h-[52px]">
-      {/* Fades the page back, so the white box stands clear of the white page. */}
+      {/* Fades the page back, so the box stands clear of it. */}
       <div className={`pointer-events-none fixed inset-0 bg-white/85 transition-opacity duration-500 max-lg:hidden ${open ? "" : "opacity-0"}`} aria-hidden />
-      <div
-        className={`overflow-hidden rounded-[26px] bg-white shadow-[0_5px_0_var(--steel)] transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:absolute lg:left-0 lg:top-0 ${open ? "lg:w-[27rem]" : "lg:w-full"}`}
+      <motion.div
+        layoutRoot
+        style={{ transitionTimingFunction: SPRING }}
+        className={`overflow-hidden rounded-[26px] bg-white transition-[width] duration-700 motion-reduce:animate-none motion-reduce:transition-none lg:absolute lg:left-0 lg:top-0 lg:bg-mist ${first ? "lg:animate-[docs-unroll_0.9s_0.5s_cubic-bezier(0.22,1,0.36,1)_backwards]" : ""} ${open ? "lg:w-[27rem]" : "lg:w-full"}`}
       >
-        <label className="flex h-[52px] cursor-text items-center gap-2.5 pl-4 pr-2.5">
-          <svg viewBox="0 0 20 20" className={`size-[18px] shrink-0 transition-colors duration-300 ${inside ? "text-text" : "text-muted"}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-            <circle cx="8.5" cy="8.5" r="5.5" />
-            <path d="M13 13l4 4" />
-          </svg>
-          <input
-            ref={box}
-            value={query}
-            onFocus={() => {
-              setInside(true);
-              void readPages().then(setEntries);
-            }}
-            onBlur={() => setInside(false)}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={onKeyDown}
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={`${id}-list`}
-            aria-activedescendant={open && found.length ? `${id}-${at}` : undefined}
-            aria-autocomplete="list"
-            aria-label="Search docs"
-            placeholder="Search docs"
-            autoComplete="off"
-            spellCheck={false}
-            className="h-full w-full min-w-0 bg-transparent text-base font-medium outline-none placeholder:text-muted"
-          />
+        <label className="flex h-[52px] cursor-text items-center gap-3 pl-4 pr-2.5">
+          <Lens inside={inside} query={query} />
+          <span className="relative h-full min-w-0 grow">
+            <Hint waiting={!inside && !typed} hidden={query !== ""} />
+            <input
+              ref={box}
+              value={query}
+              onFocus={() => {
+                setInside(true);
+                void readPages().then(setEntries);
+              }}
+              onBlur={() => setInside(false)}
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={onKeyDown}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={`${id}-list`}
+              aria-activedescendant={open && found.length ? rowId(found[at]) : undefined}
+              aria-autocomplete="list"
+              aria-label="Search docs"
+              autoComplete="off"
+              spellCheck={false}
+              className="relative h-full w-full bg-transparent text-base font-medium outline-none"
+            />
+          </span>
           <span className="relative grid size-8 shrink-0 place-items-center">
-            <kbd className={`grid h-6 w-[26px] -translate-y-px place-items-center rounded-[7px] bg-mist font-sans text-[13px] font-medium text-muted shadow-[0_2px_0_var(--steel)] transition-[opacity,scale] duration-300 max-lg:hidden ${inside || typed ? "scale-75 opacity-0" : ""}`} aria-hidden>
+            <kbd className={`grid size-6 place-items-center rounded-lg bg-white font-sans text-[13px] font-medium text-muted transition-[opacity,scale,rotate] duration-300 max-lg:hidden ${inside || typed ? "rotate-90 scale-50 opacity-0" : ""}`} aria-hidden>
               /
             </kbd>
             <button
@@ -192,7 +211,7 @@ export function Search({ current }: { current: string }) {
                 setQuery("");
                 box.current?.focus();
               }}
-              className={`absolute inset-0 grid cursor-pointer place-items-center rounded-full text-muted transition-[opacity,scale,color,background-color] duration-300 hover:bg-mist hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${typed ? "" : "pointer-events-none scale-75 opacity-0"}`}
+              className={`absolute inset-0 grid cursor-pointer place-items-center rounded-full text-muted transition-[opacity,scale,rotate,color] duration-300 hover:rotate-90 hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${typed ? "" : "pointer-events-none -rotate-90 scale-50 opacity-0"}`}
             >
               <svg viewBox="0 0 20 20" className="size-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                 <path d="M5 5l10 10M15 5L5 15" />
@@ -208,35 +227,50 @@ export function Search({ current }: { current: string }) {
           inert={!open}
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
-          style={{ height: open ? tall : 0 }}
-          className={`overflow-hidden transition-[height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "" : "opacity-0"}`}
+          style={{ height: open ? tall : 0, transitionTimingFunction: open ? SPRING : undefined }}
+          className={`overflow-hidden transition-[height,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "duration-[850ms]" : "opacity-0 duration-500"}`}
         >
           {/* Laid out at its open width, so lines don't rewrap while the box widens. */}
           <div ref={results} className="px-2 pb-2 pt-1 lg:w-[27rem]">
             {found.length ? (
-              <ul id={`${id}-list`} role="listbox" aria-label="Results">
-                {found.map((e, i) => (
-                  <li key={`${e.slug}#${e.id ?? ""}`} role="presentation">
-                    <Link
-                      id={`${id}-${i}`}
-                      role="option"
-                      aria-selected={i === at}
-                      tabIndex={-1}
-                      href={to(e)}
-                      onClick={leave}
-                      onPointerMove={() => setAt(i)}
-                      className={`block rounded-[18px] px-3.5 py-2.5 transition-colors duration-200 ${i === at ? "bg-mist" : ""}`}
+              <ul key={round} ref={list} id={`${id}-list`} role="listbox" aria-label="Results" className="relative">
+                <Drop list={list} at={rowId(found[at])} on={found.map(rowId).join()} />
+                <AnimatePresence mode="popLayout">
+                  {found.map((e, i) => (
+                    <motion.li
+                      key={`${e.slug}#${e.id ?? ""}`}
+                      role="presentation"
+                      layout={still ? false : "position"}
+                      initial={still ? false : { opacity: 0, y: 56, scale: 0.86 }}
+                      animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 330, damping: 21, delay: i * 0.045 } }}
+                      exit={{ opacity: 0, scale: 0.86, transition: { duration: 0.18 } }}
+                      transition={{ type: "spring", stiffness: 380, damping: 27 }}
+                      className="relative"
                     >
-                      <span className="flex items-baseline justify-between gap-4">
-                        <span className="truncate font-medium">{e.title}</span>
-                        <span className="shrink-0 text-sm text-muted">{e.page}</span>
-                      </span>
-                      <span className="mt-0.5 block truncate text-[15px] text-muted">
-                        <Snippet text={e.text} query={shown} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                      <Link
+                        id={rowId(e)}
+                        role="option"
+                        aria-selected={i === at}
+                        aria-label={`${e.title}, ${e.page}`}
+                        tabIndex={-1}
+                        href={to(e)}
+                        onClick={leave}
+                        onPointerMove={() => setAt(i)}
+                        className="block px-3.5 py-2.5"
+                      >
+                        <span className="flex items-baseline justify-between gap-4">
+                          <span className="truncate font-medium">
+                            <Unseal text={e.title} delay={0.1 + i * 0.045} />
+                          </span>
+                          <span className="shrink-0 text-sm text-muted">{e.page}</span>
+                        </span>
+                        <span className="mt-0.5 block truncate text-[15px] text-muted">
+                          <Snippet text={e.text} query={shown} />
+                        </span>
+                      </Link>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <p className="px-3.5 pb-3 pt-1.5 text-[15px] leading-snug text-muted">
@@ -245,7 +279,8 @@ export function Search({ current }: { current: string }) {
             )}
           </div>
         </div>
-      </div>
+      </motion.div>
+      <style>{"@keyframes docs-unroll{from{width:52px}}"}</style>
     </div>
   );
 }
