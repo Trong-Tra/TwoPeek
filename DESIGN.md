@@ -10,7 +10,7 @@ Measured against cuberto.com/projects/zelt: white space first, black type, a sho
 
 ## The landing page
 
-Eight sections, each one window tall and each with one idea:
+Nine sections, each one window tall and each with one idea:
 
 | Section | Picture | Ground |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Eight sections, each one window tall and each with one idea:
 | Write an order | flat: a white card and a black card | grey |
 | Built with Blood | flat: one black card in Blood's own look (their red, their logo, code in mono) that steps through eight slots, four per leader; three small races under it at their real times, blue is Blood, grey the other. Blood's red stays inside the card. Colours and logo in `lib/blood.ts` | white |
 | Fair questions | flat: a list, title left, one answer open at a time on the right, a look Tai asked to keep; the first five of `lib/questions.ts`, shared with `/docs` | grey |
+| Talk to us | flat: X and Gmail as the two leaves of the logo's door, the mark on the seam between them; point at one and black pours out of the keyhole over it. Addresses in `lib/contacts.ts` | white |
 | Seal your first order | 3D: the hero backwards; the door shuts as you scroll | light stage |
 
 Neighbours never share a ground. Scrolling on past the end fills a bar; once it is full the door opens and you go through it into `/app`, by itself and to the end (`usePastEnd.ts`). Stop before that and the bar empties; only a fresh push at the very end counts, so momentum and the back button never trigger it. The rollover rule lives in `/docs`.

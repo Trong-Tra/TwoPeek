@@ -1,6 +1,7 @@
 import { Batch } from "./film/Batch";
 import { Blood } from "./blood/Blood";
 import { Closing } from "./Closing";
+import { Contact } from "./Contact";
 import { Hero } from "./Hero";
 import { Problem } from "./Problem";
 import { Questions } from "./Questions";
@@ -22,6 +23,7 @@ export function Landing() {
         <Write />
         <Blood />
         <Questions />
+        <Contact />
         <Closing />
       </main>
     </SmoothScroll>
