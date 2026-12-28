@@ -56,3 +56,10 @@ export async function fetchAccount(url: string, address: string, signal?: AbortS
   if (!r.value) return null;
   return Uint8Array.from(atob(r.value.data[0]), (c) => c.charCodeAt(0));
 }
+
+/** When an account was last written by a successful transaction, in ms; null if never (in the newest 20). */
+export async function lastActivity(url: string, address: string, signal?: AbortSignal): Promise<number | null> {
+  const sigs = await call<{ blockTime: number | null; err: unknown }[]>(url, "getSignaturesForAddress", [address, { limit: 20 }], signal);
+  const t = sigs.find((s) => s.err === null && s.blockTime !== null)?.blockTime;
+  return t ? t * 1000 : null;
+}

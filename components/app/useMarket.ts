@@ -8,11 +8,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
 import { mockHistory, mockPrice } from "@/lib/feed/mock";
-import { fetchAccount } from "@/lib/feed/rpc";
+import { fetchAccount, lastActivity } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
-import type { Candle } from "@/lib/market/candles";
-import { historyUrl, parseHistory, withHistory, type Gecko } from "@/lib/market/history";
+import { HOUR, type Candle } from "@/lib/market/candles";
+import { flatSince, historyUrl, parseHistory, withHistory, type Gecko } from "@/lib/market/history";
 import { baseCents, decodeWhirlpool } from "@/lib/market/orca";
 import { feedCluster, feedIsMock, feedReplay, feedRpc, subscribeFeed, subscribeNetwork } from "@/components/feed/useFeed";
 
@@ -109,14 +109,36 @@ async function cachedJson(url: string): Promise<unknown> {
   return body;
 }
 
-/** A mainnet pair's real hourly candles, put under whatever the page has drawn so far. Devnet test pools have no history worth showing. */
+/** Where the pool's past comes from: GeckoTerminal on mainnet; on devnet, the chain itself (see devnetHistory). */
+async function fetchHistory(d: MarketDef): Promise<Candle[]> {
+  if (feedCluster() === "mainnet") return parseHistory((await cachedJson(historyUrl(d.pool))) as Gecko);
+  return devnetHistory(d);
+}
+
+/**
+ * A pool's price only changes in a transaction on it, so since its last one
+ * the price has been today's: flat candles from then to now. TwoPeek's test
+ * pools haven't been traded since they opened, so that is their whole life.
+ * Capped to the chart's length.
+ */
+async function devnetHistory(d: MarketDef): Promise<Candle[]> {
+  const url = feedRpc();
+  const [since, data] = await Promise.all([lastActivity(url, d.pool), fetchAccount(url, d.pool)]);
+  if (since === null || !data) return [];
+  const cents = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals);
+  const now = Date.now();
+  return flatSince(Math.max(since, now - HISTORY_HOURS * HOUR), now, cents);
+}
+
+/** A pair's past hourly candles, put under whatever the page has drawn so far. */
 async function loadHistory(d: MarketDef) {
-  if (feedIsMock() || feedCluster() !== "mainnet") return;
+  if (feedIsMock()) return;
   const e = epoch;
   try {
     let history = histories.get(d.pool);
     if (!history) {
-      history = parseHistory((await cachedJson(historyUrl(d.pool))) as Gecko);
+      history = await fetchHistory(d);
+      if (e !== epoch) return;
       histories.set(d.pool, history);
     }
     if (e !== epoch || !history.length) return;

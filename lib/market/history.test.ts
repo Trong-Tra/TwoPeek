@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHistory, withHistory } from "./history";
+import { flatSince, parseHistory, withHistory } from "./history";
 
 const HOUR = 3_600_000;
 
@@ -29,5 +29,11 @@ describe("pool history", () => {
   it("puts the page's own newer hours after the history", () => {
     const h = (start: number) => ({ start, open: 1n, high: 1n, low: 1n, close: 1n, volume: 0n });
     expect(withHistory([h(0), h(HOUR)], [h(HOUR), h(2 * HOUR)]).map((x) => x.start)).toEqual([0, HOUR, 2 * HOUR]);
+  });
+
+  it("draws an untouched pool flat, hour by hour, since its last transaction", () => {
+    const c = flatSince(1.5 * HOUR, 4.2 * HOUR, 6003n);
+    expect(c.map((x) => x.start)).toEqual([HOUR, 2 * HOUR, 3 * HOUR, 4 * HOUR]);
+    expect(c.every((x) => x.open === 6003n && x.low === 6003n && x.volume === 0n)).toBe(true);
   });
 });

@@ -31,6 +31,19 @@ export function parseHistory(body: Gecko): Candle[] {
   return out.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * One flat hourly candle per hour from `sinceMs` to `nowMs`, at `cents`, with no
+ * volume. For a pool whose price can only change in a transaction: since its
+ * last one, the price has been the current one the whole time.
+ */
+export function flatSince(sinceMs: number, nowMs: number, cents: bigint): Candle[] {
+  const out: Candle[] = [];
+  for (let t = Math.floor(sinceMs / HOUR) * HOUR; t <= nowMs; t += HOUR) {
+    out.push({ start: t, open: cents, high: cents, low: cents, close: cents, volume: 0n });
+  }
+  return out;
+}
+
 /** Real history first, then any newer hours the page has made itself. */
 export function withHistory(history: readonly Candle[], hours: readonly Candle[]): Candle[] {
   const last = history.at(-1)?.start ?? -Infinity;
