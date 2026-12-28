@@ -3,19 +3,23 @@
 // Search over the docs. Titles come from nav.ts; the words on each page are
 // read from the pages themselves the first time the box is used, so there is
 // no separate index to keep in step.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { QUESTIONS, questionId } from "@/lib/questions";
+import { goTo, useArrival } from "./goTo";
 import { PAGES, href } from "./nav";
 import { Hint, Mark } from "./SearchMotion";
 import { EASE } from "../landing/type";
 
 type Entry = { slug: string; id?: string; page: string; title: string; text: string };
 
-/** Every page and section by title, before the pages' text has arrived. */
+/** Every page, section and question by title, before the pages' text has arrived. */
 const TITLES: Entry[] = PAGES.flatMap((p) => [
   { slug: p.slug, page: "Page", title: p.title, text: p.lead },
   ...p.sections.map((s) => ({ slug: p.slug, id: s.id, page: p.title, title: s.title, text: "" })),
+  ...(p.slug === "questions" ? QUESTIONS.map(([q, a]) => ({ slug: p.slug, id: questionId(q), page: p.title, title: q, text: a })) : []),
 ]);
 const MOST = 6;
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -40,7 +44,7 @@ function readPages(): Promise<Entry[]> {
         };
         return own.map((e) => {
           if (e.id) return { ...e, text: textOf(doc.getElementById(e.id), ", h2") };
-          return p.sections.length ? e : { ...e, text: `${e.text} ${textOf(doc.querySelector("article"))}` };
+          return own.length > 1 ? e : { ...e, text: `${e.text} ${textOf(doc.querySelector("article"))}` };
         });
       } catch {
         return own;
@@ -94,6 +98,7 @@ let arrived = false;
  */
 export function Search({ current }: { current: string }) {
   const id = useId();
+  const router = useRouter();
   const still = useReducedMotion() ?? false;
   const [first] = useState(() => !arrived);
   const [query, setQuery] = useState("");
@@ -113,6 +118,7 @@ export function Search({ current }: { current: string }) {
   const open = typed && inside;
   const to = (e: Entry) => (e.id ? (e.slug === current ? `#${e.id}` : `${href(e.slug)}#${e.id}`) : href(e.slug));
 
+  useArrival(current);
   useEffect(() => {
     arrived = true;
   }, []);
@@ -148,7 +154,13 @@ export function Search({ current }: { current: string }) {
     if (!typed && words.trim()) setRound(round + 1);
     if (words.trim()) setShown(words);
   };
-  const leave = () => {
+  /** Closes the box and glides to the result. A new tab, or reduced motion, is left to the browser. */
+  const choose = (e: MouseEvent, entry: Entry) => {
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!still) {
+      e.preventDefault();
+      goTo(entry, current, router.push);
+    }
     setQuery("");
     box.current?.blur();
   };
@@ -256,7 +268,7 @@ export function Search({ current }: { current: string }) {
                         aria-selected={i === at}
                         tabIndex={-1}
                         href={to(e)}
-                        onClick={leave}
+                        onClick={(ev) => choose(ev, e)}
                         onPointerMove={() => setAt(i)}
                         className="block px-3.5 py-2.5"
                       >
