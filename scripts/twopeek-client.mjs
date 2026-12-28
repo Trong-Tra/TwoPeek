@@ -34,6 +34,8 @@ export const u64 = (n) => {
   return b;
 };
 export const u8 = (n) => new Uint8Array([n]);
+/** An address as an instruction argument: its 32 bytes. */
+export const pubkey = (a) => new Uint8Array(enc.encode(address(a)));
 const bytes = (s) => (typeof s === "string" ? enc.encode(address(s)) : s);
 export const pda = async (...seeds) => (await getProgramDerivedAddress({ programAddress: PROGRAM, seeds: seeds.map(bytes) }))[0];
 
@@ -44,8 +46,8 @@ export function orderHash(owner, market, side, size, limit, salt) {
 
 export const marketPda = (base, quote, pool) => pda(txt("market"), base, quote, pool);
 export const escrowPda = (market, mint) => pda(txt("escrow"), market, mint);
-export const vaultPda = (market, owner) => pda(txt("vault"), market, owner);
-export const vaultTokenPda = (vault, mint) => pda(txt("vault_token"), vault, mint);
+/** The owner's trader record: their trading key, and the address their token approvals name. */
+export const traderPda = (owner) => pda(txt("trader"), owner);
 export const batchPda = (market, id) => pda(txt("batch"), market, u64(id));
 export const commitmentPda = (market, owner, hash) => pda(txt("commit"), market, owner, hash);
 
@@ -61,7 +63,7 @@ export async function client({ rpcUrl, keypair }) {
   const rpc = createSolanaRpc(rpcUrl);
   const payer = await createKeyPairSignerFromBytes(new Uint8Array(JSON.parse(readFileSync(keypair, "utf8"))));
 
-  /** An instruction from the IDL: accounts by name, args already encoded. Signers are the payer. */
+  /** An instruction from the IDL: accounts by name, args already encoded. A signer account is the payer unless given a signer. */
   function ix(name, accounts, ...args) {
     const def = IDL.instructions.find((i) => i.name === name);
     if (!def) throw new Error(`no instruction ${name}`);
@@ -73,7 +75,8 @@ export async function client({ rpcUrl, keypair }) {
         const v = accounts[a.name];
         if (!v) throw new Error(`${name}: missing account ${a.name}`);
         const role = a.signer ? (a.writable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER) : a.writable ? AccountRole.WRITABLE : AccountRole.READONLY;
-        return a.signer ? { address: payer.address, role, signer: payer } : { address: address(v), role };
+        const s = typeof v === "object" && v.address ? v : payer;
+        return a.signer ? { address: s.address, role, signer: s } : { address: address(v), role };
       }),
     };
   }

@@ -1,14 +1,13 @@
 // Creates one TwoPeek market per pair in public/data/pools.<cluster>.json and
 // writes public/data/program.<cluster>.json. Safe to re-run: existing markets
-// are kept. With SMOKE=1 it also opens the payer's vault in the first market,
-// deposits and withdraws, and checks the balances: a live check of the build.
+// are kept. With SMOKE=1 it also sets the payer's trading key and reads it
+// back: a live check of the build.
 //
 //   RPC=https://api.devnet.solana.com node scripts/program-markets.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { address } from "@solana/kit";
-import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
-import { client, escrowPda, marketPda, PROGRAM, SYSTEM, u64, vaultPda, vaultTokenPda } from "./twopeek-client.mjs";
+import { TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import { client, escrowPda, marketPda, PROGRAM, pubkey, SYSTEM, traderPda, u64 } from "./twopeek-client.mjs";
 
 const RPC = process.env.RPC ?? "https://api.devnet.solana.com";
 const CLUSTER = process.env.CLUSTER ?? "devnet";
@@ -19,7 +18,7 @@ const KEYPAIR = process.env.KEYPAIR ?? `${homedir()}/.config/twopeek/devnet-pool
 // Schedule 4-2-2, lots of 0.01 base, a 0.01 SOL bond.
 const SCHEDULE = { leaderSpan: 4n, perLeader: 2n, revealLen: 2n, bond: 10_000_000n };
 
-const { payer, ix, send: sendIxs, exists, tokenAmount } = await client({ rpcUrl: RPC, keypair: KEYPAIR });
+const { payer, ix, send: sendIxs, exists, account } = await client({ rpcUrl: RPC, keypair: KEYPAIR });
 const send = async (...ixs) => (await sendIxs(ixs, { poll: 1500, tries: 60 })).sig;
 
 const pools = JSON.parse(readFileSync(POOLS, "utf8"));
@@ -61,30 +60,10 @@ writeFileSync(OUT, JSON.stringify({ cluster: CLUSTER, program: PROGRAM, markets:
 console.log(`wrote ${OUT}`);
 
 if (process.env.SMOKE) {
-  const m = out[0];
-  const vault = await vaultPda(m.market, payer.address);
-  const vaultQuote = await vaultTokenPda(vault, m.quote);
-  if (!(await exists(vault))) {
-    await send(
-      ix("open_vault", {
-        owner: payer.address,
-        market: m.market,
-        base_mint: m.base,
-        quote_mint: m.quote,
-        vault,
-        vault_base: await vaultTokenPda(vault, m.base),
-        vault_quote: vaultQuote,
-        token_program: TOKEN_PROGRAM_ADDRESS,
-        system_program: SYSTEM,
-      }),
-    );
-    console.log(`opened vault ${vault}`);
-  }
-  const [wallet] = await findAssociatedTokenPda({ owner: payer.address, mint: address(m.quote), tokenProgram: TOKEN_PROGRAM_ADDRESS });
-  const move = { owner: payer.address, market: m.market, vault, mint: m.quote, vault_token: vaultQuote, owner_token: wallet, token_program: TOKEN_PROGRAM_ADDRESS };
-  const v0 = await tokenAmount(vaultQuote);
-  await send(ix("deposit", move, u64(100_000_000n)));
-  await send(ix("withdraw", move, u64(40_000_000n)));
-  const v1 = await tokenAmount(vaultQuote);
-  console.log(`vault tUSDC ${v0} -> ${v1} (expected +60000000): ${v1 - v0 === 60_000_000n ? "ok" : "MISMATCH"}`);
+  // Sets the payer's trading key to itself and reads the record back.
+  const trader = await traderPda(payer.address);
+  await send(ix("set_key", { owner: payer.address, trader, system_program: SYSTEM }, pubkey(payer.address)));
+  const d = await account(trader);
+  const ok = d && Buffer.from(d.subarray(40, 72)).equals(Buffer.from(pubkey(payer.address)));
+  console.log(`trader record ${trader}: ${ok ? "ok" : "MISMATCH"}`);
 }

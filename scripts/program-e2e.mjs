@@ -1,7 +1,9 @@
 // One batch, start to finish, on a real cluster with real slot timing: seal a
 // buy and a smaller sell inside the commit window, open both in the reveal
 // window, settle, route the unmatched part of the buy through the market's
-// Orca pool, and claim. Checks every balance against the batch's numbers.
+// Orca pool, and claim. A trading key seals and opens; the tokens come from
+// the owner's own wallet on its approvals. Checks every balance against the
+// batch's numbers.
 // This is the check that the deployed (SBPF v3) build behaves like the one
 // the LiteSVM tests run.
 //
@@ -11,8 +13,9 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { randomBytes } from "node:crypto";
-import { address, createNoopSigner } from "@solana/kit";
-import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, getMintToInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import { address, createNoopSigner, generateKeyPairSigner } from "@solana/kit";
+import { findAssociatedTokenPda, getApproveInstruction, getCreateAssociatedTokenIdempotentInstruction, getMintToInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import { getTransferSolInstruction } from "@solana-program/system";
 import { swapInstructions } from "@orca-so/whirlpools";
 import { WhirlpoolDeployment } from "@orca-so/whirlpools-client";
 import {
@@ -23,12 +26,12 @@ import {
   escrowPda,
   MEMO,
   orderHash,
+  pubkey,
   SLOT_HASHES,
   SYSTEM,
   u64,
+  traderPda,
   u8,
-  vaultPda,
-  vaultTokenPda,
   WHIRLPOOL,
   windowOf,
 } from "./twopeek-client.mjs";
@@ -64,39 +67,36 @@ async function poolPerLot() {
   return p.baseIsA ? bPerA * Number(lot) : Number(lot) / bPerA;
 }
 
-// Vault, funded with what the two orders lock.
-const vault = await vaultPda(m.market, me);
-const vaultBase = await vaultTokenPda(vault, m.base);
-const vaultQuote = await vaultTokenPda(vault, m.quote);
+// Enable trading: a fresh trading key with a little SOL for bonds and fees,
+// set on the owner's trader record. Tokens stay in the owner's own wallet.
+const trader = await traderPda(me);
+const key = await generateKeyPairSigner();
+const [walletBase] = await findAssociatedTokenPda({ owner: me, mint: address(m.base), tokenProgram: TOKEN_PROGRAM_ADDRESS });
+const [walletQuote] = await findAssociatedTokenPda({ owner: me, mint: address(m.quote), tokenProgram: TOKEN_PROGRAM_ADDRESS });
 const baseEscrow = await escrowPda(m.market, m.base);
 const quoteEscrow = await escrowPda(m.market, m.quote);
-if (!(await c.exists(vault))) {
-  await c.send([c.ix("open_vault", { owner: me, market: m.market, base_mint: m.base, quote_mint: m.quote, vault, vault_base: vaultBase, vault_quote: vaultQuote, token_program: TOKEN_PROGRAM_ADDRESS, system_program: SYSTEM })]);
-  log(`opened vault ${vault}`);
-}
+await c.send([
+  getTransferSolInstruction({ source: c.payer, destination: key.address, amount: 50_000_000n }),
+  c.ix("set_key", { owner: me, trader, system_program: SYSTEM }, pubkey(key.address)),
+]);
+log(`trading key ${key.address} set on ${trader}`);
 const px = await poolPerLot();
 const buy = { side: 0, size: 30n, limit: BigInt(Math.round(px * 1.08)), salt: new Uint8Array(randomBytes(32)) };
 const sell = { side: 1, size: 10n, limit: BigInt(Math.round(px * 0.97)), salt: new Uint8Array(randomBytes(32)) };
 log(`Orca at ${px.toFixed(0)} quote atoms per lot; buy 30 lots ≤ ${buy.limit}, sell 10 lots ≥ ${sell.limit}`);
+// The wallet holds what the two orders lock, and approves exactly that.
 const need = { [m.quote]: buy.size * buy.limit, [m.base]: sell.size * lot };
-for (const [mint, vt] of [
-  [m.quote, vaultQuote],
-  [m.base, vaultBase],
+for (const [mint, ata] of [
+  [m.quote, walletQuote],
+  [m.base, walletBase],
 ]) {
-  const have = await c.tokenAmount(vt);
-  if (have >= need[mint]) continue;
-  const amount = need[mint] - have;
-  const [ata] = await findAssociatedTokenPda({ owner: me, mint: address(mint), tokenProgram: TOKEN_PROGRAM_ADDRESS });
-  const top = [];
-  if (!(await c.exists(ata)) || (await c.tokenAmount(ata)) < amount) {
-    top.push(getCreateAssociatedTokenIdempotentInstruction({ payer: c.payer, ata, owner: me, mint: address(mint) }));
-    top.push(getMintToInstruction({ mint: address(mint), token: ata, mintAuthority: c.payer, amount }));
-  }
-  const move = { owner: me, market: m.market, vault, mint, vault_token: vt, owner_token: ata, token_program: TOKEN_PROGRAM_ADDRESS };
-  await c.send([...top, c.ix("deposit", move, u64(amount))]);
-  log(`deposited ${amount} of ${mint}`);
+  const top = [getCreateAssociatedTokenIdempotentInstruction({ payer: c.payer, ata, owner: me, mint: address(mint) })];
+  const have = (await c.exists(ata)) ? await c.tokenAmount(ata) : 0n;
+  if (have < need[mint]) top.push(getMintToInstruction({ mint: address(mint), token: ata, mintAuthority: c.payer, amount: need[mint] - have }));
+  await c.send([...top, getApproveInstruction({ source: ata, delegate: trader, owner: c.payer, amount: need[mint] })]);
+  log(`approved ${need[mint]} of ${mint}`);
 }
-const before = { base: await c.tokenAmount(vaultBase), quote: await c.tokenAmount(vaultQuote) };
+const before = { base: await c.tokenAmount(walletBase), quote: await c.tokenAmount(walletQuote) };
 
 // A batch whose commit window opens a few seconds from now.
 const id = (BigInt(await c.slot()) + 15n + sched.perLeader) / sched.leaderSpan;
@@ -110,15 +110,15 @@ for (const o of [buy, sell]) {
 log(`batch ${id}: commit ${w.commitStart}..${w.commitEnd}, reveal ..${w.revealEnd}`);
 
 await untilSlot(w.commitStart);
-const sealed = await c.send(orders.map((o) => c.ix("commit", { owner: me, market: m.market, vault, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash)));
-log(`sealed both in slot ${sealed.slot}`);
+const sealed = await c.send(orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash)));
+log(`the trading key sealed both in slot ${sealed.slot}`);
 
 await untilSlot(w.commitEnd);
 const opened = await c.send(
   orders.map((o) =>
     c.ix(
       "reveal",
-      { owner: me, market: m.market, vault, vault_base: vaultBase, vault_quote: vaultQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, batch, commitment: o.commitment, slot_hashes: SLOT_HASHES, token_program: TOKEN_PROGRAM_ADDRESS },
+      { signer: key, owner: me, trader, market: m.market, owner_base: walletBase, owner_quote: walletQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, batch, commitment: o.commitment, payer: key.address, slot_hashes: SLOT_HASHES, token_program: TOKEN_PROGRAM_ADDRESS },
       u8(o.side),
       u64(o.size),
       u64(o.limit),
@@ -126,7 +126,7 @@ const opened = await c.send(
     ),
   ),
 );
-log(`opened both in slot ${opened.slot}`);
+log(`the trading key opened both in slot ${opened.slot}`);
 
 await untilSlot(w.revealEnd);
 const settled = await c.send([c.ix("settle", { settler: me, market: m.market, batch, slot_hashes: SLOT_HASHES })]);
@@ -170,16 +170,16 @@ if (b.routeBy !== 0n) {
 
 for (const o of orders) {
   await c.send([
-    c.ix("claim", { market: m.market, batch, commitment: o.commitment, owner: me, vault, vault_base: vaultBase, vault_quote: vaultQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, token_program: TOKEN_PROGRAM_ADDRESS }),
+    c.ix("claim", { market: m.market, batch, commitment: o.commitment, owner: me, payer: key.address, owner_base: walletBase, owner_quote: walletQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, token_program: TOKEN_PROGRAM_ADDRESS }),
   ]);
 }
-const after = { base: await c.tokenAmount(vaultBase), quote: await c.tokenAmount(vaultQuote) };
+const after = { base: await c.tokenAmount(walletBase), quote: await c.tokenAmount(walletQuote) };
 
-// Same owner on both sides: the matched part nets out, so the vault moves by
+// Same owner on both sides: the matched part nets out, so the wallet moves by
 // exactly what Orca gave and took.
 const [ob, os] = b.orders;
 const want = { base: ob.fill * lot + ob.routedBase - os.fill * lot, quote: os.fill * b.price - ob.fill * b.price - ob.routedQuote };
 const got = { base: after.base - before.base, quote: after.quote - before.quote };
 const ok = got.base === want.base && got.quote === want.quote;
-log(`vault moved base ${got.base} (expected ${want.base}), quote ${got.quote} (expected ${want.quote}): ${ok ? "ok" : "MISMATCH"}`);
+log(`wallet moved base ${got.base} (expected ${want.base}), quote ${got.quote} (expected ${want.quote}): ${ok ? "ok" : "MISMATCH"}`);
 if (!ok) process.exit(1);
