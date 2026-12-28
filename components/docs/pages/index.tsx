@@ -10,9 +10,11 @@ import { Program } from "./Program";
 import { Seal } from "./Seal";
 import { Skipped } from "./Skipped";
 import { Timing } from "./Timing";
+import { Why } from "./Why";
 
 export const BODIES: Record<string, ComponentType> = {
   "": Overview,
+  why: Why,
   seal: Seal,
   price: Price,
   skipped: Skipped,

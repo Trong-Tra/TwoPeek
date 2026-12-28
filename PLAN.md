@@ -47,6 +47,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): replay page` — `/replay`: three lanes, 4-step stepper, totals bars with source line.
 - [ ] `polish(ui): motion + reduced motion` — audit every animation.
 - [x] `feat(docs): docs site` — `/docs`: tabs, sidebar, on-this-page; pages for the basics, the model, 2-slot leaders (SIMD-0497), the feed, and an update log.
+- [x] `feat(docs): multipage docs` — one page per topic under `/docs/<slug>` (`components/docs/nav.ts`), sidebar with the page's sections, next/previous; a research page from the team's paper.
 - [ ] `test: screenshots` — reference PNGs of each page at 1440×900 and 390×844 under `docs/design/shots/`.
 
 **Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
@@ -76,7 +77,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M4 · Research data in the app (Jan 8)
 
-- [ ] `feat(data): replay dataset` — researcher's final `top_cases_for_slide.csv` → compact JSON in `public/data/`; Replay reads real per-case numbers. Sealed figures labelled provisional until the rerun lands.
+- [ ] `feat(data): replay dataset` — per-case numbers from the paper's public artifact (SolMEV release v2.1.5-tdsc) → compact JSON in `public/data/`; credited, as background.
 
 ## M5 · On-chain program (Jan 8–13)
 
@@ -107,5 +108,5 @@ M5 claim/relayer → M3 deposit UI → M2 orphan visual → M2 live mode (keep r
 
 ## Open questions
 
-- Reveal windows across two turns add latency (~1.6 s at 4-slot turns). Show it honestly in the UI.
-- Pending from researcher: rerun of the sealed 3.61 SOL figure; 4- vs 2-slot leader window replay.
+- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The landing's sandwich figures, the swap screen's batch stage and the mock/replay feeds still pace at 400 ms a slot.
+- Ask the researcher: could SolMEV replay sealed, two-leader batches? That would be TwoPeek's own number. Also the 4- vs 2-slot leader window replay.
