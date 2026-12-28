@@ -1,6 +1,25 @@
 /** What changed, newest first. Shown on the docs page; add to the top. */
 export const UPDATES: { date: string; items: string[] }[] = [
   {
+    date: "Dec 28, 2026",
+    items: [
+      "These docs are now separate pages, grouped down the left, with next and previous at the foot of each.",
+      "New page: why we built TwoPeek, from the research behind it (Le & Tran, SolMEV). Its numbers are about Solana and other ordering rules; TwoPeek itself hasn't been measured yet.",
+      "Times now count Solana's 200 ms slots (SIMD-0525, October 2026): with the default batch, orders close after 0.8 s.",
+      "The swap screen reads real prices from each pair's Orca pool, on devnet (our test pools) or mainnet (Orca's SOL, cbBTC and whETH pools against USDC), with a switch between them. On mainnet the chart starts from the pool's real hourly history. Slots are real on both; other people's orders are still simulated.",
+      "Mainnet now offers 24 pairs, picked from a searchable list: Orca's deepest USDC pool for each token that trades, from SOL, BTC and ETH to ZEC, HYPE, JitoSOL and tokenized stocks.",
+    ],
+  },
+  {
+    date: "Dec 27, 2026",
+    items: [
+      "The program can send the part of a batch nobody inside it could fill to the pair's Orca pool, as a second step after settle. Every order in that step gets the same Orca price, never past its limit, and matched orders keep the batch price. Tested with Orca's real program on a local chain; not on devnet yet.",
+      "A full batch of 32 orders settles in about 44,000 compute units, well under Solana's default limit.",
+      "One batch end to end on real slot timing: seal, reveal, settle, the Orca step and claim, with every balance checked. Run on a local chain with our devnet pools copied in.",
+      "The Blood feed server follows Solana's slots over a websocket and streams each one to the browser, with its leader, skipped slots, the open batch and whether each finished batch settles or rolls. Its batch rules are checked against the site's own. Not hosted yet.",
+    ],
+  },
+  {
     date: "Dec 26, 2026",
     items: [
       "New look for the landing page, the swap screen and these docs.",

@@ -10,6 +10,13 @@ pub const MAX_ORDERS: usize = 32;
 /// that it has expired: anyone's orders in it unlock in full, bonds back.
 pub const SETTLE_WITHIN: u64 = 150;
 
+/// Slots after settle during which the unmatched part can be routed through
+/// the market's Orca pool. After that, unmatched orders just unlock.
+pub const ROUTE_WITHIN: u64 = 40;
+
+/// Orca Whirlpools, the same address on devnet and mainnet.
+pub const WHIRLPOOL_PROGRAM: Pubkey = anchor_lang::pubkey!("whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc");
+
 /// One trading pair. Has no admin: whoever creates it holds no key over it.
 #[account]
 #[derive(InitSpace)]
@@ -23,6 +30,10 @@ pub struct Market {
     pub reveal_len: u64,
     /// Lamports each sealed order puts up, back when it opens.
     pub bond: u64,
+    /// The Orca Whirlpool for this pair, fixed when the market is made.
+    pub pool: Pubkey,
+    /// Whether the base mint is the pool's token A (Orca orders mints by address).
+    pub base_is_a: bool,
     pub bump: u8,
 }
 
@@ -49,6 +60,7 @@ pub const BATCH_ROLLED: u8 = 2;
 
 pub const SIDE_BUY: u8 = 0;
 pub const SIDE_SELL: u8 = 1;
+pub const NO_SIDE: u8 = 2;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, InitSpace, Debug, PartialEq, Eq)]
 pub struct BatchOrder {
@@ -57,6 +69,10 @@ pub struct BatchOrder {
     pub limit: u64,
     /// Filled lots, set at settle.
     pub fill: u64,
+    /// What the Orca step added: base atoms in (buy) or out (sell)...
+    pub routed_base: u64,
+    /// ...and quote atoms paid (buy) or received (sell).
+    pub routed_quote: u64,
 }
 
 /// One batch of one market. Holds the bonds of its sealed orders and, once
@@ -74,6 +90,10 @@ pub struct Batch {
     pub volume: u64,
     /// Each revealed order's share of the forfeited bonds, set at settle.
     pub bond_share: u64,
+    /// The side left unfilled at the batch price: SIDE_BUY, SIDE_SELL or NO_SIDE.
+    pub long_side: u8,
+    /// While non-zero, the unmatched part may be routed through Orca until this slot.
+    pub route_by: u64,
     pub bump: u8,
 }
 

@@ -1,0 +1,13 @@
+# Render blueprint for the TwoPeek feed server (free web service).
+services:
+  - type: web
+    name: twopeek-feed
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: RPC_WS
+        value: wss://api.mainnet-beta.solana.com/

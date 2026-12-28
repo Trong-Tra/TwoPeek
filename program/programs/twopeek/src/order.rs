@@ -169,7 +169,7 @@ pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 
 
     let batch = &mut ctx.accounts.batch;
     let index = batch.orders.len() as u8;
-    batch.orders.push(BatchOrder { side, size, limit, fill: 0 });
+    batch.orders.push(BatchOrder { side, size, limit, fill: 0, routed_base: 0, routed_quote: 0 });
     let c = &mut ctx.accounts.commitment;
     c.state = REVEALED;
     c.index = index;

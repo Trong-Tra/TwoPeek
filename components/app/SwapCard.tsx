@@ -4,12 +4,13 @@
 // price until the batch settles. You set a limit, and fill at the batch's one
 // price or not at all. Orders are simulated until the program exists.
 import { useRef, useState, type FormEvent } from "react";
-import { feedIsMock } from "@/components/feed/useFeed";
+import { useIsMock } from "@/components/feed/useFeed";
 import { PillLabel } from "@/components/landing/PillLabel";
 import { SIDES } from "@/components/landing/sides";
 import { Switch } from "@/components/landing/Switch";
 import { CORNER } from "@/components/landing/type";
 import type { Side } from "@/lib/clearing";
+import { quickAmounts } from "@/lib/market/quick";
 import { formatUnits, parseUnits } from "@/lib/market/units";
 import { Digits } from "./Digits";
 import { Segments } from "./Segments";
@@ -17,11 +18,6 @@ import type { Point } from "./fly";
 import { sealOrder } from "./useMarket";
 
 /** Quick amounts, and the one filled in at the start, per base token. */
-const QUICK: Record<string, { start: string; picks: string[] }> = {
-  SOL: { start: "1.5", picks: ["0.5", "1", "5", "10"] },
-  ETH: { start: "0.5", picks: ["0.1", "0.5", "1", "2"] },
-  BTC: { start: "0.05", picks: ["0.01", "0.05", "0.1", "0.5"] },
-};
 /** How far the limit sits from the last price, in tenths of a percent. */
 const ROOM = [
   { value: 1, text: "0.1%" },
@@ -35,7 +31,9 @@ const FIELD = "w-full min-w-0 bg-transparent font-display font-medium tracking-[
 const INNER = "rounded-2xl";
 const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
 export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL" }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void; pair?: string; base?: string }) {
-  const quick = QUICK[base] ?? QUICK.SOL;
+  const mock = useIsMock();
+  // Fixed once the form opens on a pair (it remounts per pair), so the choices don't shift as the price moves.
+  const [quick] = useState(() => quickAmounts(base, last));
   const amounts = quick.picks.map((v) => ({ value: v, text: v }));
   const [side, setSide] = useState<Side>("buy");
   const [amount, setAmount] = useState(quick.start);
@@ -146,7 +144,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
         </PillLabel>
       </button>
       <style>{"@keyframes seal-in{from{transform:translateY(110%)}}"}</style>
-      {!feedIsMock() && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
+      {!mock && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
     </form>
   );
 }

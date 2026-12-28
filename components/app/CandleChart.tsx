@@ -1,6 +1,6 @@
 "use client";
 
-// Batch prices over time. Each candle covers `span` hours; green ones rose, red
+// The pair's real price over time, from its pool. Each candle covers `span` hours; green ones rose, red
 // ones fell. As a line, only the closing prices show, joined up: the candles
 // close up onto it, and open again on the way back. Your fills are the dots in your own colour.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -107,7 +107,7 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
         }}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={last ? `${pair}, one ${line ? "point" : "candle"} every ${span} hours, last ${usd(last.close)}` : `${pair} batch prices, waiting for data`}
+        aria-label={last ? `${pair}, one ${line ? "point" : "candle"} every ${span} hours, last ${usd(last.close)}` : `${pair} price, waiting for data`}
       >
         {grid.map((p, i) => (
           <g key={i}>

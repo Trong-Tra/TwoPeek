@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Docs } from "@/components/docs/Docs";
+import { DocShell } from "@/components/docs/DocShell";
+import { Overview } from "@/components/docs/pages/Overview";
 
 export const metadata: Metadata = {
   title: "TwoPeek · Docs",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function DocsPage() {
-  return <Docs />;
+  return (
+    <DocShell slug="">
+      <Overview />
+    </DocShell>
+  );
 }

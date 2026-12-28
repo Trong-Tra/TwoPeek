@@ -1,17 +1,20 @@
 "use client";
 
 // Client store for /app, one market engine per pair. Real slots (from the
-// shared replay) drive every pair; each pair's Pyth price is polled from RPC
-// (or made up in mock mode). The pair list is loaded from
-// public/data/pools.<source>.json; without it, SOL/USDC alone.
+// shared replay) drive every pair; each pair's price is read from its Orca
+// pool on the chosen network (or made up in mock mode). The pair list is
+// loaded from public/data/pools.<network>.json; without it, SOL/USDC alone.
+// Switching network starts every pair over.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
 import { mockHistory, mockPrice } from "@/lib/feed/mock";
-import { fetchAccount } from "@/lib/feed/rpc";
+import { fetchAccount, lastActivity } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
-import { decodePriceUpdate, toCents } from "@/lib/market/pyth";
-import { feedCluster, feedIsMock, feedReplay, feedRpc } from "@/components/feed/useFeed";
+import { HOUR, type Candle } from "@/lib/market/candles";
+import { flatSince, historyUrl, parseHistory, withHistory, type Gecko } from "@/lib/market/history";
+import { baseCents, decodeWhirlpool } from "@/lib/market/orca";
+import { feedCluster, feedIsMock, feedReplay, feedRpc, subscribeFeed, subscribeNetwork } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
 /** Enough for a wide chart of 8-hour candles. */
@@ -25,6 +28,8 @@ const errors = new Map<string, string | null>();
 const listeners = new Set<() => void>();
 let started = false;
 let n = 0;
+/** Bumped on every network switch, so answers from the old network are dropped. */
+let epoch = 0;
 
 const emit = () => listeners.forEach((l) => l());
 const EMPTY = emptyMarket();
@@ -35,21 +40,30 @@ const set = (pair: string, m: Market) => {
   emit();
 };
 
-/** Which pools file to read: `?pools=` (e.g. local), else the feed's cluster. */
+/** Which pools file to read: `?pools=` (e.g. local), else the feed's network. */
 export function poolsSource(): string {
   return new URLSearchParams(location.search).get("pools") ?? feedCluster();
 }
 
+/** The day the pools file was written, for the depths it gives. */
+let asOf: string | undefined;
+
 async function loadDefs() {
   if (feedIsMock()) return;
+  const e = epoch;
+  let file: PoolsFile | null = null;
   try {
     const r = await fetch(`/data/pools.${poolsSource()}.json`);
-    defs = marketsFrom(r.ok ? ((await r.json()) as PoolsFile) : null);
-  } catch {
-    defs = FALLBACK;
-  }
+    file = r.ok ? ((await r.json()) as PoolsFile) : null;
+  } catch {}
+  if (e !== epoch) return;
+  defs = marketsFrom(file);
+  asOf = file?.asOf;
   emit();
 }
+
+/** When the pair list's pool depths were taken (client only). */
+export const marketsAsOf = () => asOf;
 
 async function pollPrice(d: MarketDef) {
   if (feedIsMock()) {
@@ -59,31 +73,119 @@ async function pollPrice(d: MarketDef) {
     set(d.pair, onPrice(m, S, mockPrice(now), Math.floor(now / 1000)));
     return;
   }
+  const e = epoch;
   try {
-    const data = await fetchAccount(feedRpc(), d.pyth);
-    if (!data) throw new Error("price account not found");
-    const p = decodePriceUpdate(data);
+    const data = await fetchAccount(feedRpc(), d.pool);
+    if (!data) throw new Error("pool not found");
+    const cents = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals);
+    if (e !== epoch) return;
     errors.set(d.pair, null);
-    set(d.pair, onPrice(get(d.pair), S, toCents(p), p.publishTime));
-  } catch (e) {
-    errors.set(d.pair, e instanceof Error ? e.message : String(e));
+    set(d.pair, onPrice(get(d.pair), S, cents, Math.floor(Date.now() / 1000)));
+  } catch (err) {
+    if (e !== epoch) return;
+    errors.set(d.pair, err instanceof Error ? err.message : String(err));
     emit();
   }
+}
+
+/** Fetched once per pool and page: GeckoTerminal allows a few calls a minute. */
+const histories = new Map<string, Candle[]>();
+
+const KEEP_MS = 10 * 60_000;
+
+/** A GET answer, kept in this tab for ten minutes so a reload doesn't ask again. */
+async function cachedJson(url: string): Promise<unknown> {
+  const key = `twopeek.cache:${url}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) ?? "null") as { at: number; body: unknown } | null;
+    if (hit && Date.now() - hit.at < KEEP_MS) return hit.body;
+  } catch {}
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const body: unknown = await r.json();
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), body }));
+  } catch {}
+  return body;
+}
+
+/** Where the pool's past comes from: GeckoTerminal on mainnet; on devnet, the chain itself (see devnetHistory). */
+async function fetchHistory(d: MarketDef): Promise<Candle[]> {
+  if (feedCluster() === "mainnet") return parseHistory((await cachedJson(historyUrl(d.pool))) as Gecko);
+  return devnetHistory(d);
+}
+
+/**
+ * A pool's price only changes in a transaction on it, so since its last one
+ * the price has been today's: flat candles from then to now. TwoPeek's test
+ * pools haven't been traded since they opened, so that is their whole life.
+ * Capped to the chart's length.
+ */
+async function devnetHistory(d: MarketDef): Promise<Candle[]> {
+  const url = feedRpc();
+  const [since, data] = await Promise.all([lastActivity(url, d.pool), fetchAccount(url, d.pool)]);
+  if (since === null || !data) return [];
+  const cents = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals);
+  const now = Date.now();
+  return flatSince(Math.max(since, now - HISTORY_HOURS * HOUR), now, cents);
+}
+
+/** A pair's past hourly candles, put under whatever the page has drawn so far. */
+async function loadHistory(d: MarketDef) {
+  if (feedIsMock()) return;
+  const e = epoch;
+  try {
+    let history = histories.get(d.pool);
+    if (!history) {
+      history = await fetchHistory(d);
+      if (e !== epoch) return;
+      histories.set(d.pool, history);
+    }
+    if (e !== epoch || !history.length) return;
+    const m = get(d.pair);
+    set(d.pair, { ...m, hours: withHistory(history, m.hours) });
+  } catch {
+    // The chart simply starts from what this page sees.
+  }
+}
+
+/** The pair on screen. Only it is polled: two dozen pools every few seconds would wear out a free RPC. */
+let watched = DEFAULT_PAIR;
+const watchedDef = () => defs.find((d) => d.pair === watched) ?? defs[0];
+
+const pollWatched = () => void pollPrice(watchedDef());
+const loadAll = () => {
+  void loadHistory(watchedDef());
+  pollWatched();
+};
+
+/** Shows `pair`: reads its price now and its history the first time. */
+export function watchPair(pair: string) {
+  if (pair === watched) return;
+  watched = pair;
+  if (started) loadAll();
 }
 
 function start() {
   if (started) return;
   started = true;
-  const r = feedReplay();
-  r.subscribe(() => {
-    const cur = r.getSnapshot().current;
+  subscribeFeed(() => {
+    const cur = feedReplay().getSnapshot().current;
     if (cur) for (const d of defs) set(d.pair, onSlot(get(d.pair), S, cur));
   });
-  void r.start();
+  subscribeNetwork(() => {
+    epoch++;
+    markets.clear();
+    errors.clear();
+    defs = FALLBACK;
+    asOf = undefined;
+    emit();
+    void loadDefs().then(loadAll);
+  });
+  void feedReplay().start();
   void loadDefs().then(() => {
-    const poll = () => defs.forEach((d) => void pollPrice(d));
-    poll();
-    setInterval(poll, PRICE_MS);
+    loadAll();
+    setInterval(pollWatched, PRICE_MS);
   });
 }
 

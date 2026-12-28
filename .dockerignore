@@ -1,0 +1,6 @@
+# Only the feed server's image is built here (server/Dockerfile, repo-root context).
+*
+!server/*.blood
+!server/package.blood
+!server/package.lock
+!tests/vectors/

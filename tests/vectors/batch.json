@@ -1,0 +1,6978 @@
+[
+ {
+  "schedule": {
+   "leaderSpan": 4,
+   "perLeader": 2,
+   "revealLen": 2
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [
+     "0"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "0",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "0",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "1",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "1",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "1",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "1",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "2",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "2",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "2",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "2",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "3",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "3",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "3",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "3",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "4",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "4",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "4",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "4",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "5",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "5",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "5",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "5",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ },
+ {
+  "schedule": {
+   "leaderSpan": 4,
+   "perLeader": 1,
+   "revealLen": 1
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [],
+    "target": "1",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "0",
+    "committing": [],
+    "target": "1",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "0",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "1",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "1",
+    "committing": [],
+    "target": "2",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "1",
+    "committing": [],
+    "target": "2",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "1",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "2",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "2",
+    "committing": [],
+    "target": "3",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "2",
+    "committing": [],
+    "target": "3",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "2",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "3",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "3",
+    "committing": [],
+    "target": "4",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "3",
+    "committing": [],
+    "target": "4",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "3",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "4",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "4",
+    "committing": [],
+    "target": "5",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "4",
+    "committing": [],
+    "target": "5",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "4",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "5",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "5",
+    "committing": [],
+    "target": "6",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "5",
+    "committing": [],
+    "target": "6",
+    "phase": "upcoming",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "settled"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "5",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "settled"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ },
+ {
+  "schedule": {
+   "leaderSpan": 4,
+   "perLeader": 3,
+   "revealLen": 2
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "0",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "1",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "1",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "2",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "2",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "3",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "3",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "4",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "4",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "5",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "5",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ },
+ {
+  "schedule": {
+   "leaderSpan": 4,
+   "perLeader": 4,
+   "revealLen": 4
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "13",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ },
+ {
+  "schedule": {
+   "leaderSpan": 2,
+   "perLeader": 2,
+   "revealLen": 2
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [
+     "0",
+     "1"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "1",
+    "committing": [
+     "1",
+     "2"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "2",
+    "committing": [
+     "2",
+     "3"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "3",
+    "committing": [
+     "3",
+     "4"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "4",
+    "committing": [
+     "4",
+     "5"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "5",
+    "committing": [
+     "5",
+     "6"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "6",
+    "committing": [
+     "6",
+     "7"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "6",
+    "committing": [
+     "6",
+     "7"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "7",
+    "committing": [
+     "7",
+     "8"
+    ],
+    "target": "7",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "6",
+      "phase": "reveal"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "7",
+    "committing": [
+     "7",
+     "8"
+    ],
+    "target": "7",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "6",
+      "phase": "reveal"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "8",
+    "committing": [
+     "8",
+     "9"
+    ],
+    "target": "8",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "7",
+      "phase": "reveal"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "8",
+    "committing": [
+     "8",
+     "9"
+    ],
+    "target": "8",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "7",
+      "phase": "reveal"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "9",
+    "committing": [
+     "9",
+     "10"
+    ],
+    "target": "9",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "8",
+      "phase": "reveal"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "9",
+    "committing": [
+     "9",
+     "10"
+    ],
+    "target": "9",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "8",
+      "phase": "reveal"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "10",
+    "committing": [
+     "10",
+     "11"
+    ],
+    "target": "10",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "9",
+      "phase": "reveal"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "10",
+    "committing": [
+     "10",
+     "11"
+    ],
+    "target": "10",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "9",
+      "phase": "reveal"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "11",
+    "committing": [
+     "11",
+     "12"
+    ],
+    "target": "11",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "10",
+      "phase": "reveal"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     },
+     {
+      "id": "12",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "11",
+    "committing": [
+     "11",
+     "12"
+    ],
+    "target": "11",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "10",
+      "phase": "reveal"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     },
+     {
+      "id": "12",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "5"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "6"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "6"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5",
+     "6"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "5",
+     "6"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "7"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "7"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5",
+     "7"
+    ],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "5",
+     "7"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "6",
+     "7"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "6",
+     "7"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5",
+     "6",
+     "7"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "4",
+     "5",
+     "6",
+     "7"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ },
+ {
+  "schedule": {
+   "leaderSpan": 2,
+   "perLeader": 1,
+   "revealLen": 1
+  },
+  "slots": [
+   {
+    "slot": "0",
+    "turn": "0",
+    "committing": [
+     "0"
+    ],
+    "target": "0",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "1",
+    "turn": "0",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "2",
+    "turn": "1",
+    "committing": [
+     "1"
+    ],
+    "target": "1",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "commit"
+     },
+     {
+      "id": "2",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "3",
+    "turn": "1",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "reveal"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "4",
+    "turn": "2",
+    "committing": [
+     "2"
+    ],
+    "target": "2",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "commit"
+     },
+     {
+      "id": "3",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "5",
+    "turn": "2",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "1",
+      "phase": "settled"
+     },
+     {
+      "id": "2",
+      "phase": "reveal"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "6",
+    "turn": "3",
+    "committing": [
+     "3"
+    ],
+    "target": "3",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "commit"
+     },
+     {
+      "id": "4",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "7",
+    "turn": "3",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "2",
+      "phase": "settled"
+     },
+     {
+      "id": "3",
+      "phase": "reveal"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "8",
+    "turn": "4",
+    "committing": [
+     "4"
+    ],
+    "target": "4",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "commit"
+     },
+     {
+      "id": "5",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "9",
+    "turn": "4",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "3",
+      "phase": "settled"
+     },
+     {
+      "id": "4",
+      "phase": "reveal"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "10",
+    "turn": "5",
+    "committing": [
+     "5"
+    ],
+    "target": "5",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "commit"
+     },
+     {
+      "id": "6",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "11",
+    "turn": "5",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "4",
+      "phase": "settled"
+     },
+     {
+      "id": "5",
+      "phase": "reveal"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "12",
+    "turn": "6",
+    "committing": [
+     "6"
+    ],
+    "target": "6",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "5",
+      "phase": "settled"
+     },
+     {
+      "id": "6",
+      "phase": "commit"
+     },
+     {
+      "id": "7",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "13",
+    "turn": "6",
+    "committing": [
+     "7"
+    ],
+    "target": "7",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "5",
+      "phase": "settled"
+     },
+     {
+      "id": "6",
+      "phase": "reveal"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "14",
+    "turn": "7",
+    "committing": [
+     "7"
+    ],
+    "target": "7",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "6",
+      "phase": "settled"
+     },
+     {
+      "id": "7",
+      "phase": "commit"
+     },
+     {
+      "id": "8",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "15",
+    "turn": "7",
+    "committing": [
+     "8"
+    ],
+    "target": "8",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "6",
+      "phase": "settled"
+     },
+     {
+      "id": "7",
+      "phase": "reveal"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "16",
+    "turn": "8",
+    "committing": [
+     "8"
+    ],
+    "target": "8",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "7",
+      "phase": "settled"
+     },
+     {
+      "id": "8",
+      "phase": "commit"
+     },
+     {
+      "id": "9",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "17",
+    "turn": "8",
+    "committing": [
+     "9"
+    ],
+    "target": "9",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "7",
+      "phase": "settled"
+     },
+     {
+      "id": "8",
+      "phase": "reveal"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "18",
+    "turn": "9",
+    "committing": [
+     "9"
+    ],
+    "target": "9",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "8",
+      "phase": "settled"
+     },
+     {
+      "id": "9",
+      "phase": "commit"
+     },
+     {
+      "id": "10",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "19",
+    "turn": "9",
+    "committing": [
+     "10"
+    ],
+    "target": "10",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "8",
+      "phase": "settled"
+     },
+     {
+      "id": "9",
+      "phase": "reveal"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "20",
+    "turn": "10",
+    "committing": [
+     "10"
+    ],
+    "target": "10",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "9",
+      "phase": "settled"
+     },
+     {
+      "id": "10",
+      "phase": "commit"
+     },
+     {
+      "id": "11",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "21",
+    "turn": "10",
+    "committing": [
+     "11"
+    ],
+    "target": "11",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "9",
+      "phase": "settled"
+     },
+     {
+      "id": "10",
+      "phase": "reveal"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     }
+    ]
+   },
+   {
+    "slot": "22",
+    "turn": "11",
+    "committing": [
+     "11"
+    ],
+    "target": "11",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "10",
+      "phase": "settled"
+     },
+     {
+      "id": "11",
+      "phase": "commit"
+     },
+     {
+      "id": "12",
+      "phase": "upcoming"
+     }
+    ]
+   },
+   {
+    "slot": "23",
+    "turn": "11",
+    "committing": [
+     "12"
+    ],
+    "target": "12",
+    "phase": "commit",
+    "around": [
+     {
+      "id": "10",
+      "phase": "settled"
+     },
+     {
+      "id": "11",
+      "phase": "reveal"
+     },
+     {
+      "id": "12",
+      "phase": "commit"
+     }
+    ]
+   }
+  ],
+  "forks": [
+   {
+    "batch": "3",
+    "skipped": [],
+    "turns": 2,
+    "result": "settles"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "6"
+    ],
+    "turns": 1,
+    "result": "rolls"
+   },
+   {
+    "batch": "3",
+    "skipped": [
+     "5",
+     "6"
+    ],
+    "turns": 0,
+    "result": "rolls"
+   }
+  ]
+ }
+]

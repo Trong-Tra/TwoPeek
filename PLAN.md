@@ -47,6 +47,7 @@ Every screen works with the mock feed so the demo never depends on devnet.
 - [ ] `feat(ui): replay page` — `/replay`: three lanes, 4-step stepper, totals bars with source line.
 - [ ] `polish(ui): motion + reduced motion` — audit every animation.
 - [x] `feat(docs): docs site` — `/docs`: tabs, sidebar, on-this-page; pages for the basics, the model, 2-slot leaders (SIMD-0497), the feed, and an update log.
+- [x] `feat(docs): multipage docs` — one page per topic under `/docs/<slug>` (`components/docs/nav.ts`), sidebar with the page's sections, next/previous; a research page from the team's paper.
 - [ ] `test: screenshots` — reference PNGs of each page at 1440×900 and 390×844 under `docs/design/shots/`.
 
 **Exit:** a 60-second screen recording on mock data that makes someone say "wait, what is that".
@@ -58,13 +59,14 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [x] `feat(feed): recent replay` — `lib/feed`: fetch the last few minutes of real slots (`getBlocks`), leaders (`getSlotLeaders`) and block times from public RPC; play them back at 400 ms per slot; pill `devnet replay · N s behind`. Browser default is devnet: public mainnet RPC answers 403 to browser origins, so mainnet arrives via the feed server.
 - [ ] `feat(data): bundled snapshot` — `scripts/snapshot.mjs` writes `public/data/snapshot.json` (real recent window); offline fallback with pill `replay · recorded <date>`. A scheduled GitHub Action refreshes it daily once the repo has a remote.
 - [ ] `chore: add blood skill` — `.claude/skills/blood/` from Blood v0.0.22, with Blood's MIT LICENSE.
-- [ ] `spike(server): blood feed server` — `server/`: connect to RPC over `wss` (Blood's pre-alpha TLS), `slotSubscribe`, serve `/feed` (SSE) and `/health`. Measure binary size, RAM, cold start, 30-minute connection stability. Findings in `docs/blood-notes.md`.
-- [ ] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
+- [x] `spike(server): blood feed server` — `server/`: connect to RPC over `wss` (Blood's pre-alpha TLS), `slotSubscribe`, serve `/feed` (SSE) and `/health`. Measure binary size, RAM, cold start, 30-minute connection stability. Findings in `docs/blood-notes.md`.
+- [x] `feat(server): batch state` — leaders per turn, skipped slots, batch phase and rollover computed in Blood, with tests sharing the TS vectors.
 - [ ] `feat(server): pyth price` — read SOL/USD from Pyth and stream it; the simulated orders follow it.
 - [ ] `chore(server): dockerfile + render` — build and run on Render's free web service; `/health` for wake-up pings.
 - [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
 - [x] `feat(scripts): orca test markets` — `scripts/orca-pools.mjs`: test tokens, one Orca splash pool per pair at Pyth's price, full-range liquidity; `orca-swap.mjs`. Proven on a local validator cloning Orca from devnet.
 - [x] `feat(app): pairs and their Orca pools` — SOL, BTC, ETH tabs from `public/data/pools.<cluster>.json`; venue card per pair.
+- [x] `feat(app): real prices, devnet or mainnet` — each pair's price from its Orca pool; Devnet/Mainnet switch (`scripts/mainnet-pools.mjs` writes Orca's SOL, cbBTC, whETH pools); mainnet charts from the pool's real hourly history (GeckoTerminal); replay at the chain's own pace. 24 mainnet pairs in a searchable picker; only the pair on screen is polled. Tokens under $5 need finer price units than cents before they can join.
 - [x] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
@@ -76,7 +78,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M4 · Research data in the app (Jan 8)
 
-- [ ] `feat(data): replay dataset` — researcher's final `top_cases_for_slide.csv` → compact JSON in `public/data/`; Replay reads real per-case numbers. Sealed figures labelled provisional until the rerun lands.
+- [ ] `feat(data): replay dataset` — per-case numbers from the paper's public artifact (SolMEV release v2.1.5-tdsc) → compact JSON in `public/data/`; credited, as background.
 
 ## M5 · On-chain program (Jan 8–13)
 
@@ -85,13 +87,14 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [x] `feat(program): commit` — store `hash(side, size, limit, salt)`, target batch, bond; reject if the window spans < 2 turns.
 - [x] `feat(program): reveal` — verify hash, add to batch price buckets; reveal window also spans two turns.
 - [x] `feat(program): settle` — `SlotHashes` check that surviving slots span ≥ 2 turns, else roll forward; clearing price from buckets; forfeit unrevealed bonds.
-- [ ] `feat(program): route the leftover through Orca` — at settle, CPI-swap only the batch's imbalance through the pair's Whirlpool.
+- [x] `feat(program): route the leftover through Orca` — a second, permissionless step after settle (`route_leftover`, 40 slots): CPI-swaps only the batch's unmatched part through the pair's Whirlpool, at one Orca price within every limit. Not on devnet until the redeploy.
 - [x] `feat(program): claim` — users pull fills.
 - [x] `feat(program): carry and expiry` — sealed orders in a rolled batch move to the next one; a batch nobody settles within 150 slots gives everything back.
 - [x] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
 - [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
-- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`.)
+- [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`; Orca's real program on a snapshot of the devnet pool; a full 32-order settle is 44k CU.)
+- [x] `test(program): end to end on real slots` — `scripts/program-e2e.mjs` on the v3 build, locally via `scripts/local-validator.sh`; devnet after the redeploy.
 - [x] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA (SBPF v3); one market per pair on the test tokens (`scripts/program-markets.mjs`, `public/data/program.devnet.json`).
 
 ## M6 · Ship (Jan 14–16)
@@ -106,5 +109,5 @@ M5 claim/relayer → M3 deposit UI → M2 orphan visual → M2 live mode (keep r
 
 ## Open questions
 
-- Reveal windows across two turns add latency (~1.6 s at 4-slot turns). Show it honestly in the UI.
-- Pending from researcher: rerun of the sealed 3.61 SOL figure; 4- vs 2-slot leader window replay.
+- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The landing's sandwich figures and the mock feed still pace at 400 ms a slot.
+- Ask the researcher: could SolMEV replay sealed, two-leader batches? That would be TwoPeek's own number. Also the 4- vs 2-slot leader window replay.

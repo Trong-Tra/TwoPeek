@@ -27,9 +27,9 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 - `app/` = routes and layouts only. `components/` = UI. `lib/` = pure logic and data (`batch.ts`, `clearing.ts`, `feed/`), with `*.test.ts` beside each file.
 - Logic in `lib/` is pure TypeScript with no React or browser imports, so it is testable and can be checked against the program's vectors.
 - `server/` = Blood package for the feed server, with `*_tests.blood` beside its logic files and a `Dockerfile`.
-- The site runs on **mock data by default** (`lib/feed/mock.ts`) while the UI is built; `NEXT_PUBLIC_FEED=live` or `?feed=live` switches to RPC. Keep both sources behind the same interface.
+- `/app` reads **real chain data by default**: slots from public RPC, and each pair's price from its Orca pool, on devnet or mainnet (the switch, or `?net=`; mainnet RPC is PublicNode because Solana's own endpoint refuses browsers). `?feed=mock` or `NEXT_PUBLIC_FEED=mock` runs on `lib/feed/mock.ts` for a demo with no network. Keep both sources behind the same interface.
 - Chain-derived state flows: feed source → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly. Sources, best first: **live** (Blood server), **replay** (the last minutes of real slots fetched from public RPC and played back at slot speed), **offline** (a bundled snapshot of real data). The UI labels real sources; mock data gets no label, and is never called real or live.
-- Slots, leaders and skips are real data; orders stay simulated until the program exists (M5). The page says trading isn’t open yet.
+- Slots, leaders, skips and pool prices are real data; other traders' orders and fills stay simulated until the app sends transactions. The page says trading isn’t open yet.
 - `LEADER_SPAN` (4 today; SIMD-0497 may make it 2) and batch length are values, never hardcoded in logic.
 - Use `bigint` for slots and token amounts in base units; never floats for money.
 - Client components (`'use client'`) only where state, effects or the 3D canvas need them.
@@ -53,7 +53,7 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 
 - No "bulletproof", "zero MEV", "fully private", "unbreakable".
 - Never call competitors (SUPA, URANI, Fair Swap, Stormbreaker) broken or vulnerable; describe design differences only.
-- The cross-slot 93.4% figure is dropped (fails chance controls). The sealed 3.61 SOL figure is provisional until the researcher's rerun; label it so.
+- Research numbers come only from the team's paper (Le & Tran, *Slot by Slot*, SolMEV; github.com/TanVi3001/SolanaMEV), credited where shown. They are background on Solana and on other ordering rules, never TwoPeek's own result: TwoPeek hasn't been measured. The 93.4% and 3.61 SOL figures are retired.
 - No secrets in the repo; devnet only until the program is audited by us end to end.
 
 <!-- BEGIN:nextjs-agent-rules -->

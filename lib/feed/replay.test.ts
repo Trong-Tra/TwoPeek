@@ -82,4 +82,23 @@ describe("recent replay", () => {
     expect(r.getSnapshot().mode).toBe("replay");
     r.stop();
   });
+
+  it("plays slots at the pace of their block times", async () => {
+    const chain = fakeChain(1000n);
+    const waits: number[] = [];
+    const pending: (() => void)[] = [];
+    const r = createReplay(chain, {
+      windowSlots: 200,
+      slotMs: 250,
+      setTimer: (fn, ms) => {
+        waits.push(ms);
+        pending.push(fn);
+      },
+      clearTimer: () => {},
+    });
+    await r.start();
+    // The fake chain makes a slot every 400 ms.
+    expect(waits[0]).toBe(400);
+    r.stop();
+  });
 });

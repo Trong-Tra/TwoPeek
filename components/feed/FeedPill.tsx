@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { DEFAULT_SCHEDULE as S, phaseAt, targetBatch, turnOf } from "@/lib/batch";
 import { CORNER } from "@/components/landing/type";
 import { shortAddress } from "@/lib/feed/window";
-import { feedCluster, feedIsMock, useFeed } from "./useFeed";
+import { useCluster, useFeed, useIsMock } from "./useFeed";
 
 const TONE = ["var(--leader-a)", "var(--leader-b)"];
 
@@ -16,7 +16,8 @@ export function FeedPill() {
   const cur = feed.current;
   const [open, setOpen] = useState(false);
   const id = useId();
-  const c = feedCluster();
+  const c = useCluster();
+  const mock = useIsMock();
   const down = feed.mode === "error" && !cur;
 
   const b = cur ? targetBatch(S, cur.slot) : null;
@@ -40,7 +41,7 @@ export function FeedPill() {
         </span>
         {cur ? (
           <>
-            {!feedIsMock() && <span>Solana {c}</span>}
+            {!mock && <span>Solana {c}</span>}
             <span className="tabular-nums text-muted">Slot {cur.slot.toLocaleString("en-US")}</span>
           </>
         ) : (
@@ -53,9 +54,9 @@ export function FeedPill() {
         role="status"
         className={`absolute left-0 max-sm:-left-20 top-[calc(100%+8px)] w-72 z-20 ${CORNER} bg-white p-5 text-[15px] shadow-[0_24px_60px_-20px_rgb(17_24_29/0.35)] transition duration-200 ${open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"}`}
       >
-        <p className="font-medium text-text">{feedIsMock() ? "Current slot" : `Real ${c} slots, replayed`}</p>
+        <p className="font-medium text-text">{mock ? "Current slot" : `Real ${c} slots, replayed`}</p>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-muted">
-          {!feedIsMock() && (
+          {!mock && (
             <>
               <dt>Behind chain</dt>
               <dd className="text-right tabular-nums text-text">{lag === null ? "–" : `${lag} s`}</dd>
@@ -68,9 +69,9 @@ export function FeedPill() {
             {b && cur ? `#${b.id.toLocaleString("en-US")} · ${phaseAt(b, cur.slot) === "commit" ? "open" : "next"}` : "–"}
           </dd>
         </dl>
-        {!feedIsMock() && (
+        {!mock && (
           <p className="mt-3 border-t border-line pt-3 text-[13px] leading-normal text-muted">
-            Live mainnet arrives with the Blood feed server. Orders are simulated.
+            Prices come from each pair’s Orca pool on {c}.{c === "mainnet" && " Chart history from GeckoTerminal."} Orders are simulated.
           </p>
         )}
       </div>

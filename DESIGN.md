@@ -45,7 +45,7 @@ One window, no scrolling on a desktop, read left to right: the order form, then 
 
 ## Docs
 
-Sections listed on the left, text in the middle, and on the right the thing the text is about: a figure, a table or code. All flat, no 3D. It is for reading, so section titles take the `NUMBER` size instead of `H2`; only the page title is `H2`. Three figures move: one batch played slot by slot (dark while sealed), a small batch whose price and fills change as you edit its orders, and the slots of a batch, which you can take off the chain to see if it still settles. All run on `lib/`; copy facts from the code, not from memory. Code has a copy button and is the only text that can be selected.
+One page per topic under `/docs/<slug>`, listed in `components/docs/nav.ts` and grouped down the left: the page you are on opens to its sections, with a marker on the one being read. Each page has its title (`H2`) and one line under it, then sections with the text on the left and on the right the thing the text is about: a figure, a table or code. Section titles take the `NUMBER` size. Next and previous sit at the foot of every page. Moving between docs pages skips the black page change; it is reading on, not changing place. All flat, no 3D. Three figures move: one batch played slot by slot (dark while sealed), a small batch whose price and fills change as you edit its orders, and the slots of a batch, which you can take off the chain to see if it still settles. All run on `lib/`; copy facts from the code, not from memory. Research numbers carry a source line under them. Code has a copy button and is the only text that can be selected.
 
 ## Between pages
 

@@ -1,0 +1,21 @@
+namespace feed
+
+test "leaders by slot from getSlotLeaders" {
+    let l: Leaders = parse_leaders("{\"jsonrpc\":\"2.0\",\"result\":[\"AAA\",\"AAA\",\"BBB\"],\"id\":1}", 100)?
+    assert l.at(100) == .Some("AAA") && l.at(102) == .Some("BBB")
+    assert l.at(99) is .None && l.at(103) is .None
+    assert l.running_low(102) && Leaders.empty().running_low(0)
+}
+
+test "http url beside the websocket" {
+    assert http_url("wss://api.devnet.solana.com/") == "https://api.devnet.solana.com/"
+    assert http_url("ws://127.0.0.1:8900") == "http://127.0.0.1:8900"
+}
+
+test "fetches a run of leaders" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_post("/", 200, "{\"jsonrpc\":\"2.0\",\"result\":[\"X\",\"Y\"],\"id\":1}")
+        let l: Leaders = fetch_leaders("https://rpc.example/", 7)?
+        assert l.start == 7 && l.at(8) == .Some("Y")
+    }
+}

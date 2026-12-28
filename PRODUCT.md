@@ -23,8 +23,8 @@ Each batch's commit window spans two leader turns, so no single block leader see
 ## Operating Context
 
 - Demo runs in a desktop browser at 1440×900 and must also hold at 390×844.
-- Data is a mock feed first (slot clock, leaders per turn, commits, reveal, settle); live devnet/mainnet reads come later (M2). The demo must never depend on devnet being up.
-- Solana slots are ~400 ms; a leader turn is `LEADER_SPAN` slots (4 today, SIMD-0497 may make it 2). Reveal across two turns adds ~1.6 s of latency, shown honestly.
+- `/app` shows real slots and real Orca pool prices on devnet or mainnet; other orders are simulated. `?feed=mock` keeps a demo running with no network, so it never depends on devnet being up.
+- Solana slots are ~200 ms since SIMD-0525 (Oct 2026); a leader turn is `LEADER_SPAN` slots (4 today, SIMD-0497 may make it 2). With the default batch, orders close after ~0.8 s and it settles after ~1.2 s; shown honestly.
 
 ## Capabilities and Constraints
 
@@ -41,7 +41,7 @@ Each batch's commit window spans two leader turns, so no single block leader see
 
 ## Evidence on Hand
 
-- Researcher's SolMEV work (github.com/TanVi3001/SolanaMEV). The sealed 3.61 SOL figure is provisional until a rerun; label it so. The cross-slot 93.4% figure is dropped.
+- The team's paper, *Slot by Slot* (Tan-Vi Le, a TwoPeek contributor, and Tuan-Dung Tran; SolMEV, github.com/TanVi3001/SolanaMEV). Use it as background, credited: 1,364 chance-controlled sandwiches (57.3% in one Jito bundle); in a replay of 1,265 SOL cases, 400 ms one-price batches kept 38.7% of losses away, random order and 8 proposers fell to ~32% and ~31% under spam; a proof that one price per batch zeroes intra-batch sandwich profit. None of it measures TwoPeek. The 93.4% and 3.61 SOL figures are retired.
 - No testimonials, users, volumes or partners exist; do not invent any. Demo order flow is synthetic and must read as such.
 
 ## Product Principles

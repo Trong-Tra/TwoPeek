@@ -6,6 +6,7 @@ use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 use crate::clearing::{self, Side};
 use crate::error::TwoPeekError;
 use crate::order::fork_survives;
+use crate::route::routable;
 use crate::state::*;
 
 #[derive(Accounts)]
@@ -40,12 +41,24 @@ pub fn settle(ctx: Context<Settle>) -> Result<()> {
         .iter()
         .map(|o| clearing::Order { side: if o.side == SIDE_BUY { Side::Buy } else { Side::Sell }, size: o.size, limit: o.limit })
         .collect();
+    batch.long_side = NO_SIDE;
     if let Some(c) = clearing::clear(&orders) {
         batch.price = c.price;
         batch.volume = c.volume;
         for (o, f) in batch.orders.iter_mut().zip(c.fills) {
             o.fill = f;
         }
+        let (d, s) = (clearing::demand_at(&orders, c.price), clearing::supply_at(&orders, c.price));
+        if d != s {
+            batch.long_side = if d > s { SIDE_BUY } else { SIDE_SELL };
+        }
+    } else if !orders.is_empty() && orders.iter().all(|o| o.side == orders[0].side) {
+        // Only buyers, or only sellers: nothing to match, all of it can route.
+        batch.long_side = if orders[0].side == Side::Buy { SIDE_BUY } else { SIDE_SELL };
+    }
+    let b: &Batch = batch;
+    if b.orders.iter().any(|o| routable(b, o)) {
+        batch.route_by = slot + ROUTE_WITHIN;
     }
 
     // Orders that never opened lose their bond to the orders that did.
@@ -90,7 +103,7 @@ fn pay_out<'info>(a: &Claim<'info>, from: &Account<'info, TokenAccount>, to: &Ac
         return Ok(());
     }
     let m = &a.market;
-    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), &[m.bump]];
+    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), m.pool.as_ref(), &[m.bump]];
     token::transfer(
         CpiContext::new_with_signer(
             a.token_program.key(),
@@ -118,6 +131,10 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
     let undone = b.state != BATCH_OPEN || expired;
     require!(undone, TwoPeekError::NotDone);
     let settled = b.state == BATCH_SETTLED;
+    // An order that may still be routed through Orca waits for that step.
+    if c.state == REVEALED && settled && b.route_by != 0 && slot < b.route_by {
+        require!(!routable(b, &b.orders[c.index as usize]), TwoPeekError::NotDone);
+    }
 
     if c.state == SEALED {
         // Settled: the bond was forfeit and is already shared out. Rolled or
@@ -132,14 +149,15 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
     let lot = m.base_lot;
     // Filled only if the batch settled; otherwise everything locked comes back.
     let fill = if settled { o.fill } else { 0 };
+    let (r_base, r_quote) = if settled { (o.routed_base, o.routed_quote) } else { (0, 0) };
     if o.side == SIDE_BUY {
         let locked = o.size * o.limit;
-        let paid = fill * b.price;
+        let paid = fill * b.price + r_quote;
         pay_out(a, &a.quote_escrow, &a.vault_quote, locked - paid)?;
-        pay_out(a, &a.base_escrow, &a.vault_base, fill * lot)?;
+        pay_out(a, &a.base_escrow, &a.vault_base, fill * lot + r_base)?;
     } else {
-        pay_out(a, &a.base_escrow, &a.vault_base, (o.size - fill) * lot)?;
-        pay_out(a, &a.quote_escrow, &a.vault_quote, fill * b.price)?;
+        pay_out(a, &a.base_escrow, &a.vault_base, (o.size - fill) * lot - r_base)?;
+        pay_out(a, &a.quote_escrow, &a.vault_quote, fill * b.price + r_quote)?;
     }
     if settled && b.bond_share > 0 {
         move_lamports(&b.to_account_info(), &a.owner.to_account_info(), b.bond_share)?;
