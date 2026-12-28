@@ -29,13 +29,12 @@ export const GROUPS: DocGroup[] = [
       {
         slug: "why",
         title: "Why we built it",
-        lead: "Sandwiches on Solana are measured, and the fixes tried so far leave a gap. This is the research behind TwoPeek.",
+        lead: "We work on MEV. What we found on Solana, and the gap the usual fixes leave, became the foundation of TwoPeek.",
         sections: [
-          { id: "measured", title: "Sandwiches, measured" },
-          { id: "fixes", title: "What the fixes kept" },
-          { id: "proof", title: "One price, proven" },
+          { id: "measured", title: "What we found" },
+          { id: "fixes", title: "What the fixes keep" },
+          { id: "proof", title: "Why one price works" },
           { id: "gap", title: "The gap we work on" },
-          { id: "paper", title: "The paper" },
         ],
       },
     ],
