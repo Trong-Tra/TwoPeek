@@ -4,7 +4,7 @@
 // price until the batch settles. You set a limit, and fill at the batch's one
 // price or not at all. Orders are simulated until the program exists.
 import { useRef, useState, type FormEvent } from "react";
-import { feedIsMock } from "@/components/feed/useFeed";
+import { useIsMock } from "@/components/feed/useFeed";
 import { PillLabel } from "@/components/landing/PillLabel";
 import { SIDES } from "@/components/landing/sides";
 import { Switch } from "@/components/landing/Switch";
@@ -35,6 +35,7 @@ const FIELD = "w-full min-w-0 bg-transparent font-display font-medium tracking-[
 const INNER = "rounded-2xl";
 const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
 export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL" }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void; pair?: string; base?: string }) {
+  const mock = useIsMock();
   const quick = QUICK[base] ?? QUICK.SOL;
   const amounts = quick.picks.map((v) => ({ value: v, text: v }));
   const [side, setSide] = useState<Side>("buy");
@@ -146,7 +147,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
         </PillLabel>
       </button>
       <style>{"@keyframes seal-in{from{transform:translateY(110%)}}"}</style>
-      {!feedIsMock() && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
+      {!mock && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
     </form>
   );
 }
