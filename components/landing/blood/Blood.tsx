@@ -5,6 +5,7 @@
 import { useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BLOOD } from "@/lib/blood";
+import { SLOT_MS } from "@/lib/questions";
 import { Rise, Words } from "../Reveal";
 import { CORNER, GUTTER, H2, LEAD, SCREEN } from "../type";
 import { BloodMark } from "./Mark";
@@ -82,7 +83,7 @@ export function Blood() {
         </h2>
         <Rise className="max-w-[44ch]">
           <p className={LEAD}>
-            A Solana slot lasts 0.4 seconds. We’re writing the server that follows every one of them in Blood, a new language that compiles to native
+            A Solana slot lasts {SLOT_MS / 1000} seconds. We’re writing the server that follows every one of them in Blood, a new language that compiles to native
             code. Here is Solana’s turn order in it: four slots for one leader, four for the next.
           </p>
           <Source className="mt-4" />

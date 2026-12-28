@@ -109,5 +109,5 @@ M5 claim/relayer → M3 deposit UI → M2 orphan visual → M2 live mode (keep r
 
 ## Open questions
 
-- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The landing's sandwich figures and the mock feed still pace at 400 ms a slot.
+- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The mock feed still paces at 400 ms a slot.
 - Ask the researcher: could SolMEV replay sealed, two-leader batches? That would be TwoPeek's own number. Also the 4- vs 2-slot leader window replay.
