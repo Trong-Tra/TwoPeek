@@ -66,7 +66,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
 - [x] `feat(scripts): orca test markets` — `scripts/orca-pools.mjs`: test tokens, one Orca splash pool per pair at Pyth's price, full-range liquidity; `orca-swap.mjs`. Proven on a local validator cloning Orca from devnet.
 - [x] `feat(app): pairs and their Orca pools` — SOL, BTC, ETH tabs from `public/data/pools.<cluster>.json`; venue card per pair.
-- [x] `feat(app): real prices, devnet or mainnet` — each pair's price from its Orca pool; Devnet/Mainnet switch (`scripts/mainnet-pools.mjs` writes Orca's SOL, cbBTC, whETH pools); mainnet charts from the pool's real hourly history (GeckoTerminal); replay at the chain's own pace.
+- [x] `feat(app): real prices, devnet or mainnet` — each pair's price from its Orca pool; Devnet/Mainnet switch (`scripts/mainnet-pools.mjs` writes Orca's SOL, cbBTC, whETH pools); mainnet charts from the pool's real hourly history (GeckoTerminal); replay at the chain's own pace. 24 mainnet pairs in a searchable picker; only the pair on screen is polled. Tokens under $5 need finer price units than cents before they can join.
 - [x] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
