@@ -4,6 +4,7 @@
 // the pill follows the finger, choosing each option it reaches. A tap still
 // taps, and a swipe up or down that starts on the bar still scrolls the page.
 import { useEffect, useRef, useState } from "react";
+import { tick } from "@/lib/haptics";
 
 /** How long a still finger takes to pick the pill up. */
 const HOLD_MS = 160;
@@ -28,6 +29,7 @@ export function useSlide(count: number, chosen: number, choose: (i: number) => v
     let sliding = false;
     let slid = false;
     let last = -1;
+    let byTouch = false;
     let hold = 0;
 
     const follow = (x: number) => {
@@ -36,13 +38,17 @@ export function useSlide(count: number, chosen: number, choose: (i: number) => v
       const at = Math.max(0, Math.min(n - 1, ((x - r.left - PAD) / (r.width - 2 * PAD)) * n - 0.5));
       setHeld(at);
       const i = Math.round(at);
-      if (i !== last) pick((last = i));
+      if (i === last) return;
+      pick((last = i));
+      if (byTouch) tick();
     };
     const start = (x: number) => {
       if (!finger) return;
       clearTimeout(hold);
       sliding = slid = true;
       last = latest.current.chosen;
+      // The pill is in your hand.
+      if (byTouch) tick();
       // Keeps the moves coming when the pointer leaves the bar.
       el.setPointerCapture(finger.id);
       follow(x);
@@ -56,6 +62,7 @@ export function useSlide(count: number, chosen: number, choose: (i: number) => v
     const down = (e: PointerEvent) => {
       if (!e.isPrimary || e.button) return;
       slid = false;
+      byTouch = e.pointerType === "touch";
       finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
       const x = e.clientX;
       if (e.pointerType !== "mouse") hold = window.setTimeout(() => start(x), HOLD_MS);

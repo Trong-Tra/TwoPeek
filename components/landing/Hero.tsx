@@ -1,17 +1,16 @@
 "use client";
 
 import { useScroll } from "motion/react";
-import { lazy, useRef } from "react";
+import { useRef, useState } from "react";
 import { Stage } from "./film/Stage";
 import { Pill } from "./Pill";
 import { Rise, Words } from "./Reveal";
 import { DISPLAY, GUTTER, LEAD } from "./type";
 
-const HeroScene = lazy(() => import("./film/HeroScene"));
-
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const [values] = useState(() => ({ p: scrollYProgress }));
   return (
     <section ref={ref} data-stop="Start" className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_60%_38%,var(--stage))]">
       <h1
@@ -26,7 +25,7 @@ export function Hero() {
       </h1>
       {/* In front of the headline: orders and shadows pass over the letters. */}
       <div className="pointer-events-none absolute inset-0">
-        <Stage flat="right-[10%]">{(s) => <HeroScene p={scrollYProgress} {...s} />}</Stage>
+        <Stage scene="door" values={values} flat="right-[10%]" />
       </div>
       <Rise now delay={1.3} className={`relative mt-5 lg:absolute lg:bottom-12 lg:left-0 lg:mt-0 ${GUTTER}`}>
         <p className={`max-w-[34ch] sm:max-w-[40ch] ${LEAD}`}>

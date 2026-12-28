@@ -4,7 +4,7 @@ Applies to the landing page, the swap screen (`/app`) and the docs (`/docs`).
 
 ## Idea
 
-**Two halves, one seal.** The logo is a keyhole in a door, split down the middle: each leader sees only half of what is behind it, and neither can open it alone. The hero object is that door in 3D: white, in two leaves, with a blue half and an aqua half of the room behind it and your order in two halves, one on each side of the wall between them, whole again only when the door opens. The keyhole is always an opening, never a solid object.
+**Two halves, one seal.** The logo is a keyhole in a door, split down the middle: each leader sees only half of what is behind it, and neither can open it alone. The hero object is that door in 3D: white, in two leaves, with a blue half and an aqua half of the room behind it and a wall between them; the orders on both sides are white and meet only when the door opens. No black ball in it (the owner's choice). The keyhole is always an opening, never a solid object.
 
 Measured against cuberto.com/projects/zelt: white space first, black type, a short text beside one strong picture, very few colours, and real 3D or plain flat shapes with nothing in between.
 
@@ -19,7 +19,7 @@ Eight sections, each one window tall and each with one idea:
 | How it works: split, seal, settle | 3D: jars, a padlock, a scale; plays by itself | light stage, dark while sealed |
 | Now try to sandwich it | flat: the slot line, one by one or in a batch you can pull longer | white, grey frame |
 | Write an order | flat: a white card and a black card | grey |
-| Built with Blood | flat: races between Blood and other tools, at their real times slowed down, looping; blue is Blood, grey the other, with a line that says shorter is better | white |
+| Built with Blood | flat: one black card in Blood's own look (their red, their logo, code in mono) that steps through eight slots, four per leader; three small races under it at their real times, blue is Blood, grey the other. Blood's red stays inside the card. Colours and logo in `lib/blood.ts` | white |
 | Fair questions | flat: a list, title left, one answer open at a time on the right, a look Tai asked to keep; the first five of `lib/questions.ts`, shared with `/docs` | grey |
 | Seal your first order | 3D: the hero backwards; the door shuts as you scroll | light stage |
 
@@ -41,7 +41,7 @@ Flat shapes have plain fills: no drawn gloss, bevels, gradients or shadows. Dept
 
 ## Swap screen
 
-One window, no scrolling on a desktop, read left to right: the order form, then the batch, then your orders. All flat, no 3D. The batch panel is grey like the form's frame, with the leaders on the outside and the price between them. Sealed orders take the next free place in rows, on the left in the first leader's turn, then on the right in the second's; a thin bar per slot fills under each. When the window closes both sides move into the middle, open in three rows, and settle onto one line. Leader colours appear only as small marks here, never as blocks. Sealing an order throws your ball into it; yours is black with a white rim, the others carry the colour of the leader whose turn they came in. Candles are green (rose) and red (fell), used only for price moves.
+One window, no scrolling on a desktop, read left to right: the order form, then the batch, then your orders. All flat, no 3D. The batch panel is grey like the form's frame, with the leaders on the outside and the price between them. Sealed orders take the next free place in rows, on the left in the first leader's turn, then on the right in the second's; a thin bar per slot fills under each. When the window closes both sides move into the middle, open in three rows, and settle onto one line. Leader colours appear only as small marks here, never as blocks. Sealing an order throws your ball into it; yours is black with a white rim, the others carry the colour of the leader whose turn they came in. Candles are green (rose) and red (fell), used only for price moves. Each covers 1, 2, 4 or 8 hours, chosen on the bar above, and two small icons beside it turn the candles into a line of closing prices, green or red for the whole stretch; times below are the visitor’s own.
 
 ## Docs
 
@@ -49,7 +49,7 @@ Sections listed on the left, text in the middle, and on the right the thing the 
 
 ## Between pages
 
-The clicked black button grows until it fills the window, the next page's name rises on it in white, then it draws back to show the new page (`components/PageChange.tsx`). The browser's back and forward buttons play it from the top left. Reduced motion skips it. The header is held by the layout, above the colour, so it stays put on every page.
+The clicked black button grows until it fills the window, the next page's name rises on it in white, then it draws back to show the new page (`components/PageChange.tsx`). The browser's back and forward buttons play it from the top left. Reduced motion skips it. The header is held by the layout, above the colour, so it stays put on every page. It is a thin white slab seen slightly from above: a solid 5 px side in `steel`, with no outline and no soft shadow (`Nav.tsx`).
 
 ## Colour
 
@@ -74,9 +74,11 @@ Host Grotesk for everything, medium weight, tight tracking on large sizes (`comp
 
 ## Motion
 
-Scrolling is eased and paced: slow around a section in place, quick between two, so it tends to rest near one but never snaps or takes over (`SmoothScroll.tsx`, `lib/scroll/pace.ts`; mark places with `data-stop="Name"`, which the progress bar shows beside itself, keep each section one window tall). Scrolling drives most of the page: headline words rise in, the stage opens from a card to full width. **Stories play by themselves:** the sandwich bars loop without end (one block, three, back to one), the batch story starts when it comes into view, and neither needs scrolling to move on, so no section is taller than the window to pin an animation. Every section fits one window (check at 1530×730). The hero mark spins in shut, bursts open and throws its orders out in front of the headline; they shy away from the pointer. The header's mark parts while the page moves and closes at rest. In the 3D, objects turn into each other rather than swap (jars condense into the lock's halves, which part to let the orders out), and every movement is a protocol event: orders landing, the lock closing, the scale levelling. Under `prefers-reduced-motion` scrolling is native, reveals are plain fades, and the batch story cuts between finished states.
+Scrolling is eased and paced: slow around a section in place, quick between two, so it tends to rest near one but never snaps or takes over (`SmoothScroll.tsx`, `lib/scroll/pace.ts`; mark places with `data-stop="Name"`, which the progress bar shows beside itself; Android phones tick at each one, iPhones only on a tap, up to iOS 26.4; on Android every other control ticks too, see `components/Haptics.tsx`; keep each section one window tall). Scrolling drives most of the page: headline words rise in, the stage opens from a card to full width. **Stories play by themselves:** the sandwich bars loop without end (one block, three, back to one), the batch story starts when it comes into view, and neither needs scrolling to move on, so no section is taller than the window to pin an animation. Every section fits one window (check at 1530×730). The hero mark spins in shut, bursts open and throws its orders out in front of the headline; they shy away from the pointer. The header's mark parts while the page moves and closes at rest. In the 3D, objects turn into each other rather than swap (jars condense into the lock's halves, which part to let the orders out), and every movement is a protocol event: orders landing, the lock closing, the scale levelling. Under `prefers-reduced-motion` scrolling is native, reveals are plain fades, and the batch story cuts between finished states.
 
-Keep it smooth: animate `transform`, `opacity` and `clip-path`; no backdrop blur or animated gradients over the 3D; the canvas lowers its own resolution when frames run late.
+A mouse click lands like an order: a thin grey ring spreads from the pointer and a few tiny balls drift out, blue to the left and aqua to the right, gone within about half a second (`components/ClickMark.tsx`). It never blocks a click, and touch and reduced motion skip it.
+
+Keep it smooth: animate `transform`, `opacity` and `clip-path`; no backdrop blur or animated gradients over the 3D; the 3D runs in a worker (`film/engine.tsx`; `Stage.tsx` is the page's side), so it never touches the DOM and follows numbers the page sends; `Studio.tsx` names the parts of three it needs (add new ones there); the canvas lowers its own resolution when frames run late.
 
 ## Voice
 

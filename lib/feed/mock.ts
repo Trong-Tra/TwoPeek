@@ -2,6 +2,7 @@
 // the wall clock, made-up leaders take turns, and a few slots are skipped.
 // Same shape as the RPC source, so the real feed drops in unchanged.
 import { DEFAULT_SCHEDULE as S, turnOf } from "../batch";
+import { HOUR, type Candle } from "../market/candles";
 import { rng } from "../rng";
 import type { ReplaySource } from "./replay";
 
@@ -39,8 +40,37 @@ export function mockSource(now: () => number = Date.now): ReplaySource {
   };
 }
 
-/** A made-up SOL price in cents that wanders slowly with time. */
+/** Smooth random wander between -1 and 1 that turns about once every `hours`. */
+function wander(ms: number, hours: number, salt: number): number {
+  const t = ms / (hours * HOUR);
+  const i = Math.floor(t);
+  const f = t - i;
+  const at = (n: number) => rng((n * 7919) ^ salt)() * 2 - 1;
+  return at(i) + (at(i + 1) - at(i)) * f * f * (3 - 2 * f);
+}
+
+/** A made-up SOL price in cents, the same for everyone at any moment: ripples over minutes, drifts over hours and days. */
 export function mockPrice(ms: number): bigint {
   const t = ms / 60_000;
-  return BigInt(Math.round(14_200 + 55 * Math.sin(t / 7) + 24 * Math.sin(t / 2.3 + 1) + 9 * Math.sin(t * 1.9)));
+  const ripple = 34 * Math.sin(t / 7) + 18 * Math.sin(t / 2.3 + 1) + 9 * Math.sin(t * 1.9);
+  const drift = 70 * wander(ms, 1.3, 0x11) + 130 * wander(ms, 5, 0x22) + 280 * wander(ms, 19, 0x33) + 620 * wander(ms, 90, 0x44);
+  return BigInt(Math.round(14_200 + ripple + drift));
+}
+
+const SAMPLES = 12;
+
+/** One-hour candles of that price for the `hours` before `now`, the running hour included. */
+export function mockHistory(now: number, hours: number): Candle[] {
+  const first = Math.floor(now / HOUR) - hours;
+  return Array.from({ length: hours + 1 }, (_, i) => {
+    const start = (first + i) * HOUR;
+    const end = Math.min(now, start + HOUR);
+    const prices = Array.from({ length: SAMPLES + 1 }, (_, k) => mockPrice(start + ((end - start) * k) / SAMPLES));
+    const sorted = prices.toSorted((a, b) => Number(a - b));
+    const low = sorted[0];
+    const high = sorted[SAMPLES];
+    // Lots of 0.01 SOL. Hours that move more trade more.
+    const busy = 1.6e6 + 2.2e6 * rng((first + i) ^ 0x701)() + 1.4e4 * Number(high - low);
+    return { start, open: prices[0], high, low, close: prices[SAMPLES], volume: BigInt(Math.round((busy * (end - start)) / HOUR)) };
+  });
 }

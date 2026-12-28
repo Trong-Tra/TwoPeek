@@ -1,49 +1,54 @@
 // Candles built from batches: each batch has one clearing price, so a candle is
-// the open/high/low/close of the batch prices inside it. Rolled batches have no
-// price and are counted, not plotted.
+// the open, high, low and close of the batch prices in its stretch of time.
+// The market keeps one-hour candles; longer ones are put together from those.
 
 export type Tick = {
   /** Batch id. */
   id: bigint;
   price: bigint | null;
   volume: bigint;
+  /** Rolled batches have no price and don't show on the chart. */
   rolled: boolean;
-  /** Warm-up history made on load, before this visit's batches. */
-  warm?: boolean;
 };
+
+export const HOUR = 3_600_000;
 
 export type Candle = {
-  key: bigint;
-  open: bigint | null;
-  high: bigint | null;
-  low: bigint | null;
-  close: bigint | null;
+  /** When it opened, in ms. */
+  start: number;
+  open: bigint;
+  high: bigint;
+  low: bigint;
+  close: bigint;
   volume: bigint;
-  batches: number;
-  rolled: number;
-  warm: boolean;
 };
 
-/** Groups ticks (oldest first) into candles of `per` batches each, by batch id. */
-export function toCandles(ticks: readonly Tick[], per: number): Candle[] {
-  const P = BigInt(per);
+const join = (a: Candle, b: Candle): Candle => ({
+  start: a.start,
+  open: a.open,
+  high: b.high > a.high ? b.high : a.high,
+  low: b.low < a.low ? b.low : a.low,
+  close: b.close,
+  volume: a.volume + b.volume,
+});
+
+/** Adds one price at time `ms` to one-hour candles, oldest first. A late price counts in the newest one. */
+export function addPrice(hours: readonly Candle[], ms: number, price: bigint, volume: bigint): Candle[] {
+  const start = Math.floor(ms / HOUR) * HOUR;
+  const c = { start, open: price, high: price, low: price, close: price, volume };
+  const last = hours[hours.length - 1];
+  return last && start <= last.start ? [...hours.slice(0, -1), join(last, c)] : [...hours, c];
+}
+
+/** Joins one-hour candles into candles of `span` hours, starting at midnight UTC. */
+export function groupHours(hours: readonly Candle[], span: number): Candle[] {
+  const len = span * HOUR;
   const out: Candle[] = [];
-  for (const t of ticks) {
-    const key = t.id / P;
-    let c = out[out.length - 1];
-    if (!c || c.key !== key) {
-      c = { key, open: null, high: null, low: null, close: null, volume: 0n, batches: 0, rolled: 0, warm: true };
-      out.push(c);
-    }
-    c.batches++;
-    c.volume += t.volume;
-    if (!t.warm) c.warm = false;
-    if (t.rolled) c.rolled++;
-    if (t.price === null) continue;
-    if (c.open === null) c.open = t.price;
-    if (c.high === null || t.price > c.high) c.high = t.price;
-    if (c.low === null || t.price < c.low) c.low = t.price;
-    c.close = t.price;
+  for (const h of hours) {
+    const start = Math.floor(h.start / len) * len;
+    const last = out[out.length - 1];
+    if (last?.start === start) out[out.length - 1] = join(last, h);
+    else out.push({ ...h, start });
   }
   return out;
 }

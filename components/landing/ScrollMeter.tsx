@@ -4,9 +4,11 @@
 // pill. The dot you are on stretches into the two leader colours, and hands
 // over to its neighbour as you scroll. It grows gently under the pointer; press or
 // drag it to glide through the page. Beside it a label names the section you are
-// heading for, and phones that can (Android) give a light tick at each one.
-import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+// heading for, and phones that can (Android) give a light tick
+// at each one, also when a finger scrolls the page.
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { tick } from "@/lib/haptics";
 import { linger } from "@/lib/scroll/pace";
 import { marks, page, type Mark } from "./stops";
 import { EASE } from "./type";
@@ -15,6 +17,9 @@ const DOT = 5;
 const LONG = 26;
 
 const PAD = 14;
+
+/** iPhones have no such call, but up to iOS 26.4 they tick when a finger taps one of their switches. */
+const tapsSwitch = () => !("vibrate" in navigator) && "switch" in HTMLInputElement.prototype && matchMedia("(pointer: coarse)").matches;
 
 function Dot({ at, i }: { at: MotionValue<number>; i: number }) {
   const near = useTransform(at, (v) => Math.max(0, 1 - Math.abs(v - i)));
@@ -70,6 +75,22 @@ export function ScrollMeter() {
     if (i < 0) return m.length - 1;
     return i === 0 ? 0 : i - 1 + (y - m[i - 1]) / (m[i] - m[i - 1]);
   });
+  // A finger scrolling the page feels each section go by too. While the bar is held, `follow` does it.
+  const touch = useRef(false);
+  const passed = useRef(0);
+  useEffect(() => {
+    const down = (e: globalThis.PointerEvent) => {
+      touch.current = e.pointerType === "touch" && !bar.current?.contains(e.target as Node);
+    };
+    addEventListener("pointerdown", down, { passive: true, capture: true });
+    return () => removeEventListener("pointerdown", down, true);
+  }, []);
+  useMotionValueEvent(at, "change", (v) => {
+    const i = Math.round(v);
+    if (i === passed.current) return;
+    passed.current = i;
+    if (touch.current) tick();
+  });
   if (stops.length < 2) return null;
 
   /** Names the place under the pointer and, while held, glides there, lingering around each section. */
@@ -85,7 +106,7 @@ export function ScrollMeter() {
     if (next !== aimed.current) {
       aimed.current = next;
       setAim(next);
-      if (go && e.pointerType === "touch") navigator.vibrate?.(12);
+      if (go && e.pointerType === "touch") tick();
     }
     if (!go) return;
     const i = Math.min(stops.length - 2, Math.floor(f));
@@ -143,7 +164,8 @@ export function ScrollMeter() {
           }}
           onPointerLeave={() => setOver(false)}
           onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
+            // A finger is held by what it lands on anyway; taking it over would keep the tap from the switch.
+            if (e.pointerType !== "touch") e.currentTarget.setPointerCapture(e.pointerId);
             setHeld(true);
             follow(e, true);
           }}
@@ -152,11 +174,12 @@ export function ScrollMeter() {
           onPointerCancel={release}
           animate={{ scale: over || held ? 1.5 : 1 }}
           transition={{ type: "spring", stiffness: 130, damping: 20 }}
-          className={`pointer-events-auto origin-right touch-none rounded-full bg-white py-2.5 shadow-[0_0_0_1px_rgb(17_24_29/0.06),0_10px_26px_-14px_rgb(17_24_29/0.45)] ${held ? "cursor-grabbing" : "cursor-grab"}`}
+          className={`pointer-events-auto relative origin-right touch-none before:absolute before:-inset-y-3 before:-left-4 before:-right-2 pointer-fine:before:hidden rounded-full bg-white py-2.5 shadow-[0_0_0_1px_rgb(17_24_29/0.06),0_10px_26px_-14px_rgb(17_24_29/0.45)] ${held ? "cursor-grabbing" : "cursor-grab"}`}
         >
           {stops.map((_, i) => (
             <Dot key={i} at={at} i={i} />
           ))}
+          {tapsSwitch() && <input type="checkbox" tabIndex={-1} ref={(el) => el?.setAttribute("switch", "")} className="absolute inset-0 m-0 size-full cursor-grab touch-none opacity-0" />}
         </motion.div>
       </div>
     </motion.div>

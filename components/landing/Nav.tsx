@@ -22,6 +22,7 @@ function Unroll({ delay, children }: { delay: number; children: ReactNode }) {
 /**
  * One small floating bar in the top right corner, the same on every
  * page: the layout holds it, above the page change, so it never moves.
+ * It is a thin slab: the hard shadow is its 5 px side, not a drop shadow.
  * It drops in as the mark alone, then unrolls. The mark's halves part while the
  * page moves, or under the pointer, and close when it comes to rest.
  */
@@ -60,7 +61,7 @@ export function Nav() {
         initial={{ y: -90 }}
         animate={{ y: 0 }}
         transition={{ delay: 0.15, duration: 0.8, ease: EASE }}
-        className="pointer-events-auto flex h-[52px] items-center rounded-full bg-white px-1.5 text-text shadow-[0_0_0_1px_color-mix(in_srgb,var(--text)_11%,transparent),0_2px_6px_color-mix(in_srgb,var(--text)_7%,transparent),0_16px_34px_-14px_color-mix(in_srgb,var(--text)_42%,transparent)]"
+        className="pointer-events-auto flex h-[52px] items-center rounded-full bg-white px-1.5 text-text shadow-[0_5px_0_var(--steel)]"
       >
         <Link href="/" className="flex items-center" aria-label="TwoPeek home" onPointerEnter={() => hold(true)} onPointerLeave={() => hold(false)}>
           <KeyholeMark gap={gap} className="mx-2 h-6" />

@@ -14,8 +14,8 @@ describe("market engine", () => {
     expect(m.ticks).toHaveLength(0);
     m = onSlot(m, S, slot(1000));
     expect(m.ticks.length).toBeGreaterThan(100);
-    // Everything before this visit's first closed batch is warm-up.
-    expect(m.ticks.slice(0, -1).every((t) => t.warm)).toBe(true);
+    // The newest candle carries the newest price.
+    expect(m.hours.at(-1)?.close).toBe(m.ticks.findLast((t) => t.price !== null)?.price);
   });
 
   it("settles each batch at the end of its reveal", () => {

@@ -1,10 +1,7 @@
-"use client";
-
 // The studio every 3D object is shot in: one canvas set-up, one light rig,
 // one glossy material. Keeps itself smooth by lowering its own resolution.
-import { createRoot, extend, useFrame, useThree, type ReconcilerRoot } from "@react-three/fiber";
-import type { MotionValue } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { palette } from "@/lib/palette";
 import { lerp } from "./timeline";
@@ -67,7 +64,8 @@ function Lights({ dark }: { dark?: () => number }) {
     if (key.current) key.current.intensity = lerp(2.2, 1.3, d);
     if (wall.current) wall.current.opacity = 0.1 * (1 - d);
     // Sixty shadows a second are enough, also on a faster screen.
-    if (clock.elapsedTime - shot.current > 0.012) {
+    // The clock starts over whenever the scene comes back on screen.
+    if (Math.abs(clock.elapsedTime - shot.current) > 0.012) {
       gl.shadowMap.needsUpdate = true;
       shot.current = clock.elapsedTime;
     }
@@ -79,9 +77,9 @@ function Lights({ dark }: { dark?: () => number }) {
         position={[-2.6, 5, 9]}
         intensity={2.2}
         castShadow
-        shadow-mapSize={[768, 768]}
-        shadow-radius={4}
-        shadow-blurSamples={8}
+        shadow-mapSize={[384, 384]}
+        shadow-radius={2}
+        shadow-blurSamples={6}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       >
@@ -96,7 +94,7 @@ function Lights({ dark }: { dark?: () => number }) {
 }
 
 /** Gets everything onto the graphics card in the background, so the first frame never holds up the page. */
-function Warm({ onReady }: { onReady: (ready: true) => void }) {
+function Warm({ onReady }: { onReady: () => void }) {
   const [gl, scene, camera] = [useThree((s) => s.gl), useThree((s) => s.scene), useThree((s) => s.camera)];
   useLayoutEffect(() => {
     let gone = false;
@@ -104,7 +102,7 @@ function Warm({ onReady }: { onReady: (ready: true) => void }) {
     Object.assign(gl.debug, { checkShaderErrors: process.env.NODE_ENV !== "production" });
     const photo = reflections(gl);
     Object.assign(scene, { environment: photo.texture });
-    gl.compileAsync(scene, camera).then(() => !gone && onReady(true));
+    gl.compileAsync(scene, camera).then(() => !gone && onReady());
     return () => {
       gone = true;
       photo.dispose();
@@ -140,56 +138,98 @@ function Pace({ dpr, full, set }: { dpr: number; full: number; set: (dpr: number
   return null;
 }
 
+/** A number the page moves. */
+export type Follow = { get: () => number };
 /** What every scene gets from the page. */
-export type SceneProps = { p: MotionValue<number>; still: boolean };
+export type SceneProps = { p: Follow; still: boolean };
 
-export function Studio({ active, dark, children }: { active: boolean; dark?: () => number; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const root = useRef<ReconcilerRoot<HTMLCanvasElement> | null>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [ready, setReady] = useState(false);
-  const [full] = useState(() => Math.min(window.devicePixelRatio, 1.5));
-  const [dpr, setDpr] = useState(full);
+export type Canvas3D = HTMLCanvasElement | OffscreenCanvas;
+export type Size = { width: number; height: number };
+export type Studio = { resize: (size: Size) => void; setActive: (active: boolean) => void; close: () => void };
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const canvas = document.createElement("canvas");
-    canvas.style.display = "block";
-    el.append(canvas);
-    root.current = createRoot(canvas);
-    const watch = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
-    watch.observe(el);
-    return () => {
-      watch.disconnect();
-      root.current?.unmount();
-      root.current = null;
-      canvas.remove();
-    };
-  }, []);
+/**
+ * Shortest time between two frames of a steady scene, in ms. A 144 Hz screen
+ * then shows one every second refresh, evenly, and the graphics card has time
+ * left for the page. Without it both stumble. Screens up to 100 Hz get every frame.
+ */
+const EVEN = 9.5;
 
-  useEffect(() => {
-    const r = root.current;
-    if (!r || !size?.width || !size.height) return;
-    r.configure({
-      size: { ...size, top: 0, left: 0 },
-      shadows: { type: THREE.VSMShadowMap, autoUpdate: false },
-      // Off screen it draws once, so it is there before you arrive.
-      frameloop: !ready ? "never" : active ? "always" : "demand",
-      dpr,
-      // The usual film look greys strong colours; this one keeps them.
-      gl: { antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
-      camera: { fov: 30, near: 1, far: 40, position: [0, 0, 14] },
-    });
-    r.render(
+type Setup = {
+  canvas: Canvas3D;
+  size: Size;
+  dpr: number;
+  active: boolean;
+  dark?: () => number;
+  /** For a scene too heavy for every refresh of a fast screen: see `EVEN`. */
+  steady?: boolean;
+  scene: ReactNode;
+  onFail: () => void;
+};
+
+/** Opens the studio on a canvas and keeps drawing one scene in it. */
+export function openStudio({ canvas, size, dpr: full, active, dark, steady = false, scene, onFail }: Setup): Studio {
+  const root = createRoot(canvas);
+  const now = { size, active, ready: false, dpr: full, closed: false };
+  let next = 0;
+  let [drawn, seconds] = [0, 0];
+  const onReady = () => {
+    now.ready = true;
+    draw();
+  };
+  const setDpr = (dpr: number) => {
+    now.dpr = dpr;
+    draw();
+  };
+  const draw = () => {
+    if (now.closed || !now.size.width || !now.size.height) return;
+    root
+      .configure({
+        size: { ...now.size, top: 0, left: 0 },
+        shadows: { type: THREE.VSMShadowMap, autoUpdate: false },
+        // Off screen it draws once, so it is there before you arrive.
+        frameloop: !now.ready ? "never" : now.active ? (steady ? "never" : "always") : "demand",
+        dpr: now.dpr,
+        // The usual film look greys strong colours; this one keeps them.
+        gl: { antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
+        camera: { fov: 30, near: 1, far: 40, position: [0, 0, 14] },
+      })
+      .catch(onFail);
+    const store = root.render(
       <>
         <Lights dark={dark} />
-        {children}
-        <Warm onReady={setReady} />
-        {active && ready && <Pace dpr={dpr} full={full} set={setDpr} />}
+        {scene}
+        <Warm onReady={onReady} />
+        {now.active && now.ready && <Pace dpr={now.dpr} full={full} set={setDpr} />}
       </>,
     );
-  }, [size, ready, active, dpr, full, dark, children]);
-
-  return <div ref={box} className="absolute inset-0 overflow-hidden" />;
+    cancelAnimationFrame(next);
+    if (!steady || !now.active || !now.ready) return;
+    const tick = (time: number) => {
+      next = requestAnimationFrame(tick);
+      if (time - drawn < EVEN) return;
+      // Its own clock, so time spent off screen or resizing never makes it jump.
+      seconds += Math.min(time - drawn, 100) / 1000;
+      drawn = time;
+      store.getState().advance(seconds);
+    };
+    next = requestAnimationFrame(tick);
+  };
+  draw();
+  return {
+    resize: (next) => {
+      if (next.width === now.size.width && next.height === now.size.height) return;
+      now.size = next;
+      draw();
+    },
+    setActive: (next) => {
+      if (next === now.active) return;
+      now.active = next;
+      draw();
+    },
+    close: () => {
+      now.closed = true;
+      cancelAnimationFrame(next);
+      root.unmount();
+    },
+  };
 }

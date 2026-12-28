@@ -6,6 +6,7 @@
 // price. The batch can be pulled longer. Plays once, then it's yours.
 import { motion, useInView, useMotionTemplate, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { tick } from "@/lib/haptics";
 import { rng } from "@/lib/rng";
 import { sandwich } from "@/lib/story/sandwich";
 import { Count } from "./Count";
@@ -72,7 +73,9 @@ export function Sandwich() {
     if (!box) return;
     const far = (Math.abs(e.clientX - box.left - box.width / 2) / box.width) * 2 * SPAN;
     reach.set(Math.max(0.9, Math.min(SPAN, far)));
-    setK(Math.max(1, Math.min(SPAN, Math.round(far))));
+    const next = Math.max(1, Math.min(SPAN, Math.round(far)));
+    if (next !== k && e.pointerType === "touch") tick();
+    setK(next);
   };
   const drop = () => {
     setHeld(false);

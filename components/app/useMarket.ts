@@ -6,7 +6,7 @@
 // public/data/pools.<source>.json; without it, SOL/USDC alone.
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
-import { mockPrice } from "@/lib/feed/mock";
+import { mockHistory, mockPrice } from "@/lib/feed/mock";
 import { fetchAccount } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
@@ -14,6 +14,8 @@ import { decodePriceUpdate, toCents } from "@/lib/market/pyth";
 import { feedCluster, feedIsMock, feedReplay, feedRpc } from "@/components/feed/useFeed";
 
 const PRICE_MS = 4000;
+/** Enough for a wide chart of 8-hour candles. */
+const HISTORY_HOURS = 1500;
 /** The pair a caller gets when it names none. */
 export const DEFAULT_PAIR = FALLBACK[0].pair;
 
@@ -52,7 +54,9 @@ async function loadDefs() {
 async function pollPrice(d: MarketDef) {
   if (feedIsMock()) {
     const now = Date.now();
-    set(d.pair, onPrice(get(d.pair), S, mockPrice(now), Math.floor(now / 1000)));
+    let m = get(d.pair);
+    if (!m.hours.length) m = { ...m, hours: mockHistory(now, HISTORY_HOURS) };
+    set(d.pair, onPrice(m, S, mockPrice(now), Math.floor(now / 1000)));
     return;
   }
   try {

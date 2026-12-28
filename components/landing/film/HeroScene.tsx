@@ -1,21 +1,17 @@
-"use client";
-
 // Hero object: the logo as the thing it stands for. A white door in two leaves
 // with a keyhole cut through both; behind it a room, blue on the first leader's
 // side, aqua on the second's, with a wall between them. Each side holds half of
-// what is in there: your order comes apart into two halves, one in each room,
-// and is whole again only when both leaves open and the orders come out.
+// the orders, and they come together only when both leaves open.
 import { useFrame, useThree } from "@react-three/fiber";
-import type { MotionValue } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
-import { Studio, VIEW_H, type SceneProps } from "./Studio";
+import { VIEW_H, type Follow, type SceneProps } from "./Studio";
 import { keys, lerp, ramp } from "./timeline";
 
-const COUNT = 46;
+const COUNT = 45;
 /** Half the door's width, half its height, the room's depth, a leaf's thickness. */
 const [W, H, D, LEAF] = [1.62, 2.12, 1.5, 0.2];
 const ROUND = 0.3;
@@ -34,9 +30,6 @@ const OPENING = [
   [9, 1],
   [LOOP, 1],
 ] as const;
-
-/** How far each half of your order sits from the wall, and how far it turns its cut face to you. */
-const [APART, TURN] = [0.13, 0.1];
 
 /** The right half of the keyhole, from the logo: a round top on a widening foot. */
 const HOLE = { r: 0.8, y: 0.44, neck: 0.33, neckY: -0.29, foot: 0.655, footY: -1.27 };
@@ -69,30 +62,6 @@ function leafGeometry() {
   g.setAttribute("cut", new THREE.BufferAttribute(cut, 1));
   // Hung on its outer edge.
   g.translate(-W, 0, 0);
-  return g;
-}
-
-/** The right half of a ball, with a soft edge around its flat cut face. */
-function halfBall() {
-  const [r, e] = [1, 0.015];
-  const pts = [new THREE.Vector2(0, 0)];
-  for (let i = 0; i <= 6; i++) {
-    const a = -Math.PI / 2 + (i / 6) * (Math.PI / 2);
-    pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, e + Math.sin(a) * e));
-  }
-  for (let i = 1; i <= 24; i++) {
-    const a = (i / 24) * (Math.PI / 2);
-    pts.push(new THREE.Vector2(Math.max(0, Math.cos(a) * r), e + Math.sin(a) * (r - e)));
-  }
-  // Turned around y, then laid on its side so the cut faces -x.
-  const g = new THREE.LatheGeometry(pts, 48).rotateZ(-Math.PI / 2);
-  // The cut is a shade lighter than the skin, so it shows as a cut.
-  const at = g.getAttribute("position");
-  const [skin, cut] = [new THREE.Color(palette.you), new THREE.Color(palette.muted)];
-  const tone = new Float32Array(at.count * 3);
-  for (let i = 0; i < at.count; i++) (at.getX(i) < 0.004 ? cut : skin).toArray(tone, i * 3);
-  g.setAttribute("color", new THREE.BufferAttribute(tone, 3));
-
   return g;
 }
 
@@ -186,31 +155,29 @@ function buildCloud() {
     const size = 0.11 + Math.pow(r(), 2) * 0.13;
     const side = i % 2 ? 1 : -1;
     return {
-      you: i === 0,
-      r: i === 0 ? 0.34 : size,
+      r: size,
       push: new THREE.Vector3(),
-      // Its place in the room, on one leader's side; yours sits across the wall.
-      home: i === 0 ? new THREE.Vector3(0, 0.42, -0.62) : new THREE.Vector3(side * (0.3 + r() * 1.05), -1.75 + r() * 3.5, -D + 0.28 + r() * 0.85),
-      out: i === 0 ? new THREE.Vector3(0, 0.15, 1.25) : new THREE.Vector3(Math.cos(a) * d, -2 + r() * 4.1, 0.9 + Math.sin(a) * d * 0.5),
+      // Its place in the room, on one leader's side.
+      home: new THREE.Vector3(side * (0.3 + r() * 1.05), -1.75 + r() * 3.5, -D + 0.28 + r() * 0.85),
+      out: new THREE.Vector3(Math.cos(a) * d, -2 + r() * 4.1, 0.9 + Math.sin(a) * d * 0.5),
     };
   });
 }
 
 /** For the closing: how far the door has shut, and how far you are through it, both 0..1. */
-type Closing = { shut: MotionValue<number>; through: MotionValue<number> };
+type Closing = { shut: Follow; through: Follow };
 
-function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
+/** `pointer` is where the mouse is in the window, each way from -1 to 1. */
+export function Door({ p, still, closing, pointer }: SceneProps & { closing?: Closing; pointer: { x: number; y: number } }) {
   const { size } = useThree();
   const root = useRef<THREE.Group>(null);
   const left = useRef<THREE.Group>(null);
   const right = useRef<THREE.Group>(null);
   const wall = useRef<THREE.Group>(null);
   const orders = useRef<THREE.InstancedMesh>(null);
-  const yours = useRef<(THREE.Mesh | null)[]>([]);
   const tilt = useRef({ x: 0, y: 0 });
-  const pointer = useRef({ x: 0, y: 0 });
 
-  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), stop: stopGeometry(), rooms: SIDES.map((c) => roomGeometry(c.tone, c.deep)), half: halfBall() }), []);
+  const geo = useMemo(() => ({ leaf: leafGeometry(), box: caseGeometry(), stop: stopGeometry(), rooms: SIDES.map((c) => roomGeometry(c.tone, c.deep))}), []);
   const mats = useMemo(() => ({ leaves: SIDES.map((c) => leafMaterial(c.tone)), room: roomMaterial() }), []);
   const cloud = useMemo(() => buildCloud(), []);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), o: new THREE.Vector3(), s: new THREE.Vector3(), q: new THREE.Quaternion(), hand: new THREE.Vector3(), d: new THREE.Vector3() }), []);
@@ -222,20 +189,6 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     },
     [geo, mats],
   );
-  useEffect(() => {
-    const c = new THREE.Color();
-    cloud.forEach((q, i) => orders.current?.setColorAt(i, c.set(q.you ? palette.you : "#ffffff")));
-    if (orders.current?.instanceColor) orders.current.instanceColor.needsUpdate = true;
-  }, [cloud]);
-  useEffect(() => {
-    if (still) return;
-    const move = (e: PointerEvent) => {
-      pointer.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
-    };
-    addEventListener("pointermove", move, { passive: true });
-    return () => removeEventListener("pointermove", move);
-  }, [still]);
-
   useFrame((state, dt) => {
     const [G, L, R, P, O] = [root.current, left.current, right.current, wall.current, orders.current];
     if (!G || !L || !R || !P || !O) return;
@@ -251,8 +204,8 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     const out = closing ? 1 - ramp(still ? 1 : closing.shut.get(), 0, 0.7) : ramp(open, 0.3, 1);
 
     const k = 1 - Math.exp(-dt * 4);
-    tilt.current.x += (pointer.current.y * 0.14 - tilt.current.x) * k;
-    tilt.current.y += (pointer.current.x * 0.34 - tilt.current.y) * k;
+    tilt.current.x += (pointer.y * 0.14 - tilt.current.x) * k;
+    tilt.current.y += (pointer.x * 0.34 - tilt.current.y) * k;
     const home = closing
       ? { x: 0, y: wide ? -0.68 : 0.3, s: (wide ? 0.9 : 0.86) * Math.min(1, viewW / 5) }
       : { x: wide ? viewW * 0.3 : 0, y: wide ? -1.36 : -1.75, s: (wide ? 1.1 : 0.92) * Math.min(1, viewW / 5) };
@@ -268,7 +221,7 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
     P.scale.z = Math.max(1 - ramp(open, 0, 0.45), 1e-3);
     G.updateMatrixWorld(true);
     // The pointer just in front of the door, in its own space.
-    const hand = G.worldToLocal(tmp.hand.set((pointer.current.x * viewW) / 2, (-pointer.current.y * VIEW_H) / 2, 1.2));
+    const hand = G.worldToLocal(tmp.hand.set((pointer.x * viewW) / 2, (-pointer.y * VIEW_H) / 2, 1.2));
 
     cloud.forEach((q, i) => {
       const { o } = tmp;
@@ -284,9 +237,9 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
       // Straight ahead through the doorway first, then wide.
       o.x = lerp(q.home.x, o.x, f * f);
       o.y = lerp(q.home.y, o.y, f * f);
-      if (!q.you) o.x += Math.sin(t * 0.6 + i * 1.7) * sway * (1 + f);
+      o.x += Math.sin(t * 0.6 + i * 1.7) * sway * (1 + f);
       o.y += Math.sin(t * 0.8 + i) * sway * (1 + f);
-      if (!q.you && !still) {
+      if (!still) {
         const d = tmp.d.subVectors(o, hand);
         d.z *= 0.4;
         const far = d.length();
@@ -294,20 +247,8 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         q.push.lerp(d, 1 - Math.exp(-dt * 7));
         o.add(q.push);
       }
-      // In two while it is inside, whole before it leaves the doorway.
-      const split = q.you ? 1 - ramp(f, 0, 0.4) : 0;
-      if (q.you) {
-        yours.current.forEach((h, j) => {
-          if (!h) return;
-          const s = j ? 1 : -1;
-          h.visible = split > 0;
-          h.position.set(o.x + s * APART * split, o.y, o.z);
-          h.rotation.set(0, s * TURN * split, 0);
-          h.scale.set(s * q.r, q.r, q.r);
-        });
-      }
       G.localToWorld(o);
-      tmp.m.compose(o, tmp.q, tmp.s.setScalar(split > 0 ? 1e-5 : q.r * G.scale.x));
+      tmp.m.compose(o, tmp.q, tmp.s.setScalar(q.r * G.scale.x));
       O.setMatrixAt(i, tmp.m);
     });
     O.instanceMatrix.needsUpdate = true;
@@ -333,18 +274,6 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
             </mesh>
           ))}
         </group>
-        {[0, 1].map((i) => (
-          <mesh
-            key={i}
-            geometry={geo.half}
-            castShadow
-            ref={(el) => {
-              yours.current[i] = el;
-            }}
-          >
-            <meshStandardMaterial vertexColors roughness={0.24} side={THREE.DoubleSide} />
-          </mesh>
-        ))}
         <group ref={left} position-x={-W}>
           <mesh geometry={geo.leaf} material={mats.leaves[0]} scale={[-1, 1, 1]} castShadow receiveShadow />
         </group>
@@ -357,13 +286,5 @@ function Door({ p, still, closing }: SceneProps & { closing?: Closing }) {
         <meshStandardMaterial roughness={0.24} />
       </instancedMesh>
     </>
-  );
-}
-
-export default function HeroScene({ active, ...props }: SceneProps & { active: boolean; closing?: Closing }) {
-  return (
-    <Studio active={active}>
-      <Door {...props} />
-    </Studio>
   );
 }
