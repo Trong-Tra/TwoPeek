@@ -2,8 +2,10 @@
 // quick between two. The reader keeps full control, and a scroll that simply
 // runs out tends to end near a section. Nothing pulls the page anywhere.
 
-/** 0 is an even speed. At 0.8 the page moves at 0.2x in place and 1.8x halfway between. */
+/** How much the progress bar lingers around a section. 0 is an even speed. */
 const LINGER = 0.8;
+/** The same for the wheel and keys: 0.6x in place and 1.4x halfway between. Any slower and the first notch hardly shows. */
+const WHEEL = 0.4;
 
 /** Even progress between two sections, 0..1, turned into paced progress. */
 export const linger = (t: number, amount = LINGER) => t - (amount * Math.sin(2 * Math.PI * t)) / (2 * Math.PI);
@@ -30,7 +32,7 @@ export function pace(y: number, delta: number, stops: readonly number[], view: n
     const i = dir > 0 ? s.findIndex((v) => v > at) - 1 : s.findLastIndex((v) => v < at);
     const [from, long] = [s[i], s[i + 1] - s[i]];
     // A long stretch has more to read in the middle, so its pace is more even.
-    const amount = LINGER * Math.min(1, (1.3 * view) / long);
+    const amount = WHEEL * Math.min(1, (1.3 * view) / long);
     const t = even((at - from) / long, amount);
     const next = t + left / long;
     if (next > 0 && next < 1) return from + long * linger(next, amount);
@@ -39,6 +41,12 @@ export function pace(y: number, delta: number, stops: readonly number[], view: n
   }
   return at;
 }
+
+/**
+ * One frame of the page after the wheel. It is off at full speed on the very
+ * first frame and only its end is eased, so the page never trails the hand.
+ */
+export const chase = (x: number, goal: number, dt: number, rate = 12) => goal + (x - goal) * Math.exp(-rate * dt);
 
 /** One frame of a critically damped spring: speeds up, slows down, never overshoots from rest. */
 export function glide(x: number, v: number, goal: number, dt: number, stiffness = 9.1): { x: number; v: number } {
