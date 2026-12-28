@@ -39,3 +39,18 @@ export const RUN_CODE = `npm install
 npm run dev # http://localhost:3000/docs`;
 
 export const PROGRAM_ID = "7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA";
+
+export const EVENT_CODE = `event: slot
+data: {
+  "slot": 9001, "parent": 9000, "root": 8969,
+  "turn": 2250, "leader": "7xKq…9fP2", "skipped": [],
+  "schedule": { "leaderSpan": 4, "perLeader": 2, "revealLen": 2 },
+  "target": {
+    "id": 2251, "commitStart": 9002, "commitEnd": 9006, "revealEnd": 9008,
+    "leaders": ["7xKq…9fP2", "3mWz…Lq8c"], "phase": "commit"
+  },
+  "ended": [
+    { "id": 2249, "commitStart": 8994, "commitEnd": 8998, "revealEnd": 9000,
+      "turns": 2, "result": "settles" }
+  ]
+}`;

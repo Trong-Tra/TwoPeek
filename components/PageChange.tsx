@@ -21,6 +21,9 @@ type Point = { x: number; y: number };
 /** Browsers keep their back and forward buttons at the top left. */
 const BROWSER_BUTTONS: Point = { x: 40, y: 0 };
 
+/** Moving between two pages of the docs is reading on, not changing place: no cover. */
+const within = (from: string, to: string) => from.startsWith("/docs") && to.startsWith("/docs");
+
 /** What the next page is called. */
 const nextPage = (path: string, hash: string) => {
   if (path.startsWith("/app")) return "Swap";
@@ -89,6 +92,7 @@ export function PageChange() {
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still()) return;
       const a = e.target instanceof Element ? e.target.closest("a") : null;
       if (!a || a.target || a.hasAttribute("download") || a.origin !== location.origin || a.pathname === location.pathname) return;
+      if (within(location.pathname, a.pathname)) return;
       e.preventDefault();
       e.stopPropagation();
       if (busy) return;
@@ -109,7 +113,7 @@ export function PageChange() {
         if (covering) e.stopImmediatePropagation();
         return;
       }
-      if (location.pathname === shown.current) return;
+      if (location.pathname === shown.current || within(shown.current, location.pathname)) return;
       e.stopImmediatePropagation();
       void pass(
         BROWSER_BUTTONS,
