@@ -26,7 +26,7 @@ wss to `api.mainnet-beta.solana.com` (`slotSubscribe`, Blood's TLS), `getSlotLea
 
 | What | Result |
 |---|---|
-| Events | 2,205 in 8 min (~276 a minute, one per slot, ~435 ms each) |
+| Events | 2,205 in 8 min (~276 a minute, one per slot, ~217 ms each) |
 | Reconnects | 0 (one `connected` line in the log) |
 | Memory | 13.6 MB RSS at minute 1, then flat at 12.0–12.1 MB |
 | In Docker (linux/arm64, debian-slim) | 2.2 MiB, wss to devnet with the system roots; image 107 MB |
