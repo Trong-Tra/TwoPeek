@@ -1,10 +1,11 @@
 // The studio every 3D object is shot in: one canvas set-up, one light rig,
 // one glossy material. Keeps itself smooth by lowering its own resolution.
 import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { palette } from "@/lib/palette";
 import { lerp } from "./timeline";
+import { wallGeometry, wallMaterial } from "./wall";
 
 // Only what the scenes use: naming the parts keeps the rest of three out of the download.
 extend({
@@ -17,7 +18,6 @@ extend({
   MeshStandardMaterial: THREE.MeshStandardMaterial,
   OrthographicCamera: THREE.OrthographicCamera,
   PlaneGeometry: THREE.PlaneGeometry,
-  ShadowMaterial: THREE.ShadowMaterial,
   SphereGeometry: THREE.SphereGeometry,
 });
 
@@ -56,13 +56,18 @@ function reflections(gl: THREE.WebGLRenderer) {
 
 function Lights({ dark }: { dark?: () => number }) {
   const key = useRef<THREE.DirectionalLight>(null);
-  const wall = useRef<THREE.ShadowMaterial>(null);
+  const wall = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.ShadowMaterial>>(null);
+  const back = useMemo(() => ({ geometry: wallGeometry(), material: wallMaterial(palette.ink) }), []);
+  useEffect(() => () => Object.values(back).forEach((x) => x.dispose()), [back]);
   const shot = useRef(-1);
   useFrame(({ scene, gl, clock }) => {
     const d = dark?.() ?? 0;
     scene.environmentIntensity = lerp(0.85, 0.42, d);
     if (key.current) key.current.intensity = lerp(2.2, 1.3, d);
-    if (wall.current) wall.current.opacity = 0.1 * (1 - d);
+    if (wall.current) {
+      wall.current.material.opacity = 0.1 * (1 - d);
+      wall.current.visible = d < 1;
+    }
     // Sixty shadows a second are enough, also on a faster screen.
     // The clock starts over whenever the scene comes back on screen.
     if (Math.abs(clock.elapsedTime - shot.current) > 0.012) {
@@ -85,10 +90,7 @@ function Lights({ dark }: { dark?: () => number }) {
       >
         <orthographicCamera attach="shadow-camera" args={[-8, 8, 7, -7, 1, 24]} />
       </directionalLight>
-      <mesh position={[0, 0, -3.4]} receiveShadow>
-        <planeGeometry args={[60, 30]} />
-        <shadowMaterial ref={wall} color={palette.ink} transparent opacity={0.1} />
-      </mesh>
+      <mesh ref={wall} position={[0, 0, -3.4]} geometry={back.geometry} material={back.material} frustumCulled={false} receiveShadow />
     </>
   );
 }
@@ -114,9 +116,10 @@ function Warm({ onReady }: { onReady: () => void }) {
 /**
  * Sharpness gives way before smoothness: every second and a half of slow frames
  * takes a step down. If the step doesn't help, the resolution wasn't what held
- * it up (a battery saver, a busy computer), so full sharpness comes back.
+ * it up (a battery saver, a busy computer), so full sharpness comes back and
+ * the scene takes fewer frames instead, which leaves the page its share.
  */
-function Pace({ dpr, full, set }: { dpr: number; full: number; set: (dpr: number) => void }) {
+function Pace({ dpr, full, set, ease }: { dpr: number; full: number; set: (dpr: number) => void; ease: () => void }) {
   const seen = useRef({ frames: 0, time: 0, before: 0, settled: false });
   useFrame((_, dt) => {
     const s = seen.current;
@@ -129,8 +132,9 @@ function Pace({ dpr, full, set }: { dpr: number; full: number; set: (dpr: number
     [s.frames, s.time] = [0, 0];
     if (s.before && rate < s.before * 1.1) {
       s.settled = true;
+      ease();
       set(full);
-    } else if (rate < 48 && dpr > 0.75) {
+    } else if (rate < 40 && dpr > 0.75) {
       s.before = rate;
       set(Math.max(0.75, dpr - 0.25));
     } else s.before = 0;
@@ -145,14 +149,18 @@ export type SceneProps = { p: Follow; still: boolean };
 
 export type Canvas3D = HTMLCanvasElement | OffscreenCanvas;
 export type Size = { width: number; height: number };
-export type Studio = { resize: (size: Size) => void; setActive: (active: boolean) => void; close: () => void };
+export type Studio = { resize: (size: Size) => void; setActive: (active: boolean) => void; setScrolling: (on: boolean) => void; close: () => void };
 
 /**
- * Shortest time between two frames of a steady scene, in ms. A 144 Hz screen
+ * Shortest time between two frames of a scene, in ms. A 144 Hz screen
  * then shows one every second refresh, evenly, and the graphics card has time
  * left for the page. Without it both stumble. Screens up to 100 Hz get every frame.
  */
 const EVEN = 9.5;
+/** While the page scrolls it goes first: every third refresh at 144 Hz, still every one at 60. */
+const SCROLLING = 15.5;
+/** On a computer too busy to keep up, a slower even pace beats a fast uneven one. */
+const BUSY = 30;
 
 type Setup = {
   canvas: Canvas3D;
@@ -160,16 +168,14 @@ type Setup = {
   dpr: number;
   active: boolean;
   dark?: () => number;
-  /** For a scene too heavy for every refresh of a fast screen: see `EVEN`. */
-  steady?: boolean;
   scene: ReactNode;
   onFail: () => void;
 };
 
 /** Opens the studio on a canvas and keeps drawing one scene in it. */
-export function openStudio({ canvas, size, dpr: full, active, dark, steady = false, scene, onFail }: Setup): Studio {
+export function openStudio({ canvas, size, dpr: full, active, dark, scene, onFail }: Setup): Studio {
   const root = createRoot(canvas);
-  const now = { size, active, ready: false, dpr: full, closed: false };
+  const now = { size, active, ready: false, dpr: full, closed: false, scrolling: false, busy: false };
   let next = 0;
   let [drawn, seconds] = [0, 0];
   const onReady = () => {
@@ -180,6 +186,9 @@ export function openStudio({ canvas, size, dpr: full, active, dark, steady = fal
     now.dpr = dpr;
     draw();
   };
+  const ease = () => {
+    now.busy = true;
+  };
   const draw = () => {
     if (now.closed || !now.size.width || !now.size.height) return;
     root
@@ -187,7 +196,7 @@ export function openStudio({ canvas, size, dpr: full, active, dark, steady = fal
         size: { ...now.size, top: 0, left: 0 },
         shadows: { type: THREE.VSMShadowMap, autoUpdate: false },
         // Off screen it draws once, so it is there before you arrive.
-        frameloop: !now.ready ? "never" : now.active ? (steady ? "never" : "always") : "demand",
+        frameloop: !now.ready ? "never" : now.active ? "never" : "demand",
         dpr: now.dpr,
         // The usual film look greys strong colours; this one keeps them.
         gl: { antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping },
@@ -199,14 +208,14 @@ export function openStudio({ canvas, size, dpr: full, active, dark, steady = fal
         <Lights dark={dark} />
         {scene}
         <Warm onReady={onReady} />
-        {now.active && now.ready && <Pace dpr={now.dpr} full={full} set={setDpr} />}
+        {now.active && now.ready && <Pace dpr={now.dpr} full={full} set={setDpr} ease={ease} />}
       </>,
     );
     cancelAnimationFrame(next);
-    if (!steady || !now.active || !now.ready) return;
+    if (!now.active || !now.ready) return;
     const tick = (time: number) => {
       next = requestAnimationFrame(tick);
-      if (time - drawn < EVEN) return;
+      if (time - drawn < (now.busy ? BUSY : now.scrolling ? SCROLLING : EVEN)) return;
       // Its own clock, so time spent off screen or resizing never makes it jump.
       seconds += Math.min(time - drawn, 100) / 1000;
       drawn = time;
@@ -225,6 +234,9 @@ export function openStudio({ canvas, size, dpr: full, active, dark, steady = fal
       if (next === now.active) return;
       now.active = next;
       draw();
+    },
+    setScrolling: (on) => {
+      now.scrolling = on;
     },
     close: () => {
       now.closed = true;

@@ -8,7 +8,7 @@
 // Mark a section's place with data-stop; CSS scroll-margin-top shifts it.
 import { MotionConfig, cancelFrame, frame, useReducedMotion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { glide, pace } from "@/lib/scroll/pace";
+import { chase, glide, pace } from "@/lib/scroll/pace";
 import { findStops, limit, page, topOf } from "./stops";
 
 /** Wheel input is stretched a little, since most of it is spent near sections. */
@@ -20,6 +20,8 @@ function start(): () => void {
   let v = 0;
   let goal = x;
   let moving = false;
+  // Links and the progress bar start gently; the wheel and keys answer at once.
+  let gentle = false;
   let last = -1e3; // time of the last input
   let stops: number[] = [];
 
@@ -32,11 +34,15 @@ function start(): () => void {
     if (now - last > 400) stops = findStops();
     last = now;
     if (!moving) x = goal = scrollY;
+    gentle = false;
+    v = 0;
     go(pace(goal, delta, stops, innerHeight));
   };
   const tick = ({ delta }: { delta: number }) => {
     if (!moving) return;
-    ({ x, v } = glide(x, v, goal, Math.min(delta, 50) / 1000));
+    const dt = Math.min(delta, 50) / 1000;
+    if (gentle) ({ x, v } = glide(x, v, goal, dt));
+    else x = chase(x, goal, dt);
     if (Math.abs(x - goal) < 0.4 && Math.abs(v) < 8) {
       x = goal;
       v = 0;
@@ -74,6 +80,7 @@ function start(): () => void {
   const jump = page.to;
   page.to = (y) => {
     if (!moving) x = scrollY;
+    gentle = true;
     go(y);
   };
   // Anything else that moves the page (touch, focus, find in page) wins.

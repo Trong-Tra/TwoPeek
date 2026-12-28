@@ -5,6 +5,7 @@
 import { useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BLOOD } from "@/lib/blood";
+import { SLOT_MS } from "@/lib/questions";
 import { Rise, Words } from "../Reveal";
 import { CORNER, GUTTER, H2, LEAD, SCREEN } from "../type";
 import { BloodMark } from "./Mark";
@@ -19,13 +20,16 @@ const S = ({ children }: { children: ReactNode }) => <span style={{ color: BLOOD
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 const BEAT_MS = 700;
 
+/** The stamp's edge, uneven by a pixel or so. */
+const INK = "polygon(0% 0.2px, 18% 0.5px, 35% 0.4px, 52% 0.5px, 70% 0.5px, 86% 0.1px, calc(100% - 0.0px) 0%, calc(100% - 0.8px) 22%, calc(100% - 0.2px) 45%, calc(100% - 0.2px) 68%, calc(100% - 0.9px) 88%, 100% calc(100% - 0.4px), 82% calc(100% - 0.8px), 64% calc(100% - 0.4px), 47% calc(100% - 0.6px), 30% calc(100% - 0.1px), 14% calc(100% - 0.6px), 0.8px 100%, 0.5px 78%, 0.7px 55%, 0.6px 33%, 0.1px 14%)";
+
 /** Their red stamp behind a piece of code, edges like ink on paper. */
 function Stamp({ on, children }: { on: boolean; children: ReactNode }) {
   return (
     <span className="relative isolate -mx-[0.4ch] px-[0.4ch]">
       <span
         className={`absolute inset-x-0 inset-y-[0.1em] -z-10 origin-left transition-transform duration-300 ease-out ${on ? "scale-x-100" : "scale-x-0"}`}
-        style={{ background: BLOOD.red, filter: "url(#blood-ink)" }}
+        style={{ background: BLOOD.red, clipPath: INK }}
       />
       {children}
     </span>
@@ -82,7 +86,7 @@ export function Blood() {
         </h2>
         <Rise className="max-w-[44ch]">
           <p className={LEAD}>
-            A Solana slot lasts 0.4 seconds. We’re writing the server that follows every one of them in Blood, a new language that compiles to native
+            A Solana slot lasts {SLOT_MS / 1000} seconds. We’re writing the server that follows every one of them in Blood, a new language that compiles to native
             code. Here is Solana’s turn order in it: four slots for one leader, four for the next.
           </p>
           <Source className="mt-4" />
@@ -90,18 +94,8 @@ export function Blood() {
       </div>
       <div className="flex min-w-0 flex-col justify-between gap-8 lg:pb-2">
         <div ref={card} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${CORNER} p-6 sm:p-8`} style={{ background: BLOOD.black, color: BLOOD.text }}>
-          <svg width="0" height="0" className="absolute" aria-hidden>
-            <filter id="blood-ink" x="-12%" y="-25%" width="124%" height="150%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.055 0.085" numOctaves="2" seed="7" result="n" />
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-            <filter id="blood-mark" x="-6%" y="-6%" width="112%" height="112%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.05 0.065" numOctaves="2" seed="3" result="n" />
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
           <div className="flex items-center justify-between" style={{ color: BLOOD.red }}>
-            <BloodMark className="h-7 text-[28px] sm:h-8 sm:text-[32px]" rough="blood-mark" />
+            <BloodMark className="h-7 text-[28px] sm:h-8 sm:text-[32px]" />
             <span className="font-mono text-[13px]" style={{ color: BLOOD.mark }}>
               turns.blood
             </span>

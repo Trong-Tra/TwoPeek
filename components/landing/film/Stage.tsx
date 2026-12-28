@@ -69,7 +69,8 @@ export function Stage({ scene, values, onLabel, flat }: StageProps) {
   const ref = useRef<HTMLDivElement>(null);
   const port = useRef<Port | null>(null);
   const near = useInView(ref, { margin: "60% 0px", once: true });
-  const active = useInView(ref);
+  // A sliver at the edge of the window isn't worth a scene's work: it holds still there.
+  const active = useInView(ref, { margin: "-10% 0px" });
   const still = useReducedMotion() ?? false;
   const [how, setHow] = useState<"worker" | "page" | "flat">("worker");
   // Below the fold, set up once the page has settled rather than mid-scroll.
@@ -132,6 +133,20 @@ export function Stage({ scene, values, onLabel, flat }: StageProps) {
       const watch = new ResizeObserver(([e]) => got.send({ type: "size", id, size: { width: e.contentRect.width, height: e.contentRect.height } }));
       watch.observe(el);
       undo.push(() => watch.disconnect());
+      let rest: ReturnType<typeof setTimeout> | undefined;
+      const scroll = () => {
+        if (!rest) got.send({ type: "scrolling", id, on: true });
+        clearTimeout(rest);
+        rest = setTimeout(() => {
+          rest = undefined;
+          got.send({ type: "scrolling", id, on: false });
+        }, 200);
+      };
+      addEventListener("scroll", scroll, { passive: true });
+      undo.push(() => {
+        clearTimeout(rest);
+        removeEventListener("scroll", scroll);
+      });
       if (still) return;
       const move = (e: PointerEvent) => got.send({ type: "pointer", id, x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 });
       addEventListener("pointermove", move, { passive: true });
