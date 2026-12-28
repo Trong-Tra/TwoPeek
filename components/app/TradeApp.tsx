@@ -8,7 +8,7 @@ import { formatUnits } from "@/lib/market/units";
 import { CHART_PLACES } from "@/lib/market/candles";
 import { Activity } from "./Activity";
 import { FeedPill } from "@/components/feed/FeedPill";
-import { setNetwork, useIsMock, useNetwork } from "@/components/feed/useFeed";
+import { useIsMock, useNetwork } from "@/components/feed/useFeed";
 import type { Network } from "@/lib/market/networks";
 import { EASE } from "@/components/landing/type";
 import { palette } from "@/lib/palette";
@@ -24,10 +24,6 @@ import { marketPriceError, marketsAsOf, useMarket, useMarkets, watchPair } from 
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
 const DAY = 24;
-const NETS: { value: Network; text: string }[] = [
-  { value: "devnet", text: "Devnet" },
-  { value: "mainnet", text: "Mainnet" },
-];
 const explorer = (address: string, net: Network) => `https://explorer.solana.com/address/${address}${net === "devnet" ? "?cluster=devnet" : ""}`;
 const icon = (d: string) => (
   <svg viewBox="0 0 20 20" className="mx-auto size-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -64,7 +60,7 @@ export function TradeApp() {
   const before = m.hours.at(-1 - DAY)?.close ?? null;
   const change = m.fine !== null && before ? (Number(m.fine - before) / Number(before)) * 100 : null;
   // Four decimals, so the price moves with the pool; two once it runs to thousands.
-  const shown = m.fine === null ? "0.0000" : formatUnits(m.fine, CHART_PLACES, m.fine >= 1000n * 10n ** BigInt(CHART_PLACES) ? 2 : CHART_PLACES);
+  const price = m.fine === null ? "0.0000" : formatUnits(m.fine, CHART_PLACES, m.fine >= 1000n * 10n ** BigInt(CHART_PLACES) ? 2 : CHART_PLACES);
 
   function onSealed(id: string, from: Point) {
     if (still) return;
@@ -78,49 +74,50 @@ export function TradeApp() {
         <Enter i={0} className="max-lg:order-2 lg:row-span-2">
           <SwapCard key={`${def.pair}:${last === null ? "wait" : "priced"}`} pair={def.pair} base={def.base} ready={m.slot !== null} last={last} onSealed={onSealed} />
         </Enter>
-        <Enter i={1} className="flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-[28rem] lg:col-span-2">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-3">
-            <div>
-              <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+        <Enter i={1} className="@container flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-[28rem] lg:col-span-2">
+          {/* One row or two by the room there is, never by what the text says, so changing network or pair moves nothing. */}
+          <div className="flex flex-col gap-x-6 gap-y-2 pb-3 @min-[780px]:flex-row @min-[780px]:items-end @min-[780px]:justify-between">
+            <div className="min-w-0">
+              <div className="flex min-h-8 flex-col items-start gap-x-3 gap-y-2 @min-[440px]:flex-row @min-[440px]:items-center">
                 <PairPicker defs={defs} value={def.pair} onChange={setPair} asOf={marketsAsOf()} />
                 <FeedPill />
               </div>
-              <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <span className="font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
-                  <Digits text={shown} />
+              <div className="flex items-end gap-x-4">
+                {/* A long price is set smaller in the same height. */}
+                <span className="flex h-[1.1em] shrink-0 items-end font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
+                  <span className={price.length > 8 ? "text-[0.76em]" : price.length > 7 ? "max-sm:text-[0.76em]" : ""}>
+                    <Digits text={price} />
+                  </span>
                 </span>
-                {!mock && m.ref !== null && (
-                  <a
-                    href={explorer(def.pool, net)}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={`The ${def.baseToken.symbol}/${def.quoteToken.symbol} pool on Orca, ${net}`}
-                    className="whitespace-nowrap text-[15px] text-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current"
-                  >
-                    Orca {def.baseToken.symbol}/{def.quoteToken.symbol} pool
-                  </a>
-                )}
-                {marketPriceError(def.pair) && m.ref === null ? (
-                  <span className="text-[15px] text-muted">Price feed unreachable</span>
-                ) : (
-                  change !== null && (
-                    <span className="text-[15px] text-muted">
-                      <b className="text-lg font-medium tabular-nums" style={{ color: change >= 0 ? palette.upText : palette.down }}>
-                        {change >= 0 ? "+" : "−"}
-                        {Math.abs(change).toFixed(2)}%
-                      </b>{" "}
-                      past {DAY}h
-                    </span>
-                  )
-                )}
-              </p>
-            </div>
-            <div className="flex max-w-full flex-wrap items-center gap-3">
-              {!mock && (
-                <div className="w-44 shrink-0">
-                  <Segments label="Network" options={NETS} value={net} onChange={setNetwork} />
+                <div className="flex min-w-0 flex-col pb-1 text-[15px] leading-snug text-muted">
+                  {!mock && m.ref !== null && (
+                    <a
+                      href={explorer(def.pool, net)}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`The ${def.baseToken.symbol}/${def.quoteToken.symbol} pool on Orca, ${net}`}
+                      className="truncate underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current"
+                    >
+                      Orca {def.baseToken.symbol}/{def.quoteToken.symbol} pool
+                    </a>
+                  )}
+                  {marketPriceError(def.pair) && m.ref === null ? (
+                    <span className="truncate">Price feed unreachable</span>
+                  ) : (
+                    change !== null && (
+                      <span className="truncate">
+                        <b className="text-lg font-medium leading-none tabular-nums" style={{ color: change >= 0 ? palette.upText : palette.down }}>
+                          {change >= 0 ? "+" : "−"}
+                          {Math.abs(change).toFixed(2)}%
+                        </b>{" "}
+                        past {DAY}h
+                      </span>
+                    )
+                  )}
                 </div>
-              )}
+              </div>
+            </div>
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-3">
               <div className="w-24 shrink-0">
                 <Segments label="Chart" options={LOOKS} value={look} onChange={setLook} />
               </div>

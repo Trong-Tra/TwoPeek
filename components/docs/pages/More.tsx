@@ -1,4 +1,4 @@
-import { QUESTIONS } from "@/lib/questions";
+import { QUESTIONS, questionId } from "@/lib/questions";
 import { UPDATES } from "@/lib/updates";
 import { Pill } from "../../landing/Pill";
 import { Table } from "../ui";
@@ -7,7 +7,7 @@ export function Questions() {
   return (
     <div className="grid gap-x-10 gap-y-10 border-t border-line pt-12 md:grid-cols-2">
       {QUESTIONS.map(([t, d]) => (
-        <div key={t} className="max-w-[60ch]">
+        <div key={t} id={questionId(t)} className="max-w-[60ch] scroll-mt-28">
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-balance text-text">{t}</h2>
           <p className="mt-2 text-[17px] leading-[1.55] text-pretty text-muted">{d}</p>
         </div>

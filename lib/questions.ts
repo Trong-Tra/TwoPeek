@@ -6,6 +6,9 @@ export const SLOT_MS = 200;
 /** How long this many slots last. */
 export const secs = (slots: number) => `${((slots * SLOT_MS) / 1000).toFixed(1)}\u00a0s`;
 
+/** A question's place on the docs page: its words, joined by dashes. */
+export const questionId = (question: string) => question.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 export const QUESTIONS: [string, string][] = [
   ["Can I trade on it today?", "Not yet. The on-chain program is on devnet; wallets and sending orders from the app come next."],
   [

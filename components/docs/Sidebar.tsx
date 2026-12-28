@@ -1,13 +1,15 @@
 "use client";
 
 // The docs' pages down the left. The page you are on opens to its sections,
-// and a marker slides to the one being read. On a phone it folds into one
+// and a marker slides to the one being read. The search box above them stands
+// level with the header. On a phone it folds into one
 // "Docs" menu above the page.
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { limit } from "../landing/stops";
 import { GROUPS, href, type DocPage } from "./nav";
+import { Search } from "./Search";
 
 /** The last section whose top has passed the upper third of the window. */
 function useReading(ids: string[]): string | undefined {
@@ -80,8 +82,11 @@ export function Sidebar({ current }: { current: string }) {
   const reading = useReading(ids);
   return (
     <>
-      <nav aria-label="Docs" className="sticky top-0 hidden h-svh flex-col gap-5 self-start overflow-y-auto overscroll-contain pb-8 pt-28 [scrollbar-width:none] lg:flex">
-        <List current={current} reading={reading} />
+      <nav aria-label="Docs" className="sticky top-0 z-20 hidden h-svh flex-col self-start pt-4 lg:flex">
+        <Search current={current} />
+        <div className="mt-7 flex min-h-0 grow flex-col gap-5 overflow-y-auto overscroll-contain pb-8 pl-4 [scrollbar-width:none]">
+          <List current={current} reading={reading} />
+        </div>
       </nav>
       <details className="mt-24 rounded-[28px] bg-mist px-5 lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-medium [&::-webkit-details-marker]:hidden">
@@ -92,8 +97,11 @@ export function Sidebar({ current }: { current: string }) {
             <path d="M4 7l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
-        <nav aria-label="Docs" className="grid gap-6 pb-5 sm:grid-cols-2">
-          <List current={current} />
+        <nav aria-label="Docs" className="pb-5">
+          <Search current={current} />
+          <div className="mt-7 grid gap-6 px-4 sm:grid-cols-2">
+            <List current={current} />
+          </div>
         </nav>
       </details>
     </>

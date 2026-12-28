@@ -9,7 +9,7 @@ import type { MyOrder } from "@/lib/market/engine";
 import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
 
-/** Room for the prices at the right; wider from $10,000. */
+/** Room for the prices at the right; wider once the price tag needs it. */
 const AXIS = 62;
 const WIDE_AXIS = 88;
 /** Room for the times under the chart. */
@@ -57,7 +57,7 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
     return () => ro.disconnect();
   }, []);
 
-  const plot = w - ((hours.at(-1)?.close ?? 0n) >= 10_000n * 10n ** BigInt(CHART_PLACES) ? WIDE_AXIS : AXIS);
+  const plot = w - (usd(hours.at(-1)?.close ?? 0n).length > 7 ? WIDE_AXIS : AXIS);
   const step = w < 560 ? NARROW_STEP : STEP;
   const n = Math.floor(plot / step) - 1;
   const candles = useMemo(() => groupHours(hours, span).slice(-n), [hours, span, n]);

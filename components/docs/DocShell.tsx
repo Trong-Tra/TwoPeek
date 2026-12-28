@@ -59,8 +59,9 @@ export function DocShell({ slug, children, wide }: { slug: string; children: Rea
             <Sidebar current={slug} />
           </div>
           <article className="min-w-0 pb-16">
-            <header data-stop={page.title} className="pb-10 pt-10 lg:pt-28">
-              <h1 className={`max-w-[18ch] ${H2}`}>
+            {/* The site header floats over the top right. With room beside it, the title stands level with it; if not, below it. */}
+            <header data-stop={page.title} className="pb-10 pt-10 lg:pt-24 min-[87.5rem]:pt-6">
+              <h1 className={`max-w-[18ch] min-[87.5rem]:max-w-[calc(100%-20.5rem)] ${H2}`}>
                 <Words text={page.title} now />
               </h1>
               <p className="mt-5 max-w-[60ch] text-[17px] leading-[1.5] text-pretty text-muted sm:text-xl sm:leading-[1.45]">{page.lead}</p>
