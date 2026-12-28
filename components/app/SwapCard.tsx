@@ -3,7 +3,8 @@
 // Seal a swap into the batch taking orders now. No quote: nobody knows the
 // price until the batch settles. You set a limit, and fill at the batch's one
 // price or not at all. Orders are simulated until the program exists.
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useReducedMotion } from "motion/react";
 import { useIsMock } from "@/components/feed/useFeed";
 import { PillLabel } from "@/components/landing/PillLabel";
 import { SIDES } from "@/components/landing/sides";
@@ -15,7 +16,8 @@ import { formatUnits, parseUnits } from "@/lib/market/units";
 import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import type { Point } from "./fly";
-import { sealOrder } from "./useMarket";
+import { OrderFlow, type Draft, type Step } from "./OrderFlow";
+import { sealOrder, useMarket } from "./useMarket";
 
 /** Quick amounts, and the one filled in at the start, per base token. */
 /** How far the limit sits from the last price, in tenths of a percent. */
@@ -26,12 +28,15 @@ const ROOM = [
 ];
 
 const clean = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/(\.\d\d).+/, "$1").slice(0, 9);
+/** Where the page is clear of the header, in px. */
+const HEADER = 84;
 const FIELD = "w-full min-w-0 bg-transparent font-display font-medium tracking-[-0.045em] tabular-nums outline-none placeholder:text-text";
 /** Inside the frame: its corner less its padding, so the two curves run parallel. */
 const INNER = "rounded-2xl";
 const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
 export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL" }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void; pair?: string; base?: string }) {
   const mock = useIsMock();
+  const still = useReducedMotion() ?? false;
   // Fixed once the form opens on a pair (it remounts per pair), so the choices don't shift as the price moves.
   const [quick] = useState(() => quickAmounts(base, last));
   const amounts = quick.picks.map((v) => ({ value: v, text: v }));
@@ -39,106 +44,171 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
   const [amount, setAmount] = useState(quick.start);
   const [room, setRoom] = useState(5);
   const [typed, setTyped] = useState("");
-  const [sent, setSent] = useState(0);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [step, setStep] = useState<Step>("review");
+  const [id, setId] = useState<string | null>(null);
+  const m = useMarket(pair);
+  const order = (id && m.mine.find((o) => o.id === id)) || null;
+  const amountEl = useRef<HTMLInputElement>(null);
+  const quoteEl = useRef<HTMLSpanElement>(null);
+  const amountBox = useRef<HTMLDivElement>(null);
+  const quoteBox = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const buy = side === "buy";
 
   const size = parseUnits(amount, 2); // lots of 0.01 base
-  const step = last === null ? 0n : (last * BigInt(room)) / 1000n;
-  const suggested = last === null ? null : buy ? last + step : last - step;
+  const gap = last === null ? 0n : (last * BigInt(room)) / 1000n;
+  const suggested = last === null ? null : buy ? last + gap : last - gap;
   const limit = typed ? parseUnits(typed, 2) : suggested;
   const quote = size !== null && limit !== null ? size * limit : null; // lots × cents = 1e-4 USDC
   const valid = ready && size !== null && size > 0n && limit !== null && limit > 0n;
 
-  async function onSubmit(e: FormEvent) {
+  // The 3D coins are made ready once the page is quiet, so an order starts without a wait.
+  const body = useRef<HTMLDivElement>(null);
+  const waiting = draft === null;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => {
+      void import("./coins").then(({ getCoins }) => body.current && getCoins()?.ready(buy ? "USDC" : base, buy ? base : "USDC", body.current));
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [waiting, buy, base]);
+
+  /** The one button: review, then seal, then back to a fresh form. */
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!valid) return;
-    const id = await sealOrder({ side, size, limit }, pair);
-    const r = button.current?.getBoundingClientRect();
-    if (r) onSealed(id, { x: r.left + r.width / 2, y: r.top });
-    setSent((n) => n + 1);
+    if (!draft) {
+      if (!valid || quote === null) return;
+      setId(null);
+      setStep("review");
+      setDraft({ side, size, limit, quote });
+      button.current?.focus({ preventScroll: true });
+      // On a phone the top of the form may be under the header by now: show as much as fits above the button.
+      const r = e.currentTarget.getBoundingClientRect();
+      const up = Math.min(HEADER - r.top, innerHeight - 12 - r.bottom);
+      if (up > 0) scrollBy({ top: -up, behavior: still ? "auto" : "smooth" });
+    } else if (step === "review") setStep("sealing");
+    else if (step === "sealed") setStep("leaving");
   }
 
+  async function onDropped(from: Point) {
+    if (!draft) return;
+    const sealed = await sealOrder({ side: draft.side, size: draft.size, limit: draft.limit }, pair);
+    setId(sealed);
+    setStep("sealed");
+    onSealed(sealed, from);
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape" && draft && step === "review") setStep("leaving");
+  }
+
+  const label = draft && step !== "leaving" ? (step === "review" ? "Confirm and seal" : "New order") : !ready ? "Waiting for the chain" : !valid ? "Enter an amount" : buy ? "Seal buy order" : "Seal sell order";
+
   return (
-    <form aria-label="Seal a swap" onSubmit={(e) => void onSubmit(e)} className={`flex h-full flex-col gap-3 bg-mist p-3 ${CORNER}`}>
-      <Switch
-        label="Side"
-        tone="bg-white"
-        options={SIDES}
-        value={side}
-        onChange={(s) => {
-          setSide(s);
-          setTyped("");
-        }}
-      />
-
-      <div className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
-        <label className={BOX}>
-          <span className="text-[15px] text-muted">{buy ? "You buy" : "You sell"}</span>
-          <span className="flex items-baseline gap-3">
-            <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
-            <span className="text-xl font-medium">{base}</span>
-          </span>
-        </label>
-        <div className="px-4 pb-4">
-          <Segments label={`Quick amounts, ${base}`} options={amounts} value={amount} onChange={setAmount} />
-        </div>
-      </div>
-
-      <div className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
-        <label className={BOX}>
-          <span className="text-[15px] text-muted">{buy ? "Pay at most" : "Sell for at least"}</span>
-          <span className="flex items-baseline gap-3">
-            <input
-              inputMode="decimal"
-              autoComplete="off"
-              value={typed}
-              onChange={(e) => setTyped(clean(e.target.value))}
-              className={`${FIELD} text-[2.5rem] leading-[1.25]`}
-              placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
-            />
-            <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per {base}</span>
-          </span>
-        </label>
-        <div className="px-4 pb-4">
-          <Segments
-            label={`Limit, ${buy ? "above" : "below"} the last price`}
-            options={ROOM.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
-            value={typed ? null : room}
-            onChange={(v) => {
-              setRoom(v);
+    <form aria-label="Seal a swap" onSubmit={onSubmit} onKeyDown={onKeyDown} className={`flex h-full flex-col gap-3 bg-mist p-3 ${CORNER}`}>
+      <div ref={body} className="relative flex flex-1 flex-col">
+        {draft && (
+          <OrderFlow
+            draft={draft}
+            base={base}
+            step={step}
+            order={order}
+            slot={m.slot}
+            parts={{ amount: amountEl, quote: quoteEl, amountBox, quoteBox }}
+            onDropped={(from) => void onDropped(from)}
+            onBack={() => setStep("leaving")}
+            onLeft={() => setDraft(null)}
+          />
+        )}
+        {/* While an order is on its way the form keeps its place, unseen: its boxes and amounts are the ones moving. */}
+        <div
+          inert={draft !== null}
+          className={`relative flex flex-1 flex-col gap-3 motion-reduce:transition-none ${!draft ? "" : `pointer-events-none [&_[data-box]]:bg-transparent ${order && step === "leaving" ? "" : "[&_[data-glide]]:invisible"} ${step === "leaving" ? "opacity-100 transition-opacity delay-150 duration-300" : "opacity-0 transition-opacity duration-200"}`}`}
+        >
+          <Switch
+            label="Side"
+            tone="bg-white"
+            options={SIDES}
+            value={side}
+            onChange={(s) => {
+              setSide(s);
               setTyped("");
             }}
           />
+
+          <div ref={amountBox} data-box className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
+            <label data-box className={BOX}>
+              <span className="text-[15px] text-muted">{buy ? "You buy" : "You sell"}</span>
+              <span className="flex items-baseline gap-3">
+                <input ref={amountEl} data-glide inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
+                <span className="text-xl font-medium">{base}</span>
+              </span>
+            </label>
+            <div className="px-4 pb-4">
+              <Segments label={`Quick amounts, ${base}`} options={amounts} value={amount} onChange={setAmount} />
+            </div>
+          </div>
+
+          <div ref={quoteBox} data-box className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
+            <label data-box className={BOX}>
+              <span className="text-[15px] text-muted">{buy ? "Pay at most" : "Sell for at least"}</span>
+              <span className="flex items-baseline gap-3">
+                <input
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={typed}
+                  onChange={(e) => setTyped(clean(e.target.value))}
+                  className={`${FIELD} text-[2.5rem] leading-[1.25]`}
+                  placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
+                />
+                <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per {base}</span>
+              </span>
+            </label>
+            <div className="px-4 pb-4">
+              <Segments
+                label={`Limit, ${buy ? "above" : "below"} the last price`}
+                options={ROOM.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
+                value={typed ? null : room}
+                onChange={(v) => {
+                  setRoom(v);
+                  setTyped("");
+                }}
+              />
+            </div>
+          </div>
+
+          <dl className="space-y-1 px-2 py-1.5 text-[15px]">
+            <div className="flex items-baseline justify-between">
+              <dt className="text-muted">{buy ? "Most you pay" : "Least you get"}</dt>
+              <dd className="text-xl font-medium tracking-[-0.03em]">
+                <span className="flex items-baseline gap-1.5">
+                  <span ref={quoteEl} data-glide>
+                    <Digits text={quote !== null ? formatUnits(quote, 4, 2) : "0.00"} />
+                  </span>
+                  <span>USDC</span>
+                </span>
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Bond, back when it opens</dt>
+              <dd className="font-medium tabular-nums">0.01 SOL</dd>
+            </div>
+          </dl>
         </div>
       </div>
-
-      <dl className="space-y-1 px-2 py-1.5 text-[15px]">
-        <div className="flex items-baseline justify-between">
-          <dt className="text-muted">{buy ? "Most you pay" : "Least you get"}</dt>
-          <dd className="text-xl font-medium tracking-[-0.03em]">
-            <span className="flex items-baseline gap-1.5">
-              <Digits text={quote !== null ? formatUnits(quote, 4, 2) : "0.00"} /> USDC
-            </span>
-          </dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted">Bond, back when it opens</dt>
-          <dd className="font-medium tabular-nums">0.01 SOL</dd>
-        </div>
-      </dl>
 
       <button
         ref={button}
         type="submit"
-        disabled={!valid}
+        disabled={!draft && !valid}
         className="group w-full cursor-pointer rounded-full bg-ink py-4 text-lg font-medium text-white [transition:scale_.3s,opacity_.3s] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
       >
-        {/* Re-keyed on each order, so the label rises in again. */}
+        {/* Re-keyed on each label, so a new one rises in. */}
         <PillLabel>
           <span className="block overflow-hidden">
-            <span key={`${side}${sent}`} className="block animate-[seal-in_0.6s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
-              {!ready ? "Waiting for the chain" : !valid ? "Enter an amount" : buy ? "Seal buy order" : "Seal sell order"}
+            <span key={label} className="block animate-[seal-in_0.6s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
+              {label}
             </span>
           </span>
         </PillLabel>
