@@ -4,7 +4,7 @@ import { flatSince, parseHistory, withHistory } from "./history";
 const HOUR = 3_600_000;
 
 describe("pool history", () => {
-  it("turns GeckoTerminal rows into cents and lots, oldest first", () => {
+  it("turns GeckoTerminal rows into 10^-4 dollars and lots, oldest first", () => {
     const c = parseHistory({
       data: {
         attributes: {
@@ -17,7 +17,7 @@ describe("pool history", () => {
       },
     });
     expect(c.map((x) => x.start)).toEqual([HOUR, 2 * HOUR]);
-    expect(c[1]).toEqual({ start: 2 * HOUR, open: 5874n, high: 5888n, low: 5873n, close: 5876n, volume: 2000n });
+    expect(c[1]).toEqual({ start: 2 * HOUR, open: 587400n, high: 588800n, low: 587300n, close: 587550n, volume: 2000n });
     // $587.40 at 58.74 is 10 SOL: 1000 lots.
     expect(c[0].volume).toBe(1000n);
   });

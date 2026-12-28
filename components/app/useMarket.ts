@@ -11,7 +11,7 @@ import { mockHistory, mockPrice } from "@/lib/feed/mock";
 import { fetchAccount, lastActivity } from "@/lib/feed/rpc";
 import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
-import { HOUR, type Candle } from "@/lib/market/candles";
+import { CHART_PLACES, fromCents, HOUR, PER_CENT, type Candle } from "@/lib/market/candles";
 import { flatSince, historyUrl, parseHistory, withHistory, type Gecko } from "@/lib/market/history";
 import { baseCents, decodeWhirlpool } from "@/lib/market/orca";
 import { feedCluster, feedIsMock, feedReplay, feedRpc, subscribeFeed, subscribeNetwork } from "@/components/feed/useFeed";
@@ -73,7 +73,7 @@ async function pollPrice(d: MarketDef) {
   if (feedIsMock()) {
     const now = Date.now();
     let m = get(d.pair);
-    if (!m.hours.length) m = { ...m, hours: mockHistory(now, HISTORY_HOURS) };
+    if (!m.hours.length) m = { ...m, hours: mockHistory(now, HISTORY_HOURS).map(fromCents) };
     set(d.pair, onPrice(m, S, mockPrice(now), Math.floor(now / 1000)));
     return;
   }
@@ -81,10 +81,10 @@ async function pollPrice(d: MarketDef) {
   try {
     const data = await fetchAccount(feedRpc(), d.pool);
     if (!data) throw new Error("pool not found");
-    const cents = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals);
+    const fine = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals, CHART_PLACES);
     if (e !== epoch) return;
     errors.set(d.pair, null);
-    set(d.pair, onPrice(get(d.pair), S, cents, Math.floor(Date.now() / 1000)));
+    set(d.pair, onPrice(get(d.pair), S, fine / PER_CENT, Math.floor(Date.now() / 1000), fine));
   } catch (err) {
     if (e !== epoch) return;
     errors.set(d.pair, err instanceof Error ? err.message : String(err));
@@ -129,9 +129,9 @@ async function devnetHistory(d: MarketDef): Promise<Candle[]> {
   const url = feedRpc();
   const [since, data] = await Promise.all([lastActivity(url, d.pool), fetchAccount(url, d.pool)]);
   if (since === null || !data) return [];
-  const cents = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals);
+  const fine = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals, CHART_PLACES);
   const now = Date.now();
-  return flatSince(Math.max(since, now - HISTORY_HOURS * HOUR), now, cents);
+  return flatSince(Math.max(since, now - HISTORY_HOURS * HOUR), now, fine);
 }
 
 /** A pair's past hourly candles, put under whatever the page has drawn so far. */

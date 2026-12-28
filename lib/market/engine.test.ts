@@ -20,9 +20,12 @@ describe("market engine", () => {
     let m = run(onPrice(emptyMarket(), S, 6174n, 3600), 1000, 1040);
     expect(m.ticks.length).toBeGreaterThan(100);
     expect(m.hours).toHaveLength(1);
-    expect(m.hours[0]).toMatchObject({ open: 6174n, high: 6174n, low: 6174n, close: 6174n });
-    m = onPrice(m, S, 6180n, 3700);
-    expect(m.hours[0]).toMatchObject({ open: 6174n, high: 6180n, close: 6180n });
+    // The chart is in 10^-4 dollars: $61.74 is 617400.
+    expect(m.hours[0]).toMatchObject({ open: 617400n, high: 617400n, low: 617400n, close: 617400n });
+    // A price finer than a cent moves the chart, while orders keep whole cents.
+    m = onPrice(m, S, 6174n, 3700, 617437n);
+    expect(m.ref).toBe(6174n);
+    expect(m.hours[0]).toMatchObject({ open: 617400n, high: 617437n, close: 617437n });
   });
 
   it("settles each batch at the end of its reveal", () => {
