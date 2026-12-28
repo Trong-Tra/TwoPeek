@@ -82,10 +82,11 @@ export function Sidebar({ current }: { current: string }) {
   const reading = useReading(ids);
   return (
     <>
-      <nav aria-label="Docs" className="sticky top-0 hidden h-svh flex-col self-start pt-4 lg:flex">
-        <Search current={current} list="mt-6 flex min-h-0 grow flex-col gap-5 overflow-y-auto overscroll-contain px-3 pb-8 [scrollbar-width:none]">
+      <nav aria-label="Docs" className="sticky top-0 z-20 hidden h-svh flex-col self-start pt-4 lg:flex">
+        <Search current={current} />
+        <div className="mt-7 flex min-h-0 grow flex-col gap-5 overflow-y-auto overscroll-contain pb-8 pl-4 [scrollbar-width:none]">
           <List current={current} reading={reading} />
-        </Search>
+        </div>
       </nav>
       <details className="mt-24 rounded-[28px] bg-mist px-5 lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-medium [&::-webkit-details-marker]:hidden">
@@ -97,9 +98,10 @@ export function Sidebar({ current }: { current: string }) {
           </svg>
         </summary>
         <nav aria-label="Docs" className="pb-5">
-          <Search current={current} list="mt-5 grid gap-6 px-3 sm:grid-cols-2">
+          <Search current={current} />
+          <div className="mt-7 grid gap-6 px-4 sm:grid-cols-2">
             <List current={current} />
-          </Search>
+          </div>
         </nav>
       </details>
     </>

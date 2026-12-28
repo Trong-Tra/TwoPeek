@@ -3,7 +3,7 @@
 // Search over the docs. Titles come from nav.ts; the words on each page are
 // read from the pages themselves the first time the box is used, so there is
 // no separate index to keep in step.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { PAGES, href } from "./nav";
 
@@ -14,7 +14,7 @@ const TITLES: Entry[] = PAGES.flatMap((p) => [
   { slug: p.slug, page: "Page", title: p.title, text: p.lead },
   ...p.sections.map((s) => ({ slug: p.slug, id: s.id, page: p.title, title: s.title, text: "" })),
 ]);
-const MOST = 8;
+const MOST = 6;
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 /** Curly quotes and capitals don't matter to a search. */
 const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'");
@@ -30,7 +30,7 @@ function readPages(): Promise<Entry[]> {
         if (!r.ok) return own;
         const doc = new DOMParser().parseFromString(await r.text(), "text/html");
         // Paragraphs, cells and items run together in textContent without a gap.
-        doc.querySelectorAll("p, li, td, th, h2, h3, dt, dd, pre, summary, div").forEach((el) => el.append(" "));
+        doc.querySelectorAll("p, li, td, th, h2, h3, dt, dd, pre, summary, div, a:not(p a), span:not(:is(p, h1, h2, h3) span)").forEach((el) => el.append(" "));
         const textOf = (el: Element | null | undefined, drop = "") => {
           el?.querySelectorAll(`script, style, button, nav, header${drop}`).forEach((x) => x.remove());
           return squash(el?.textContent ?? "");
@@ -68,7 +68,7 @@ function find(entries: Entry[], query: string): Entry[] {
 function Snippet({ text, query }: { text: string; query: string }) {
   const words = plain(query).split(/\s+/).filter(Boolean);
   const hit = words.map((w) => ({ w, at: plain(text).indexOf(w) })).find((x) => x.at >= 0);
-  if (!hit) return text ? <>{text.slice(0, 70)}…</> : null;
+  if (!hit) return text ? <>{text.slice(0, 90)}…</> : null;
   const from = hit.at < 24 ? 0 : text.lastIndexOf(" ", hit.at - 14) + 1;
   const end = hit.at + hit.w.length;
   return (
@@ -76,30 +76,31 @@ function Snippet({ text, query }: { text: string; query: string }) {
       {from > 0 && "…"}
       {text.slice(from, hit.at)}
       <span className="text-text">{text.slice(hit.at, end)}</span>
-      {text.slice(end, end + 60)}
+      {text.slice(end, end + 90)}
     </>
   );
 }
 
-/** Moves focus between the results; up from the first goes back to the box. */
-function step(e: KeyboardEvent, box: RefObject<HTMLInputElement | null>, list: RefObject<HTMLUListElement | null>) {
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const links = Array.from(list.current?.querySelectorAll("a") ?? []);
-  if (!links.length) return;
-  e.preventDefault();
-  const to = links.indexOf(document.activeElement as HTMLAnchorElement) + (e.key === "ArrowDown" ? 1 : -1);
-  if (to < 0) box.current?.focus();
-  else links[Math.min(to, links.length - 1)].focus();
-}
-
-/** The search box, with `children` (the list of pages) under it until something is typed. */
-export function Search({ current, children, list: listClass = "" }: { current: string; children: ReactNode; list?: string }) {
+/**
+ * The search box: a white slab like the site header, level with it. Typing
+ * makes it wider and it opens downwards to the results, over the page. On a
+ * phone it keeps its width and pushes the list of pages down.
+ */
+export function Search({ current }: { current: string }) {
+  const id = useId();
   const [query, setQuery] = useState("");
+  /** The last words typed, so the results stay in place while the box closes. */
+  const [shown, setShown] = useState("");
+  const [inside, setInside] = useState(false);
+  const [at, setAt] = useState(0);
   const [entries, setEntries] = useState(TITLES);
+  const [tall, setTall] = useState(0);
   const box = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const found = find(entries, query);
-  const searching = query.trim() !== "";
+  const results = useRef<HTMLDivElement>(null);
+  const found = find(entries, shown);
+  const typed = query.trim() !== "";
+  const open = typed && inside;
+  const to = (e: Entry) => (e.id ? (e.slug === current ? `#${e.id}` : `${href(e.slug)}#${e.id}`) : href(e.slug));
 
   // "/" goes to the box from anywhere on the page.
   useEffect(() => {
@@ -114,69 +115,137 @@ export function Search({ current, children, list: listClass = "" }: { current: s
     return () => removeEventListener("keydown", onKey);
   }, []);
 
+  // The height the box opens to, so it can ease there as results come and go.
+  useEffect(() => {
+    const el = results.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => setTall(el.offsetHeight));
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+
+  const type = (words: string) => {
+    setQuery(words);
+    setAt(0);
+    if (words.trim()) setShown(words);
+  };
+  const leave = () => {
+    setQuery("");
+    box.current?.blur();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      if (typed) setQuery("");
+      else box.current?.blur();
+    } else if (open && found.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      setAt((at + (e.key === "ArrowDown" ? 1 : -1) + found.length) % found.length);
+    } else if (open && found[at] && e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      document.getElementById(`${id}-${at}`)?.click();
+    }
+  };
+
   return (
-    <div
-      role="search"
-      className="flex min-h-0 grow flex-col"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          setQuery("");
-          box.current?.focus();
-        } else step(e, box, list);
-      }}
-    >
-      <label className="group/box flex h-[52px] shrink-0 cursor-text items-center gap-2.5 rounded-full bg-mist pl-4 pr-3 -outline-offset-2 transition-colors duration-300 focus-within:bg-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink max-lg:bg-white">
-        <svg viewBox="0 0 20 20" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-          <circle cx="8.5" cy="8.5" r="5.5" />
-          <path d="M13 13l4 4" />
-        </svg>
-        <input
-          ref={box}
-          value={query}
-          onFocus={() => void readPages().then(setEntries)}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") list.current?.querySelector("a")?.click();
-          }}
-          placeholder="Search docs"
-          aria-label="Search docs"
-          autoComplete="off"
-          spellCheck={false}
-          className="w-full min-w-0 bg-transparent text-base font-medium outline-none placeholder:text-muted"
-        />
-        <kbd className={`grid size-6 shrink-0 place-items-center rounded-md bg-white font-sans text-[13px] text-muted transition-opacity duration-300 group-focus-within/box:opacity-0 max-lg:hidden ${searching ? "opacity-0" : ""}`} aria-hidden>
-          /
-        </kbd>
-      </label>
-      <p className="sr-only" aria-live="polite">
-        {searching ? `${found.length || "No"} result${found.length === 1 ? "" : "s"}` : ""}
-      </p>
-      <div key={searching ? "found" : "pages"} className={`animate-[docs-ease_0.35s_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none ${listClass}`}>
-        {!searching ? (
-          children
-        ) : found.length ? (
-          <ul ref={list} className="-mx-3">
-            {found.map((e) => (
-              <li key={`${e.slug}#${e.id ?? ""}`}>
-                <Link
-                  href={e.id ? (e.slug === current ? `#${e.id}` : `${href(e.slug)}#${e.id}`) : href(e.slug)}
-                  onClick={() => setQuery("")}
-                  className="block rounded-2xl px-3 py-2.5 transition-colors duration-200 hover:bg-mist focus-visible:bg-mist focus-visible:outline-none"
-                >
-                  <span className="block text-sm text-muted">{e.page}</span>
-                  <span className="block font-medium leading-snug">{e.title}</span>
-                  <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted">
-                    <Snippet text={e.text} query={query} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[15px] leading-snug text-muted">Nothing on “{query.trim()}”. Try one word, like bond or slot.</p>
-        )}
+    <div role="search" className="relative z-20 shrink-0 lg:h-[52px]">
+      {/* Fades the page back, so the white box stands clear of the white page. */}
+      <div className={`pointer-events-none fixed inset-0 bg-white/85 transition-opacity duration-500 max-lg:hidden ${open ? "" : "opacity-0"}`} aria-hidden />
+      <div
+        className={`overflow-hidden rounded-[26px] bg-white shadow-[0_5px_0_var(--steel)] transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:absolute lg:left-0 lg:top-0 ${open ? "lg:w-[27rem]" : "lg:w-full"}`}
+      >
+        <label className="flex h-[52px] cursor-text items-center gap-2.5 pl-4 pr-2.5">
+          <svg viewBox="0 0 20 20" className={`size-[18px] shrink-0 transition-colors duration-300 ${inside ? "text-text" : "text-muted"}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <circle cx="8.5" cy="8.5" r="5.5" />
+            <path d="M13 13l4 4" />
+          </svg>
+          <input
+            ref={box}
+            value={query}
+            onFocus={() => {
+              setInside(true);
+              void readPages().then(setEntries);
+            }}
+            onBlur={() => setInside(false)}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={onKeyDown}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={open && found.length ? `${id}-${at}` : undefined}
+            aria-autocomplete="list"
+            aria-label="Search docs"
+            placeholder="Search docs"
+            autoComplete="off"
+            spellCheck={false}
+            className="h-full w-full min-w-0 bg-transparent text-base font-medium outline-none placeholder:text-muted"
+          />
+          <span className="relative grid size-8 shrink-0 place-items-center">
+            <kbd className={`grid h-6 w-[26px] -translate-y-px place-items-center rounded-[7px] bg-mist font-sans text-[13px] font-medium text-muted shadow-[0_2px_0_var(--steel)] transition-[opacity,scale] duration-300 max-lg:hidden ${inside || typed ? "scale-75 opacity-0" : ""}`} aria-hidden>
+              /
+            </kbd>
+            <button
+              type="button"
+              aria-label="Clear search"
+              tabIndex={typed ? 0 : -1}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                box.current?.focus();
+              }}
+              className={`absolute inset-0 grid cursor-pointer place-items-center rounded-full text-muted transition-[opacity,scale,color,background-color] duration-300 hover:bg-mist hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${typed ? "" : "pointer-events-none scale-75 opacity-0"}`}
+            >
+              <svg viewBox="0 0 20 20" className="size-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M5 5l10 10M15 5L5 15" />
+              </svg>
+            </button>
+          </span>
+        </label>
+        <p className="sr-only" aria-live="polite">
+          {typed ? `${found.length || "No"} result${found.length === 1 ? "" : "s"}` : ""}
+        </p>
+        {/* Pressing a result must not take focus from the box, or it closes before the click. */}
+        <div
+          inert={!open}
+          onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()}
+          style={{ height: open ? tall : 0 }}
+          className={`overflow-hidden transition-[height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "" : "opacity-0"}`}
+        >
+          {/* Laid out at its open width, so lines don't rewrap while the box widens. */}
+          <div ref={results} className="px-2 pb-2 pt-1 lg:w-[27rem]">
+            {found.length ? (
+              <ul id={`${id}-list`} role="listbox" aria-label="Results">
+                {found.map((e, i) => (
+                  <li key={`${e.slug}#${e.id ?? ""}`} role="presentation">
+                    <Link
+                      id={`${id}-${i}`}
+                      role="option"
+                      aria-selected={i === at}
+                      tabIndex={-1}
+                      href={to(e)}
+                      onClick={leave}
+                      onPointerMove={() => setAt(i)}
+                      className={`block rounded-[18px] px-3.5 py-2.5 transition-colors duration-200 ${i === at ? "bg-mist" : ""}`}
+                    >
+                      <span className="flex items-baseline justify-between gap-4">
+                        <span className="truncate font-medium">{e.title}</span>
+                        <span className="shrink-0 text-sm text-muted">{e.page}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[15px] text-muted">
+                        <Snippet text={e.text} query={shown} />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-3.5 pb-3 pt-1.5 text-[15px] leading-snug text-muted">
+                {shown && `Nothing on “${shown.trim()}”. Try one word, like bond or slot.`}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
-      <style>{"@keyframes docs-ease{from{opacity:0;transform:translateY(6px)}}"}</style>
     </div>
   );
 }
