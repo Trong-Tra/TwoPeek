@@ -62,6 +62,26 @@ const palettes = {
 
 export const palette: Palette = palettes[(process.env.NEXT_PUBLIC_PALETTE as keyof typeof palettes) || "water"];
 
+/** A coin's metal, top left to bottom right, and the mark struck into it. */
+export type Coin = { metal: [string, string]; mark: string };
+
+/** Each token in the colour it is known by, on its coin and nowhere else: gold for bitcoin, purple into green for Solana. */
+const known: Record<string, string | [string, string]> = {
+  BTC: "#f5a01d", cbBTC: "#f5a01d", WBTC: "#f5a01d", ETH: "#627eea", SOL: ["#9945ff", "#14f195"], USDC: "#2775ca",
+  ZEC: "#f3b724", AVAX: "#e84142", HYPE: "#97fce4", JitoSOL: ["#80d088", "#389878"], mSOL: "#308d8a", wECX: "#1355ae", GLDx: "#f1b32b",
+  TSLA: "#cc0000", META: "#0467df", GOOGLx: "#4285f4", AMZN: "#ff9900", NVDA: "#76b900", NVDAx: "#76b900", GMEx: "#fd0000",
+  BABA: "#ff6a00", RBLX: "#2c2c2e", IBM: "#052fad", QQQx: "#193989",
+};
+/** Metals pale enough to need a dark mark. */
+const pale = new Set(["HYPE", "ZEC", "GLDx"]);
+
+/** The coin of a token; silver where it has no colour of its own here. */
+export function coinOf(symbol: string): Coin {
+  const c = known[symbol];
+  if (!c) return { metal: [palette.page, palette.page], mark: palette.ink };
+  return { metal: typeof c === "string" ? [c, c] : c, mark: pale.has(symbol) ? palette.ink : palette.page };
+}
+
 /** The same colours as CSS tokens. */
 export const paletteVars = {
   "--leader-a": palette.leaderA,

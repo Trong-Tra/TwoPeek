@@ -4,7 +4,7 @@ import {
   BufferGeometry, CanvasTexture, Color, DataTexture, EquirectangularReflectionMapping, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace,
   Mesh, MeshBasicMaterial, PlaneGeometry, PMREMGenerator, RGBAFormat, Scene, SRGBColorSpace, Vector2, type Texture, type WebGLRenderer,
 } from "three";
-import { palette } from "@/lib/palette";
+import { palette, type Coin } from "@/lib/palette";
 
 /** A colour part of the way from one to another. */
 export const blend = (from: string, to: string, t: number) => `#${new Color(from).lerp(new Color(to), t).getHexString()}`;
@@ -135,7 +135,7 @@ const finishTexture = (t: Texture) => {
   return t;
 };
 
-/** The mark as a struck relief, and as a finish: the mark polished, the field around it satin. */
+/** The mark as a struck relief, and as a finish: the mark smooth enamel, the field around it satin metal. */
 export function strike(name: string, font: string): Mark {
   const mask = document.createElement("canvas");
   mask.width = mask.height = N;
@@ -167,7 +167,8 @@ export function strike(name: string, font: string): Mark {
       normal[o + 3] = 255;
       const rough = r > 0.8 ? 0.42 : 1 - 0.45 * on[i];
       finish[o + 1] = 255 * rough;
-      finish[o + 2] = 255;
+      // The mark is half enamel, so it stays bright whatever it mirrors.
+      finish[o + 2] = 255 * (1 - 0.6 * on[i]);
       finish[o + 3] = 255;
     }
   }
@@ -175,7 +176,7 @@ export function strike(name: string, font: string): Mark {
 }
 
 /** The colours of a coin: its metal, with the mark laid into it. */
-export function inlay(mask: HTMLCanvasElement, metal: string, mark: string): Texture {
+export function inlay(mask: HTMLCanvasElement, { metal, mark }: Coin): Texture {
   const c = document.createElement("canvas");
   c.width = c.height = N;
   const g = c.getContext("2d")!;
@@ -184,7 +185,9 @@ export function inlay(mask: HTMLCanvasElement, metal: string, mark: string): Tex
   g.globalCompositeOperation = "destination-in";
   g.drawImage(mask, 0, 0);
   g.globalCompositeOperation = "destination-over";
-  g.fillStyle = metal;
+  const across = g.createLinearGradient(N * 0.2, N * 0.15, N * 0.8, N * 0.85);
+  metal.forEach((c, i) => across.addColorStop(i, c));
+  g.fillStyle = across;
   g.fillRect(0, 0, N, N);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;

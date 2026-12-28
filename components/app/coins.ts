@@ -7,9 +7,9 @@ import {
   ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
   PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Scene, Vector2, Vector3, WebGLRenderer,
 } from "three";
-import { palette } from "@/lib/palette";
+import { coinOf, palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
-import { blend, coinShape, inlay, strike, studio, sunburst, type Mark } from "./mint";
+import { coinShape, inlay, strike, studio, sunburst, type Mark } from "./mint";
 
 /** A place on the canvas, from its top left corner. */
 export type Spot = { x: number; y: number };
@@ -35,8 +35,6 @@ export const DROP_MS = 980;
 const FOV = 24;
 const PILE = 76;
 const BIG = 54;
-/** Metal and mark: black with a bright mark is your order, silver with a dark one is what it brings. */
-const METAL = { pay: [blend(palette.ink, palette.steel, 0.07), palette.page], get: [palette.page, palette.ink], pile: [palette.page, palette.muted] } as const;
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** Progress of a part that starts at `at` and lasts `len` seconds. */
@@ -71,9 +69,9 @@ function make(): Coins {
   const floor = new Plane(new Vector3(0, 1, 0), 1e6);
   const brushed = sunburst();
   const metal = { metalness: 1, roughness: 0.4, anisotropy: 0.75, anisotropyMap: brushed, normalScale: new Vector2(1, 1) };
-  const payLook = new MeshPhysicalMaterial({ ...metal, clippingPlanes: [floor], envMapIntensity: 2.6 });
-  const getLook = new MeshPhysicalMaterial({ ...metal, envMapIntensity: 1.25 });
-  const pileLook = new MeshStandardMaterial({ metalness: 1, roughness: 0.42, envMapIntensity: 1.25 });
+  const payLook = new MeshPhysicalMaterial({ ...metal, clippingPlanes: [floor], envMapIntensity: 1.4 });
+  const getLook = new MeshPhysicalMaterial({ ...metal, envMapIntensity: 1.4 });
+  const pileLook = new MeshStandardMaterial({ metalness: 1, roughness: 0.42, envMapIntensity: 1.4 });
   const shape = coinShape(720, 120);
   const pay = new Mesh(shape, payLook);
   const get = new Mesh(shape, getLook);
@@ -166,20 +164,19 @@ function make(): Coins {
       if (named === `${a}/${b}`) return;
       named = `${a}/${b}`;
       const font = getComputedStyle(box).getPropertyValue("--font-display");
-      for (const look of [payLook, getLook, pileLook]) look.map?.dispose();
+      for (const look of [payLook, getLook]) look.map?.dispose();
       const struck = (name: string) => {
         let m = marks.get(name);
         if (!m) marks.set(name, (m = strike(name, font)));
         return m;
       };
       const [pm, gm] = [struck(a), struck(b)];
-      payLook.map = inlay(pm.mask, METAL.pay[0], METAL.pay[1]);
-      getLook.map = inlay(gm.mask, METAL.get[0], METAL.get[1]);
-      pileLook.map = inlay(gm.mask, METAL.pile[0], METAL.pile[1]);
+      payLook.map = inlay(pm.mask, coinOf(a));
+      getLook.map = pileLook.map = inlay(gm.mask, coinOf(b));
       payLook.normalMap = pm.relief;
       getLook.normalMap = pileLook.normalMap = gm.relief;
-      payLook.roughnessMap = pm.finish;
-      getLook.roughnessMap = pileLook.roughnessMap = gm.finish;
+      payLook.roughnessMap = payLook.metalnessMap = pm.finish;
+      getLook.roughnessMap = getLook.metalnessMap = pileLook.roughnessMap = pileLook.metalnessMap = gm.finish;
       for (const look of [payLook, getLook, pileLook]) look.needsUpdate = true;
       // Everything drawn once, unseen, so the first order starts without a hitch.
       pay.visible = get.visible = pile.visible = true;

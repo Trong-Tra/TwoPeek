@@ -12,6 +12,7 @@ import { DEFAULT_SCHEDULE as S, batchById } from "@/lib/batch";
 import type { Side } from "@/lib/clearing";
 import type { MyOrder } from "@/lib/market/engine";
 import { formatUnits } from "@/lib/market/units";
+import { coinOf } from "@/lib/palette";
 import type { Coins, Spot } from "./coins";
 import { Digits } from "./Digits";
 import type { Point } from "./fly";
@@ -269,7 +270,8 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
             <div className="relative flex h-full flex-col items-center justify-center text-center">
               <span
                 data-coin={t.key}
-                className={`mb-5 grid size-[104px] place-items-center rounded-full font-display font-medium ${flat ? `${i ? "bg-line" : "bg-you text-on-you"} ${fade(!joined)}` : ""}`}
+                className={`mb-5 grid size-[104px] place-items-center rounded-full font-display font-medium ${flat ? fade(!joined) : ""}`}
+                style={flat ? { background: `linear-gradient(135deg, ${coinOf(t.unit).metal.join()})`, color: coinOf(t.unit).mark } : undefined}
                 aria-hidden
               >
                 {flat && t.unit}
