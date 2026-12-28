@@ -8,6 +8,7 @@ import { motion, useInView, useMotionTemplate, useReducedMotion, useSpring } fro
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { tick } from "@/lib/haptics";
 import { rng } from "@/lib/rng";
+import { SLOT_MS } from "@/lib/questions";
 import { sandwich } from "@/lib/story/sandwich";
 import { Count } from "./Count";
 import { STORY } from "./film/story";
@@ -15,9 +16,8 @@ import { Words } from "./Reveal";
 import { Switch } from "./Switch";
 import { EASE, GUTTER, H2, LABEL, LEAD, NUMBER, CORNER, SCREEN } from "./type";
 
-/** Slots each leader gets in a row, and how long one lasts. */
+/** Slots each leader gets in a row. */
 const SPAN = 4;
-const SLOT_MS = 400;
 /** Width of a slot, in % of the line. */
 const SLOT = 100 / (2 * SPAN);
 /** Room kept for the handle at each end, in % of the line. */

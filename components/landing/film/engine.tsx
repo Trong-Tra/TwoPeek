@@ -14,6 +14,7 @@ export type ToEngine =
   | { type: "open"; id: number; scene: SceneName; canvas: Canvas3D; size: Size; dpr: number; active: boolean; still: boolean; values: Record<string, number> }
   | { type: "size"; id: number; size: Size }
   | { type: "active"; id: number; active: boolean }
+  | { type: "scrolling"; id: number; on: boolean }
   | { type: "value"; id: number; name: string; value: number }
   | { type: "pointer"; id: number; x: number; y: number }
   | { type: "close"; id: number };
@@ -41,7 +42,6 @@ export function engine(post: (m: FromEngine) => void) {
         dpr: m.dpr,
         active: m.active,
         dark: m.scene === "batch" ? () => darkness(p.get()) : undefined,
-        steady: m.scene === "batch",
         scene: scenes[m.scene](),
         onFail: () => post({ type: "failed", id }),
       });
@@ -52,6 +52,7 @@ export function engine(post: (m: FromEngine) => void) {
     if (!r) return;
     if (m.type === "size") r.studio.resize(m.size);
     else if (m.type === "active") r.studio.setActive(m.active);
+    else if (m.type === "scrolling") r.studio.setScrolling(m.on);
     else if (m.type === "value") r.values[m.name] = m.value;
     else if (m.type === "pointer") Object.assign(r.pointer, { x: m.x, y: m.y });
     else {

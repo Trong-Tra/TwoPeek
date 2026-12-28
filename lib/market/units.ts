@@ -18,3 +18,9 @@ export function formatUnits(v: bigint, decimals: number, keep = decimals): strin
   const whole = (a / d).toLocaleString("en-US");
   return `${neg ? "-" : ""}${whole}${keep ? `.${frac}` : ""}`;
 }
+
+/** An order's amount, written the way people type it, the same on every step: 1000n lots → "10", 150n → "1.5", 5n → "0.05". Dollars go through `formatUnits`, always with cents. */
+export function formatAmount(lots: bigint): string {
+  const frac = (lots % 100n).toString().padStart(2, "0").replace(/0+$/, "");
+  return `${lots / 100n}${frac && `.${frac}`}`;
+}

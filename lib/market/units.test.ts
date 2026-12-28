@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUnits, parseUnits } from "./units";
+import { formatAmount, formatUnits, parseUnits } from "./units";
 
 describe("units", () => {
   it("parses decimals into base units", () => {
@@ -18,5 +18,10 @@ describe("units", () => {
     expect(formatUnits(150n, 2)).toBe("1.50");
     expect(formatUnits(1234567n, 2)).toBe("12,345.67");
     expect(formatUnits(9264n * 150n, 4, 2)).toBe("138.96");
+  });
+  it("writes amounts the way they are typed", () => {
+    for (const s of ["10", "1.5", "0.5", "0.05", "0.01", "150000", "0"]) expect(formatAmount(parseUnits(s, 2)!)).toBe(s);
+    expect(formatAmount(parseUnits("1.50", 2)!)).toBe("1.5");
+    expect(formatAmount(parseUnits(".5", 2)!)).toBe("0.5");
   });
 });
