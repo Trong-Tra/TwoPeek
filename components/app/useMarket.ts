@@ -45,18 +45,25 @@ export function poolsSource(): string {
   return new URLSearchParams(location.search).get("pools") ?? feedCluster();
 }
 
+/** The day the pools file was written, for the depths it gives. */
+let asOf: string | undefined;
+
 async function loadDefs() {
   if (feedIsMock()) return;
   const e = epoch;
-  let next = FALLBACK;
+  let file: PoolsFile | null = null;
   try {
     const r = await fetch(`/data/pools.${poolsSource()}.json`);
-    next = marketsFrom(r.ok ? ((await r.json()) as PoolsFile) : null);
+    file = r.ok ? ((await r.json()) as PoolsFile) : null;
   } catch {}
   if (e !== epoch) return;
-  defs = next;
+  defs = marketsFrom(file);
+  asOf = file?.asOf;
   emit();
 }
+
+/** When the pair list's pool depths were taken (client only). */
+export const marketsAsOf = () => asOf;
 
 async function pollPrice(d: MarketDef) {
   if (feedIsMock()) {
@@ -120,11 +127,22 @@ async function loadHistory(d: MarketDef) {
   }
 }
 
-const pollAll = () => defs.forEach((d) => void pollPrice(d));
+/** The pair on screen. Only it is polled: two dozen pools every few seconds would wear out a free RPC. */
+let watched = DEFAULT_PAIR;
+const watchedDef = () => defs.find((d) => d.pair === watched) ?? defs[0];
+
+const pollWatched = () => void pollPrice(watchedDef());
 const loadAll = () => {
-  defs.forEach((d) => void loadHistory(d));
-  pollAll();
+  void loadHistory(watchedDef());
+  pollWatched();
 };
+
+/** Shows `pair`: reads its price now and its history the first time. */
+export function watchPair(pair: string) {
+  if (pair === watched) return;
+  watched = pair;
+  if (started) loadAll();
+}
 
 function start() {
   if (started) return;
@@ -138,13 +156,14 @@ function start() {
     markets.clear();
     errors.clear();
     defs = FALLBACK;
+    asOf = undefined;
     emit();
     void loadDefs().then(loadAll);
   });
   void feedReplay().start();
   void loadDefs().then(() => {
     loadAll();
-    setInterval(pollAll, PRICE_MS);
+    setInterval(pollWatched, PRICE_MS);
   });
 }
 

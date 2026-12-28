@@ -3,7 +3,7 @@
 // One screen, read left to right: write an order, watch the batch take it,
 // see the one price come out. Phones stack the same pieces.
 import { motion, useReducedMotion } from "motion/react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
 import { Activity } from "./Activity";
 import { FeedPill } from "@/components/feed/FeedPill";
@@ -17,7 +17,8 @@ import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
-import { marketPriceError, useMarket, useMarkets } from "./useMarket";
+import { PairPicker } from "./PairPicker";
+import { marketPriceError, marketsAsOf, useMarket, useMarkets, watchPair } from "./useMarket";
 
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
@@ -50,6 +51,7 @@ export function TradeApp() {
   const [pair, setPair] = useState(defs[0].pair);
   const def = defs.find((d) => d.pair === pair) ?? defs[0];
   const m = useMarket(def.pair);
+  useEffect(() => watchPair(def.pair), [def.pair]);
   const net = useNetwork();
   const mock = useIsMock();
   const still = useReducedMotion() ?? false;
@@ -70,20 +72,13 @@ export function TradeApp() {
     <main data-look="light" className="flex min-h-svh flex-col px-4 pb-5 pt-20 font-sans sm:px-6 lg:h-svh lg:min-h-[700px] lg:px-8 lg:pt-4">
       <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[330px_minmax(0,1fr)_250px] xl:grid-cols-[380px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)_236px]">
         <Enter i={0} className="max-lg:order-2 lg:row-span-2">
-          <SwapCard key={def.pair} pair={def.pair} base={def.base} ready={m.slot !== null} last={last} onSealed={onSealed} />
+          <SwapCard key={`${def.pair}:${last === null ? "wait" : "priced"}`} pair={def.pair} base={def.base} ready={m.slot !== null} last={last} onSealed={onSealed} />
         </Enter>
         <Enter i={1} className="flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-[28rem] lg:col-span-2">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-3">
             <div>
               <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-                {defs.length > 1 ? (
-                  <span className="flex items-center gap-2">
-                    <Segments label="Pair" options={defs.map((d) => ({ value: d.pair, text: d.base }))} value={def.pair} onChange={setPair} />
-                    <span className="text-[15px] font-medium text-muted">/ USDC</span>
-                  </span>
-                ) : (
-                  <h1 className="text-[15px] font-medium text-muted">{def.base} / USDC</h1>
-                )}
+                <PairPicker defs={defs} value={def.pair} onChange={setPair} asOf={marketsAsOf()} />
                 <FeedPill />
               </div>
               <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
