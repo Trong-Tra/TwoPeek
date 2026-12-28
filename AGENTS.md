@@ -53,7 +53,7 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 
 - No "bulletproof", "zero MEV", "fully private", "unbreakable".
 - Never call competitors (SUPA, URANI, Fair Swap, Stormbreaker) broken or vulnerable; describe design differences only.
-- The cross-slot 93.4% figure is dropped (fails chance controls). The sealed 3.61 SOL figure is provisional until the researcher's rerun; label it so.
+- Research numbers come only from the team's paper (Le & Tran, *Slot by Slot*, SolMEV; github.com/TanVi3001/SolanaMEV), credited where shown. They are background on Solana and on other ordering rules, never TwoPeek's own result: TwoPeek hasn't been measured. The 93.4% and 3.61 SOL figures are retired.
 - No secrets in the repo; devnet only until the program is audited by us end to end.
 
 <!-- BEGIN:nextjs-agent-rules -->

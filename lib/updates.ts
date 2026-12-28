@@ -1,6 +1,14 @@
 /** What changed, newest first. Shown on the docs page; add to the top. */
 export const UPDATES: { date: string; items: string[] }[] = [
   {
+    date: "Dec 28, 2026",
+    items: [
+      "These docs are now separate pages, grouped down the left, with next and previous at the foot of each.",
+      "New page: why we built TwoPeek, from the research behind it (Le & Tran, SolMEV). Its numbers are about Solana and other ordering rules; TwoPeek itself hasn't been measured yet.",
+      "Times now count Solana's 200 ms slots (SIMD-0525, October 2026): with the default batch, orders close after 0.8 s.",
+    ],
+  },
+  {
     date: "Dec 27, 2026",
     items: [
       "The program can send the part of a batch nobody inside it could fill to the pair's Orca pool, as a second step after settle. Every order in that step gets the same Orca price, never past its limit, and matched orders keep the batch price. Tested with Orca's real program on a local chain; not on devnet yet.",
