@@ -69,13 +69,9 @@ export function decodeWhirlpool(data: Uint8Array): Whirlpool {
 }
 
 /** Price of one A in B, in hundredths of B (cents for a USD token), rounded down. */
-export function poolCents(
-  p: Whirlpool,
-  decimalsA: number,
-  decimalsB: number,
-): bigint {
+export function poolCents(p: Whirlpool, decimalsA: number, decimalsB: number, places = 2): bigint {
   const shift = decimalsA - decimalsB;
-  let num = p.sqrtPriceX64 * p.sqrtPriceX64 * 100n;
+  let num = p.sqrtPriceX64 * p.sqrtPriceX64 * 10n ** BigInt(places);
   let den = 1n << 128n;
   if (shift >= 0) num *= 10n ** BigInt(shift);
   else den *= 10n ** BigInt(-shift);
@@ -83,16 +79,17 @@ export function poolCents(
 }
 
 /**
- * Price of one base token in quote, in hundredths of quote. Orca orders a
- * pool's mints by address, so the base may be token A or token B.
+ * Price of one base token in quote, in hundredths of quote (or `places`
+ * decimals), rounded down. Orca orders a pool's mints by address, so the base
+ * may be token A or token B.
  */
-export function baseCents(p: Whirlpool, baseIsA: boolean, baseDecimals: number, quoteDecimals: number): bigint {
-  if (baseIsA) return poolCents(p, baseDecimals, quoteDecimals);
+export function baseCents(p: Whirlpool, baseIsA: boolean, baseDecimals: number, quoteDecimals: number, places = 2): bigint {
+  if (baseIsA) return poolCents(p, baseDecimals, quoteDecimals, places);
   // A is the quote: invert. base in quote = 2^128 / √p² × 10^(decB − decA), B = base.
   const shift = baseDecimals - quoteDecimals;
   const sq = p.sqrtPriceX64 * p.sqrtPriceX64;
   if (sq === 0n) return 0n;
-  let num = (1n << 128n) * 100n;
+  let num = (1n << 128n) * 10n ** BigInt(places);
   let den = sq;
   if (shift >= 0) num *= 10n ** BigInt(shift);
   else den *= 10n ** BigInt(-shift);

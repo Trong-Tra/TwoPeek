@@ -13,6 +13,16 @@ export type Tick = {
 
 export const HOUR = 3_600_000;
 
+/**
+ * Chart prices are in 10^-4 of the quote, finer than the cents orders use, so
+ * the chart can follow a pool that moves less than a cent between swaps.
+ */
+export const CHART_PLACES = 4;
+/** Chart units in one cent. */
+export const PER_CENT = 100n;
+/** A candle drawn in cents, in chart units. */
+export const fromCents = (c: Candle): Candle => ({ ...c, open: c.open * PER_CENT, high: c.high * PER_CENT, low: c.low * PER_CENT, close: c.close * PER_CENT });
+
 export type Candle = {
   /** When it opened, in ms. */
   start: number;

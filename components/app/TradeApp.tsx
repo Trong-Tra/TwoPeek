@@ -5,6 +5,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
+import { CHART_PLACES } from "@/lib/market/candles";
 import { Activity } from "./Activity";
 import { FeedPill } from "@/components/feed/FeedPill";
 import { useIsMock, useNetwork } from "@/components/feed/useFeed";
@@ -57,8 +58,9 @@ export function TradeApp() {
   // The pool's real price. Batch prices are simulated and stay in the batch panel.
   const last = m.ref;
   const before = m.hours.at(-1 - DAY)?.close ?? null;
-  const price = last !== null ? formatUnits(last, 2) : "0.00";
-  const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
+  const change = m.fine !== null && before ? (Number(m.fine - before) / Number(before)) * 100 : null;
+  // Four decimals, so the price moves with the pool; two once it runs to thousands.
+  const price = m.fine === null ? "0.0000" : formatUnits(m.fine, CHART_PLACES, m.fine >= 1000n * 10n ** BigInt(CHART_PLACES) ? 2 : CHART_PLACES);
 
   function onSealed(id: string, from: Point) {
     if (still) return;
@@ -83,7 +85,7 @@ export function TradeApp() {
               <div className="flex items-end gap-x-4">
                 {/* A long price is set smaller in the same height. */}
                 <span className="flex h-[1.1em] shrink-0 items-end font-display text-[clamp(3rem,5.4vw,5.5rem)] font-medium leading-none tracking-[-0.045em]">
-                  <span className={price.length > 7 ? "text-[0.76em]" : ""}>
+                  <span className={price.length > 8 ? "text-[0.76em]" : price.length > 7 ? "max-sm:text-[0.76em]" : ""}>
                     <Digits text={price} />
                   </span>
                 </span>

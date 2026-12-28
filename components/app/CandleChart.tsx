@@ -4,12 +4,12 @@
 // ones fell. As a line, only the closing prices show, joined up: the candles
 // close up onto it, and open again on the way back. Your fills are the dots in your own colour.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { groupHours, HOUR, type Candle } from "@/lib/market/candles";
+import { CHART_PLACES, groupHours, HOUR, PER_CENT, type Candle } from "@/lib/market/candles";
 import type { MyOrder } from "@/lib/market/engine";
 import { formatUnits } from "@/lib/market/units";
 import { palette } from "@/lib/palette";
 
-/** Room for the prices at the right; wider from $10,000. */
+/** Room for the prices at the right; wider once the price tag needs it. */
 const AXIS = 62;
 const WIDE_AXIS = 88;
 /** Room for the times under the chart. */
@@ -23,7 +23,8 @@ const EVERY = [3, 6, 12, 24, 48, 96, 168, 336];
 const LABEL_ROOM = 78;
 const { up: UP, down: DOWN } = palette;
 
-const usd = (c: bigint) => formatUnits(c, 2);
+/** Chart units as dollars: four decimals, or two once a price runs to thousands. */
+const usd = (c: bigint, big = c >= 1000n * 10n ** BigInt(CHART_PLACES)) => formatUnits(c, CHART_PLACES, big ? 2 : CHART_PLACES);
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 /** Hours since the epoch on the visitor's own clock. */
@@ -56,7 +57,7 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
     return () => ro.disconnect();
   }, []);
 
-  const plot = w - ((hours.at(-1)?.close ?? 0n) >= 1_000_000n ? WIDE_AXIS : AXIS);
+  const plot = w - (usd(hours.at(-1)?.close ?? 0n).length > 7 ? WIDE_AXIS : AXIS);
   const step = w < 560 ? NARROW_STEP : STEP;
   const n = Math.floor(plot / step) - 1;
   const candles = useMemo(() => groupHours(hours, span).slice(-n), [hours, span, n]);
@@ -65,10 +66,11 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
   // Newest candle at the right edge, older ones run left from it.
   const x = (i: number) => plot - (candles.length - i) * step;
 
-  const start = candles[0]?.close ?? 14_000n;
+  const start = candles[0]?.close ?? 1_400_000n;
   const low = Number(candles.reduce((a, c) => (c.low < a ? c.low : a), start));
   const high = Number(candles.reduce((a, c) => (c.high > a ? c.high : a), start));
-  const room = Math.max(4, (high - low) * 0.04);
+  // A flat chart still gets a few cents of room, so it sits mid-height.
+  const room = Math.max(4 * Number(PER_CENT), (high - low) * 0.04);
   const lo = low - room;
   const hi = high + room;
   const base = h - FOOT; // the volume bars stand here
@@ -88,7 +90,7 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
   const dots = mine.flatMap((o) => {
     if (o.price === null || o.time === null) return [];
     const i = candles.findLastIndex((c) => c.start <= o.time!);
-    return i < 0 ? [] : [{ id: o.id, x: x(i), y: y(o.price) }];
+    return i < 0 ? [] : [{ id: o.id, x: x(i), y: y(o.price * PER_CENT) }];
   });
   const ease = "[transition:x_.5s_cubic-bezier(0.22,1,0.36,1),y_.5s_cubic-bezier(0.22,1,0.36,1),height_.5s_cubic-bezier(0.22,1,0.36,1),fill_.5s,opacity_.4s] motion-reduce:transition-none";
 
@@ -114,7 +116,7 @@ export const CandleChart = memo(function CandleChart({ pair, hours, span, look, 
             <line x1={0} x2={plot} y1={y(p)} y2={y(p)} stroke={palette.mist} />
             {(!last || Math.abs(y(p) - y(last.close)) > 20) && (
               <text x={w} y={y(p) + 4} textAnchor="end" fill={palette.muted} fontSize={13} className="tabular-nums">
-                {(p / 100).toFixed(2)}
+                {usd(BigInt(p), hi - lo >= 10 ** CHART_PLACES)}
               </text>
             )}
           </g>

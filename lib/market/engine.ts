@@ -6,7 +6,7 @@ import { batchById, settleOutcome, targetBatch, turnOf, type Schedule } from "..
 import type { Side } from "../clearing";
 import type { FeedSlot } from "../feed/window";
 import { rng } from "../rng";
-import { addPrice, type Candle, type Tick } from "./candles";
+import { addPrice, PER_CENT, type Candle, type Tick } from "./candles";
 import { scaleOf, simulateBatch, simulateOrders } from "./sim";
 
 export type OrderStatus = "sealed" | "revealed" | "filled" | "unfilled";
@@ -35,7 +35,10 @@ export type Market = {
   refTime: number | null;
   ticks: Tick[];
   /** One-hour candles, oldest first. They outlive the ticks. */
+  /** One-hour candles of the real price, in chart units (CHART_PLACES). */
   hours: Candle[];
+  /** The real price in chart units: finer than `ref`, for the chart and the headline. */
+  fine: bigint | null;
   mine: MyOrder[];
   /** Recent slots → skipped. */
   recent: Map<bigint, boolean>;
@@ -45,7 +48,7 @@ export type Market = {
 export const KEEP_TICKS = 900;
 const WARM_TICKS = 240;
 
-export const emptyMarket = (): Market => ({ ref: null, refTime: null, ticks: [], hours: [], mine: [], recent: new Map(), slot: null });
+export const emptyMarket = (): Market => ({ ref: null, refTime: null, fine: null, ticks: [], hours: [], mine: [], recent: new Map(), slot: null });
 
 const timeOf = (m: Market) => (m.refTime ?? 0) * 1000;
 
@@ -71,9 +74,9 @@ function warmUp(m: Market, s: Schedule): Market {
  * around it are simulated until the app sends real orders, so their prices
  * stay in the batch panel and the batch list and never draw on the chart.
  */
-export function onPrice(m: Market, s: Schedule, cents: bigint, publishTime: number): Market {
-  const hours = addPrice(m.hours, publishTime * 1000, cents, 0n);
-  return warmUp({ ...m, ref: cents, refTime: publishTime, hours }, s);
+export function onPrice(m: Market, s: Schedule, cents: bigint, publishTime: number, fine = cents * PER_CENT): Market {
+  const hours = addPrice(m.hours, publishTime * 1000, fine, 0n);
+  return warmUp({ ...m, ref: cents, refTime: publishTime, fine, hours }, s);
 }
 
 /** Settles or rolls batch `id` at the first slot after its reveal. */

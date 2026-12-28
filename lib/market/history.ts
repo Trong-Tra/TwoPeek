@@ -1,7 +1,7 @@
 // Real hourly candles for a mainnet pool, from GeckoTerminal's public API,
 // which records every swap in the pool. Prices arrive as decimals in USD; the
-// chart keeps cents and volume in lots of 0.01 base, so they are converted here.
-import { HOUR, type Candle } from "./candles";
+// chart keeps 10^-4 USD and volume in lots of 0.01 base, so they are converted here.
+import { CHART_PLACES, HOUR, type Candle } from "./candles";
 
 /** At most 1000 hours (about six weeks), oldest dropped. */
 export const historyUrl = (pool: string) =>
@@ -9,7 +9,7 @@ export const historyUrl = (pool: string) =>
 
 export type Gecko = { data?: { attributes?: { ohlcv_list?: number[][] } } };
 
-const cents = (usd: number) => BigInt(Math.round(usd * 100));
+const units = (usd: number) => BigInt(Math.round(usd * 10 ** CHART_PLACES));
 
 /** GeckoTerminal's answer as one-hour candles, oldest first. Rows that don't parse are skipped. */
 export function parseHistory(body: Gecko): Candle[] {
@@ -20,10 +20,10 @@ export function parseHistory(body: Gecko): Candle[] {
     if (![t, o, h, l, c, usd].every(Number.isFinite) || c <= 0) continue;
     out.push({
       start: Math.floor((t * 1000) / HOUR) * HOUR,
-      open: cents(o),
-      high: cents(h),
-      low: cents(l),
-      close: cents(c),
+      open: units(o),
+      high: units(h),
+      low: units(l),
+      close: units(c),
       // USD traded, as lots of 0.01 base at the hour's close.
       volume: BigInt(Math.round((usd / c) * 100)),
     });
@@ -32,14 +32,14 @@ export function parseHistory(body: Gecko): Candle[] {
 }
 
 /**
- * One flat hourly candle per hour from `sinceMs` to `nowMs`, at `cents`, with no
+ * One flat hourly candle per hour from `sinceMs` to `nowMs`, at `price` (chart units), with no
  * volume. For a pool whose price can only change in a transaction: since its
  * last one, the price has been the current one the whole time.
  */
-export function flatSince(sinceMs: number, nowMs: number, cents: bigint): Candle[] {
+export function flatSince(sinceMs: number, nowMs: number, price: bigint): Candle[] {
   const out: Candle[] = [];
   for (let t = Math.floor(sinceMs / HOUR) * HOUR; t <= nowMs; t += HOUR) {
-    out.push({ start: t, open: cents, high: cents, low: cents, close: cents, volume: 0n });
+    out.push({ start: t, open: price, high: price, low: price, close: price, volume: 0n });
   }
   return out;
 }

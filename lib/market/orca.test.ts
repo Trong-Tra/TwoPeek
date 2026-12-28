@@ -20,6 +20,13 @@ describe("orca whirlpool", () => {
     expect(poolCents(decodeWhirlpool(bytes()), 9, 6)).toBe(2231n);
   });
 
+  it("prices to four decimals for the chart, consistent with cents", () => {
+    const fine = poolCents(decodeWhirlpool(bytes()), 9, 6, 4);
+    expect(fine / 100n).toBe(2231n);
+    const p: Whirlpool = { tickSpacing: 1, feeRate: 0, liquidity: 1n, sqrtPriceX64: 1n << 64n, tick: 0, mintA: "q", mintB: "b" };
+    expect(baseCents(p, false, 8, 6, 4)).toBe(1_000_000n);
+  });
+
   it("prices the base when it is token B (quote first by address)", () => {
     // √price = 1 → 1 base unit per quote unit; quote 6 decimals, base 8 → 1 base = 100 quote.
     const p: Whirlpool = { tickSpacing: 1, feeRate: 0, liquidity: 1n, sqrtPriceX64: 1n << 64n, tick: 0, mintA: "q", mintB: "b" };
