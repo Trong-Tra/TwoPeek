@@ -83,9 +83,21 @@ export async function client({ rpcUrl, keypair }) {
     };
   }
 
-  /** Sends and waits for `confirmed`; throws with the program logs on failure. */
-  async function send(ixs, { poll = 400, tries = 150 } = {}) {
-    const { value: bh } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
+  /** Public RPCs answer 429 when pressed; wait a moment and ask again. */
+  async function patient(call) {
+    for (let i = 0; ; i++) {
+      try {
+        return await call();
+      } catch (e) {
+        if (i >= 8 || !String(e?.message ?? e).includes("429")) throw e;
+        await new Promise((r) => setTimeout(r, 300 * (i + 1)));
+      }
+    }
+  }
+
+  /** Builds and signs a transaction now, to send later: blockhashes last ~150 slots. */
+  async function prepare(ixs) {
+    const { value: bh } = await patient(() => rpc.getLatestBlockhash({ commitment: "confirmed" }).send());
     const msg = pipe(
       createTransactionMessage({ version: 0 }),
       (m) => setTransactionMessageFeePayerSigner(payer, m),
@@ -93,8 +105,12 @@ export async function client({ rpcUrl, keypair }) {
       (m) => appendTransactionMessageInstructions(ixs, m),
     );
     const tx = await signTransactionMessageWithSigners(msg);
-    const sig = getSignatureFromTransaction(tx);
-    await rpc.sendTransaction(getBase64EncodedWireTransaction(tx), { encoding: "base64", skipPreflight: true }).send();
+    return { sig: getSignatureFromTransaction(tx), wire: getBase64EncodedWireTransaction(tx) };
+  }
+
+  /** Sends a prepared transaction and waits for `confirmed`; throws with the program logs on failure. */
+  async function submit({ sig, wire }, { poll = 400, tries = 150 } = {}) {
+    await patient(() => rpc.sendTransaction(wire, { encoding: "base64", skipPreflight: !process.env.PREFLIGHT, preflightCommitment: "processed" }).send());
     for (let i = 0; i < tries; i++) {
       await new Promise((r) => setTimeout(r, poll));
       const { value } = await rpc.getSignatureStatuses([sig]).send().catch(() => ({ value: [null] }));
@@ -110,6 +126,8 @@ export async function client({ rpcUrl, keypair }) {
     throw new Error(`${sig} not confirmed`);
   }
 
+  const send = async (ixs, opts) => submit(await prepare(ixs), opts);
+
   const exists = async (a) => (await rpc.getAccountInfo(address(a), { encoding: "base64", commitment: "confirmed" }).send()).value !== null;
   const account = async (a) => {
     const { value } = await rpc.getAccountInfo(address(a), { encoding: "base64", commitment: "confirmed" }).send();
@@ -118,7 +136,7 @@ export async function client({ rpcUrl, keypair }) {
   const tokenAmount = async (a) => BigInt((await rpc.getTokenAccountBalance(address(a), { commitment: "confirmed" }).send()).value.amount);
   const slot = async () => (await rpc.getSlot({ commitment: "processed" }).send());
 
-  return { rpc, payer, ix, send, exists, account, tokenAmount, slot };
+  return { rpc, payer, ix, send, prepare, submit, exists, account, tokenAmount, slot };
 }
 
 /** Decodes a Batch account (layout from state.rs). */

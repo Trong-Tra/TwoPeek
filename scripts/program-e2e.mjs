@@ -53,8 +53,9 @@ const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function untilSlot(s) {
   for (;;) {
-    const now = BigInt(await c.slot());
-    if (now >= s) return now;
+    // Public devnet answers 429 when polled hard; just ask again.
+    const now = await c.slot().then(BigInt, () => null);
+    if (now !== null && now >= s) return now;
     await sleep(250);
   }
 }
@@ -112,13 +113,14 @@ for (const o of [buy, sell]) {
 }
 log(`batch ${id}: commit ${w.commitStart}..${w.commitEnd}, reveal ..${w.revealEnd}`);
 
+// Both transactions are signed ahead (the trading key needs no prompt), so
+// each goes out the moment its window opens.
+const sealTx = await c.prepare([fee, ...orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash))]);
 await untilSlot(w.commitStart);
-const sealed = await c.send([fee, ...orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash))]);
+const sealed = await c.submit(sealTx);
 log(`the trading key sealed both in slot ${sealed.slot}`);
 
-await untilSlot(w.commitEnd);
-const sentAt = await c.slot();
-const opened = await c.send([
+const revealTx = await c.prepare([
   fee,
   ...orders.map((o) =>
     c.ix(
@@ -131,6 +133,12 @@ const opened = await c.send([
     ),
   ),
 ]);
+await untilSlot(w.commitEnd);
+const sentAt = await c.slot().catch(() => "?");
+const opened = await c.submit(revealTx).catch((e) => {
+  log(`reveal sent at ${sentAt} for window ${w.commitEnd}..${w.revealEnd}, landed in ${e.slot ?? "no slot"}`);
+  throw e;
+});
 log(`the trading key opened both in slot ${opened.slot} (sent at ${sentAt})`);
 
 await untilSlot(w.revealEnd);
