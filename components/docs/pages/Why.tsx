@@ -1,64 +1,27 @@
-// Background only: our research's numbers about Solana and about other
-// ordering rules. TwoPeek itself hasn't been measured; say so.
-import { Section, Source, Table } from "../ui";
-
-const SOURCE = "From our research";
+// Background from our own research, in round numbers. TwoPeek itself hasn't
+// been measured; nothing here is its result.
+import { Section } from "../ui";
 
 export function Why() {
   return (
     <>
-      <Section
-        id="measured"
-        title="What we found"
-        aside={
-          <div>
-            <Table
-              label="Sandwiches found on Solana"
-              head={["", "Count"]}
-              rows={[
-                ["Stretches of 64 slots sampled", "12,546"],
-                ["Same-slot sandwiches in the first 2,000", "1,364"],
-                ["Of those, attacker and victim in one Jito bundle", "57.3%"],
-                ["Same check on far-apart look-alikes", "0 of 383"],
-              ]}
-            />
-            <Source>{SOURCE}, epochs 741 to 1084. Lower bounds: only one-wallet, same-slot sandwiches on one pool count.</Source>
-          </div>
-        }
-      >
+      <Section id="measured" title="What we found">
         <p>
           Reading Solana’s ledger slot by slot, we counted sandwiches: a wallet buys just before you and sells right after, in the same slot.
         </p>
         <p>
-          We only counted what beats chance. In the first 2,000 samples that left <strong>1,364 sandwiches</strong>, more than half of them packed into one Jito
-          bundle with their victim.
+          Counting only what beats chance, we still found <strong>well over a thousand</strong>, and more than half of them were packed into one bundle with
+          their victim.
         </p>
       </Section>
 
-      <Section
-        id="fixes"
-        title="What the fixes keep"
-        aside={
-          <div>
-            <Table
-              label="Victim losses kept away, by ordering rule"
-              head={["Ordering rule", "Losses kept away", "Against spam copies"]}
-              rows={[
-                ["Random order within a slot", "82.7%", "32.0%"],
-                ["Eight proposers at once", "88.5%", "31.3%"],
-                ["One-price batches, 50 ms", "17.9%", "17.4%"],
-                ["One-price batches, 200 ms", "26.1%", "25.6%"],
-                ["One-price batches, 400 ms", "38.7%", "38.7%"],
-              ]}
-            />
-            <Source>{SOURCE}: 1,265 real SOL sandwiches replayed with each victim’s own slippage limit. None of these batches were sealed.</Source>
-          </div>
-        }
-      >
-        <p>Then we replayed 1,265 real sandwiches under other ways of ordering a slot, against an attacker who adapts.</p>
+      <Section id="fixes" title="What the fixes keep">
         <p>
-          Random order and several proposers look strong until the attacker floods copies of the trade. Then each keeps away only about{" "}
-          <strong>a third</strong> of the losses. One-price batches held up best against copies.
+          We then replayed over a thousand real sandwiches under <strong>five different ordering rules</strong>, against an attacker who adapts to each one.
+        </p>
+        <p>
+          Some rules look strong until the attacker floods copies of the trade. Then even the best keep away only about <strong>a third</strong> of the losses.
+          Batches that clear at one price held up best against copies.
         </p>
       </Section>
 

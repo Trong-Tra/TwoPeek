@@ -53,7 +53,7 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 
 - No "bulletproof", "zero MEV", "fully private", "unbreakable".
 - Never call competitors (SUPA, URANI, Fair Swap, Stormbreaker) broken or vulnerable; describe design differences only.
-- Research numbers come only from our own MEV research. Write it in the team's voice ("we found"); the research is unpublished, so the site names no paper, repo, link or authors. They are background on Solana and on other ordering rules, never TwoPeek's own result: TwoPeek hasn't been measured. The 93.4% and 3.61 SOL figures are retired.
+- Research numbers come only from our own MEV research. Write it in the team's voice ("we found"); the research is unpublished, so the site names no paper, repo, link or authors, and gives only round figures ("well over a thousand", "about a third"), no tables or exact numbers. They are background on Solana and on other ordering rules, never TwoPeek's own result: TwoPeek hasn't been measured. The 93.4% and 3.61 SOL figures are retired.
 - No secrets in the repo; devnet only until the program is audited by us end to end.
 
 <!-- BEGIN:nextjs-agent-rules -->
