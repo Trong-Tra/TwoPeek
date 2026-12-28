@@ -58,7 +58,8 @@ export function TradeApp() {
   const stage = useRef<StageHandle>(null);
   const [span, setSpan] = useState(1);
   const [look, setLook] = useState<Look>("candles");
-  const last = m.ticks.findLast((t) => t.price !== null)?.price ?? null;
+  // The pool's real price. Batch prices are simulated and stay in the batch panel.
+  const last = m.ref;
   const before = m.hours.at(-1 - DAY)?.close ?? null;
   const change = last !== null && before ? (Number(last - before) / Number(before)) * 100 : null;
 
@@ -93,8 +94,7 @@ export function TradeApp() {
                     title={`The ${def.baseToken.symbol}/${def.quoteToken.symbol} pool on Orca, ${net}`}
                     className="whitespace-nowrap text-[15px] text-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current"
                   >
-                    Orca {def.baseToken.symbol}/{def.quoteToken.symbol}{" "}
-                    <b className="text-lg font-medium tabular-nums text-text">{formatUnits(m.ref, 2)}</b>
+                    Orca {def.baseToken.symbol}/{def.quoteToken.symbol} pool
                   </a>
                 )}
                 {marketPriceError(def.pair) && m.ref === null ? (

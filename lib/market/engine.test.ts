@@ -14,8 +14,15 @@ describe("market engine", () => {
     expect(m.ticks).toHaveLength(0);
     m = onSlot(m, S, slot(1000));
     expect(m.ticks.length).toBeGreaterThan(100);
-    // The newest candle carries the newest price.
-    expect(m.hours.at(-1)?.close).toBe(m.ticks.findLast((t) => t.price !== null)?.price);
+  });
+
+  it("draws only the real price on the chart, never a simulated batch's", () => {
+    let m = run(onPrice(emptyMarket(), S, 6174n, 3600), 1000, 1040);
+    expect(m.ticks.length).toBeGreaterThan(100);
+    expect(m.hours).toHaveLength(1);
+    expect(m.hours[0]).toMatchObject({ open: 6174n, high: 6174n, low: 6174n, close: 6174n });
+    m = onPrice(m, S, 6180n, 3700);
+    expect(m.hours[0]).toMatchObject({ open: 6174n, high: 6180n, close: 6180n });
   });
 
   it("settles each batch at the end of its reveal", () => {

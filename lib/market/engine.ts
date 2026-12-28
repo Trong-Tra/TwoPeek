@@ -63,13 +63,17 @@ function warmUp(m: Market, s: Schedule): Market {
     p += BigInt(Math.round((r() - 0.5) * 6)) * scaleOf(p);
   }
   ticks.reverse();
-  // Without a price history, the chart starts from these.
-  const hours = m.hours.length ? m.hours : ticks.reduce<Candle[]>((h, t) => (t.price === null ? h : addPrice(h, timeOf(m), t.price, t.volume)), []);
-  return { ...m, ticks, hours };
+  return { ...m, ticks };
 }
 
+/**
+ * A new real price. The chart's candles follow this price only: the batches
+ * around it are simulated until the app sends real orders, so their prices
+ * stay in the batch panel and the batch list and never draw on the chart.
+ */
 export function onPrice(m: Market, s: Schedule, cents: bigint, publishTime: number): Market {
-  return warmUp({ ...m, ref: cents, refTime: publishTime }, s);
+  const hours = addPrice(m.hours, publishTime * 1000, cents, 0n);
+  return warmUp({ ...m, ref: cents, refTime: publishTime, hours }, s);
 }
 
 /** Settles or rolls batch `id` at the first slot after its reveal. */
@@ -93,8 +97,7 @@ function closeBatch(m: Market, s: Schedule, id: bigint): Market {
     const fill = res.fills[i];
     return { ...x, fill, price: fill > 0n ? res.price : null, time: timeOf(m), status: fill > 0n ? ("filled" as const) : ("unfilled" as const) };
   });
-  const hours = res.price === null ? m.hours : addPrice(m.hours, timeOf(m), res.price, res.volume);
-  return { ...m, mine, hours, ticks: push(m.ticks, { id, price: res.price, volume: res.volume, rolled: false }) };
+  return { ...m, mine, ticks: push(m.ticks, { id, price: res.price, volume: res.volume, rolled: false }) };
 }
 
 function push(ticks: Tick[], t: Tick): Tick[] {
