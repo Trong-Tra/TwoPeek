@@ -1,6 +1,7 @@
 // Recent replay: plays the last few minutes of real slots back at slot speed,
 // fetching the next window before the current one runs out. It trails the
-// chain by roughly one window, and says by how much.
+// chain by roughly one window, and says by how much. Slots play at the pace
+// their own block times give, so the replay keeps up with the chain.
 import type { FeedSlot, SlotWindow } from "./window";
 
 export type FeedMode = "loading" | "replay" | "error";
@@ -23,12 +24,16 @@ export type ReplaySource = {
 
 export type ReplayOptions = {
   windowSlots?: number;
+  /** Pace when block times are unknown. */
   slotMs?: number;
   keep?: number;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (t: unknown) => void;
 };
+
+const MIN_PACE = 50;
+const MAX_PACE = 1000;
 
 const EMPTY: FeedSnapshot = { mode: "loading", current: null, recent: [], behindMs: null, error: null };
 
@@ -45,7 +50,7 @@ function timeSlots(w: SlotWindow): Timed[] {
 
 export function createReplay(source: ReplaySource, opts: ReplayOptions = {}) {
   const windowSlots = opts.windowSlots ?? 300;
-  const slotMs = opts.slotMs ?? 400;
+  const slotMs = opts.slotMs ?? 200;
   const keep = opts.keep ?? 24;
   const now = opts.now ?? Date.now;
   const setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
@@ -87,6 +92,12 @@ export function createReplay(source: ReplaySource, opts: ReplayOptions = {}) {
     }
   }
 
+  /** The real time between two slots, kept within sane bounds; the default without block times. */
+  function paceAfter(a: Timed, b: Timed | undefined): number {
+    if (!b || a.at === null || b.at === null) return slotMs;
+    return Math.min(MAX_PACE, Math.max(MIN_PACE, b.at - a.at));
+  }
+
   function tick() {
     if (stopped) return;
     const next = queue.shift();
@@ -101,7 +112,7 @@ export function createReplay(source: ReplaySource, opts: ReplayOptions = {}) {
     }
     // Keep about a minute of slots ahead; fetch more before running dry.
     if (queue.length < 150) void refill();
-    timer = setTimer(tick, next ? slotMs : 1000);
+    timer = setTimer(tick, next ? paceAfter(next, queue[0]) : 1000);
   }
 
   return {
