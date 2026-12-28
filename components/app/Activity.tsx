@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EASE } from "@/components/landing/type";
 import type { Tick } from "@/lib/market/candles";
 import type { MyOrder } from "@/lib/market/engine";
-import { formatUnits } from "@/lib/market/units";
+import { formatAmount, formatUnits } from "@/lib/market/units";
 import { Segments } from "./Segments";
 
 const STAGE = { sealed: 1, revealed: 2, filled: 3, unfilled: 3 };
@@ -20,7 +20,7 @@ function Order({ o, base }: { o: MyOrder; base: string }) {
       <div className="flex justify-between gap-3 font-medium">
         <span className="flex items-center gap-2">
           <span className="size-2.5 rounded-full bg-you" aria-hidden />
-          {o.side === "buy" ? "Buy" : "Sell"} {formatUnits(filled ? o.fill : o.size, 2)} {base}
+          {o.side === "buy" ? "Buy" : "Sell"} {formatAmount(filled ? o.fill : o.size)} {base}
         </span>
         <span className="tabular-nums">{filled ? formatUnits(o.price!, 2) : SAYS[o.status]}</span>
       </div>
@@ -37,7 +37,7 @@ function Order({ o, base }: { o: MyOrder; base: string }) {
       <p className="mt-1.5 flex justify-between gap-3 text-[13px] text-muted">
         <span>
           Limit {formatUnits(o.limit, 2)}
-          {filled && o.fill < o.size ? `, part of ${formatUnits(o.size, 2)}` : ""}
+          {filled && o.fill < o.size ? `, part of ${formatAmount(o.size)}` : ""}
           {o.rolls ? `, rolled ${o.rolls}×` : ""}
         </span>
         <span className="font-mono">{o.hash.slice(0, 8)}</span>

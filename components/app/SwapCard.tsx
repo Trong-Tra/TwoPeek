@@ -12,7 +12,7 @@ import { Switch } from "@/components/landing/Switch";
 import { CORNER } from "@/components/landing/type";
 import type { Side } from "@/lib/clearing";
 import { quickAmounts } from "@/lib/market/quick";
-import { formatUnits, parseUnits } from "@/lib/market/units";
+import { formatAmount, formatUnits, parseUnits } from "@/lib/market/units";
 import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import type { Point } from "./fly";
@@ -59,7 +59,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
   const size = parseUnits(amount, 2); // lots of 0.01 base
   const gap = last === null ? 0n : (last * BigInt(room)) / 1000n;
   const suggested = last === null ? null : buy ? last + gap : last - gap;
-  const limit = typed ? parseUnits(typed, 2) : suggested;
+  const limit = typed ? parseUnits(typed.replace(/,/g, ""), 2) : suggested;
   const quote = size !== null && limit !== null ? size * limit : null; // lots × cents = 1e-4 USDC
   const valid = ready && size !== null && size > 0n && limit !== null && limit > 0n;
 
@@ -74,11 +74,18 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
     return () => clearTimeout(t);
   }, [waiting, buy, base]);
 
+  /** What was typed, written the way every later step shows it: "1.50" SOL becomes 1.5, a price of "60" becomes 60.00. */
+  function tidy() {
+    if (size !== null) setAmount(formatAmount(size));
+    if (typed && limit !== null) setTyped(formatUnits(limit, 2));
+  }
+
   /** The one button: review, then seal, then back to a fresh form. */
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!draft) {
       if (!valid || quote === null) return;
+      tidy();
       setId(null);
       setStep("review");
       setDraft({ side, size, limit, quote });
@@ -141,7 +148,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
             <label data-box className={BOX}>
               <span className="text-[15px] text-muted">{buy ? "You buy" : "You sell"}</span>
               <span className="flex items-baseline gap-3">
-                <input ref={amountEl} data-glide inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
+                <input ref={amountEl} data-glide inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(clean(e.target.value))} onBlur={tidy} className={`${FIELD} text-[4rem] leading-[1.15] placeholder:text-muted/40`} placeholder="0" />
                 <span className="text-xl font-medium">{base}</span>
               </span>
             </label>
@@ -159,6 +166,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
                   autoComplete="off"
                   value={typed}
                   onChange={(e) => setTyped(clean(e.target.value))}
+                  onBlur={tidy}
                   className={`${FIELD} text-[2.5rem] leading-[1.25]`}
                   placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
                 />

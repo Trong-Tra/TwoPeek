@@ -11,7 +11,7 @@ import { EASE } from "@/components/landing/type";
 import { DEFAULT_SCHEDULE as S, batchById } from "@/lib/batch";
 import type { Side } from "@/lib/clearing";
 import type { MyOrder } from "@/lib/market/engine";
-import { formatUnits } from "@/lib/market/units";
+import { formatAmount, formatUnits } from "@/lib/market/units";
 import { coinOf } from "@/lib/palette";
 import type { Coins, Spot } from "./coins";
 import { Digits } from "./Digits";
@@ -89,7 +89,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
   });
 
   const buy = draft.side === "buy";
-  const amount = { key: "amount", text: formatUnits(draft.size, 2), unit: base, label: buy ? "You buy" : "You sell", from: parts.amount };
+  const amount = { key: "amount", text: formatAmount(draft.size), unit: base, label: buy ? "You buy" : "You sell", from: parts.amount };
   const quote = { key: "quote", text: formatUnits(draft.quote, 4, 2), unit: "USDC", label: buy ? "You pay at most" : "You get at least", from: parts.quote };
   const tiles = buy ? [quote, amount] : [amount, quote];
 
@@ -216,14 +216,14 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
     order && end === "filled" && order.price !== null
       ? [
           ["Batch price", formatUnits(order.price, 2)],
-          [buy ? "You paid" : "You sold", buy ? `${formatUnits(order.fill * order.price, 4, 2)} USDC` : `${formatUnits(order.fill, 2)} ${base}`],
+          [buy ? "You paid" : "You sold", buy ? `${formatUnits(order.fill * order.price, 4, 2)} USDC` : `${formatAmount(order.fill)} ${base}`],
           ["Bond", "0.01 SOL, returned"],
         ]
       : end === "unfilled"
         ? [review[0], ["Swapped", "Nothing"], ["Bond", "0.01 SOL, returned"]]
         : review;
 
-  const got = order && end === "filled" && order.price !== null ? (buy ? `+${formatUnits(order.fill, 2)}` : `+${formatUnits(order.fill * order.price, 4, 2)}`) : "";
+  const got = order && end === "filled" && order.price !== null ? (buy ? `+${formatAmount(order.fill)}` : `+${formatUnits(order.fill * order.price, 4, 2)}`) : "";
   const says =
     end === "unfilled"
       ? ["Not filled", "No match within your limit"]
@@ -303,7 +303,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
               <motion.div key={end === "filled" ? "filled" : says[0]} {...swap} className="absolute inset-x-0">
                 {end === "filled" && order ? (
                   <>
-                    <p className="text-[15px] text-muted">{order.fill < order.size ? `Filled, part of ${formatUnits(order.size, 2)} ${base}` : "Filled"}</p>
+                    <p className="text-[15px] text-muted">{order.fill < order.size ? `Filled, part of ${formatAmount(order.size)} ${base}` : "Filled"}</p>
                     <p className="mt-0.5 flex items-baseline justify-center gap-1.5 font-display font-medium tracking-[-0.045em]" style={{ fontSize: fit(got) + 8 }}>
                       <Roll text={got} />
                       <span className="text-xl tracking-normal">{buy ? base : "USDC"}</span>
