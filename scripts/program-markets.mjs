@@ -15,8 +15,11 @@ const CLUSTER = process.env.CLUSTER ?? "devnet";
 const POOLS = process.env.POOLS ?? `public/data/pools.${CLUSTER}.json`;
 const OUT = process.env.OUT ?? `public/data/program.${CLUSTER}.json`;
 const KEYPAIR = process.env.KEYPAIR ?? `${homedir()}/.config/twopeek/devnet-pools.json`;
-// Schedule 4-2-2, lots of 0.01 base, a 0.01 SOL bond.
-const SCHEDULE = { leaderSpan: 4n, perLeader: 2n, revealLen: 2n, bond: 10_000_000n };
+// Schedule 4-4-6 (SCHEDULE=4-2-2 for another), lots of 0.01 base, a 0.01 SOL
+// bond. Each window spans more slots than a public RPC takes to land a
+// transaction (3 to 4 slots on devnet), so seals and reveals get in.
+const [leaderSpan, perLeader, revealLen] = (process.env.SCHEDULE ?? "4-4-6").split("-").map(BigInt);
+const SCHEDULE = { leaderSpan, perLeader, revealLen, bond: 10_000_000n };
 
 const { payer, ix, send: sendIxs, exists, account } = await client({ rpcUrl: RPC, keypair: KEYPAIR });
 const send = async (...ixs) => (await sendIxs(ixs, { poll: 1500, tries: 60 })).sig;
@@ -26,7 +29,7 @@ const out = [];
 for (const m of pools.markets) {
   const base = m.base.mint;
   const quote = m.quote.mint;
-  const market = await marketPda(base, quote, m.pool);
+  const market = await marketPda(base, quote, m.pool, SCHEDULE);
   const baseLot = 10n ** BigInt(m.base.decimals - 2);
   if (await exists(market)) {
     console.log(`market ${m.pair} exists: ${market}`);
@@ -54,7 +57,7 @@ for (const m of pools.markets) {
     );
     console.log(`market ${m.pair}: ${market} (${sig})`);
   }
-  out.push({ pair: m.pair, market, pool: m.pool, base, quote, baseLot: String(baseLot), leaderSpan: 4, perLeader: 2, revealLen: 2, bond: String(SCHEDULE.bond) });
+  out.push({ pair: m.pair, market, pool: m.pool, base, quote, baseLot: String(baseLot), leaderSpan: Number(leaderSpan), perLeader: Number(perLeader), revealLen: Number(revealLen), bond: String(SCHEDULE.bond) });
 }
 writeFileSync(OUT, JSON.stringify({ cluster: CLUSTER, program: PROGRAM, markets: out }, null, 2) + "\n");
 console.log(`wrote ${OUT}`);

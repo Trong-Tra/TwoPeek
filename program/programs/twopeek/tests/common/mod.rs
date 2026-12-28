@@ -130,7 +130,7 @@ pub fn world() -> World {
     let pool = key(&fx.accounts["whirlpool"].address);
     let payer = Keypair::new();
     svm.airdrop(&payer.pubkey(), 100 * SOL).unwrap();
-    let market = pda(&[b"market", base.as_ref(), quote.as_ref(), pool.as_ref()]);
+    let market = pda(&[b"market", base.as_ref(), quote.as_ref(), pool.as_ref(), &[4, 2, 2]]);
     let accounts = twopeek::accounts::InitMarket {
         payer: payer.pubkey(),
         base_mint: base,

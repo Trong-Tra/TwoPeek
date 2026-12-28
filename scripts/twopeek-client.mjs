@@ -44,7 +44,9 @@ export function orderHash(owner, market, side, size, limit, salt) {
   return new Uint8Array(createHash("sha256").update(bytes(owner)).update(bytes(market)).update(u8(side)).update(u64(size)).update(u64(limit)).update(salt).digest());
 }
 
-export const marketPda = (base, quote, pool) => pda(txt("market"), base, quote, pool);
+/** The schedule is part of a market's address, one byte each. */
+export const marketPda = (base, quote, pool, { leaderSpan, perLeader, revealLen }) =>
+  pda(txt("market"), base, quote, pool, new Uint8Array([Number(leaderSpan), Number(perLeader), Number(revealLen)]));
 export const escrowPda = (market, mint) => pda(txt("escrow"), market, mint);
 /** The owner's trader record: their trading key, and the address their token approvals name. */
 export const traderPda = (owner) => pda(txt("trader"), owner);

@@ -8,6 +8,7 @@ use crate::route::pool_mints;
 use crate::state::{Market, WHIRLPOOL_PROGRAM};
 
 #[derive(Accounts)]
+#[instruction(base_lot: u64, leader_span: u64, per_leader: u64, reveal_len: u64)]
 pub struct InitMarket<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
@@ -20,7 +21,9 @@ pub struct InitMarket<'info> {
         init,
         payer = payer,
         space = 8 + Market::INIT_SPACE,
-        seeds = [b"market", base_mint.key().as_ref(), quote_mint.key().as_ref(), pool.key().as_ref()],
+        // The schedule is part of the address: one pool can back markets with
+        // different windows, and none of them can be changed after.
+        seeds = [b"market", base_mint.key().as_ref(), quote_mint.key().as_ref(), pool.key().as_ref(), &[leader_span as u8, per_leader as u8, reveal_len as u8]],
         bump
     )]
     pub market: Account<'info, Market>,
@@ -50,6 +53,8 @@ pub struct InitMarket<'info> {
 pub fn init_market(ctx: Context<InitMarket>, base_lot: u64, leader_span: u64, per_leader: u64, reveal_len: u64, bond: u64) -> Result<()> {
     require_keys_neq!(ctx.accounts.base_mint.key(), ctx.accounts.quote_mint.key(), TwoPeekError::SameMint);
     require!(Schedule { leader_span, per_leader, reveal_len }.is_valid(), TwoPeekError::BadSchedule);
+    // Each goes into the market's address as one byte.
+    require!(leader_span <= 255 && reveal_len <= 255, TwoPeekError::BadSchedule);
     require!(base_lot > 0, TwoPeekError::BadLot);
     let (mint_a, mint_b) = pool_mints(&ctx.accounts.pool.try_borrow_data()?)?;
     let (base, quote) = (ctx.accounts.base_mint.key(), ctx.accounts.quote_mint.key());

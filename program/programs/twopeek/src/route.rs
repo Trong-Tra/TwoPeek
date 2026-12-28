@@ -195,7 +195,8 @@ pub fn route_leftover(ctx: Context<RouteLeftover>) -> Result<()> {
         a.whirlpool_program.to_account_info(),
     ];
     let (base0, quote0) = (a.base_escrow.amount, a.quote_escrow.amount);
-    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), m.pool.as_ref(), &[m.bump]];
+    let sched = m.schedule_seed();
+    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), m.pool.as_ref(), &sched, &[m.bump]];
     invoke_signed(&Instruction { program_id: WHIRLPOOL_PROGRAM, accounts: metas, data }, &infos, &[seeds])?;
 
     let a = ctx.accounts;

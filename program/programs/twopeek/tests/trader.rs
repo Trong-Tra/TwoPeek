@@ -103,6 +103,31 @@ fn a_claim_pays_only_the_owners_own_wallet() {
 }
 
 #[test]
+fn one_pool_backs_markets_with_different_windows() {
+    let mut w = world();
+    let fx = fixture();
+    let pool = key(&fx.accounts["whirlpool"].address);
+    let (base, quote) = (w.base, w.quote);
+    let wide = pda(&[b"market", base.as_ref(), quote.as_ref(), pool.as_ref(), &[4, 4, 6]]);
+    assert_ne!(wide, w.market);
+    let accounts = twopeek::accounts::InitMarket {
+        payer: w.payer.pubkey(),
+        base_mint: base,
+        quote_mint: quote,
+        pool,
+        market: wide,
+        base_escrow: pda(&[b"escrow", wide.as_ref(), base.as_ref()]),
+        quote_escrow: pda(&[b"escrow", wide.as_ref(), quote.as_ref()]),
+        token_program: anchor_spl::token::spl_token::ID,
+        system_program: anchor_lang::system_program::ID,
+    };
+    let data = twopeek::instruction::InitMarket { base_lot: SOL / 100, leader_span: 4, per_leader: 4, reveal_len: 6, bond: SOL / 100 };
+    send(&mut w.svm, &[ix(accounts, data)], &w.payer, &[]).unwrap();
+    let m: twopeek::state::Market = anchor_lang::AccountDeserialize::try_deserialize(&mut w.svm.get_account(&wide).unwrap().data.as_slice()).unwrap();
+    assert_eq!((m.per_leader, m.reveal_len), (4, 6));
+}
+
+#[test]
 fn a_market_needs_a_two_leader_schedule() {
     let w = world();
     let m: twopeek::state::Market = {

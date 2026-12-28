@@ -41,6 +41,11 @@ impl Market {
     pub fn schedule(&self) -> Schedule {
         Schedule { leader_span: self.leader_span, per_leader: self.per_leader, reveal_len: self.reveal_len }
     }
+
+    /// The schedule as it appears in the market's address.
+    pub fn schedule_seed(&self) -> [u8; 3] {
+        [self.leader_span as u8, self.per_leader as u8, self.reveal_len as u8]
+    }
 }
 
 /// One user's trading key, and the address their token approvals name.

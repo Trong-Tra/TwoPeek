@@ -105,7 +105,8 @@ fn pay_out<'info>(a: &Claim<'info>, from: &Account<'info, TokenAccount>, to: &Ac
         return Ok(());
     }
     let m = &a.market;
-    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), m.pool.as_ref(), &[m.bump]];
+    let sched = m.schedule_seed();
+    let seeds: &[&[u8]] = &[b"market", m.base_mint.as_ref(), m.quote_mint.as_ref(), m.pool.as_ref(), &sched, &[m.bump]];
     token::transfer(
         CpiContext::new_with_signer(
             a.token_program.key(),
