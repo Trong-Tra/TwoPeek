@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUnits } from "@/lib/market/units";
 import { Activity } from "./Activity";
 import { FeedPill } from "@/components/feed/FeedPill";
-import { setNetwork, useIsMock, useNetwork } from "@/components/feed/useFeed";
+import { useIsMock, useNetwork } from "@/components/feed/useFeed";
 import type { Network } from "@/lib/market/networks";
 import { EASE } from "@/components/landing/type";
 import { palette } from "@/lib/palette";
@@ -23,10 +23,6 @@ import { marketPriceError, marketsAsOf, useMarket, useMarkets, watchPair } from 
 /** Hours each candle covers. */
 const FRAMES = [1, 2, 4, 8].map((h) => ({ value: h, text: `${h}h` }));
 const DAY = 24;
-const NETS: { value: Network; text: string }[] = [
-  { value: "devnet", text: "Devnet" },
-  { value: "mainnet", text: "Mainnet" },
-];
 const explorer = (address: string, net: Network) => `https://explorer.solana.com/address/${address}${net === "devnet" ? "?cluster=devnet" : ""}`;
 const icon = (d: string) => (
   <svg viewBox="0 0 20 20" className="mx-auto size-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -78,7 +74,7 @@ export function TradeApp() {
         </Enter>
         <Enter i={1} className="@container flex min-h-0 min-w-0 flex-col max-lg:order-1 max-lg:h-[28rem] lg:col-span-2">
           {/* One row or two by the room there is, never by what the text says, so changing network or pair moves nothing. */}
-          <div className="flex flex-col gap-x-6 gap-y-2 pb-3 @min-[1000px]:flex-row @min-[1000px]:items-end @min-[1000px]:justify-between">
+          <div className="flex flex-col gap-x-6 gap-y-2 pb-3 @min-[780px]:flex-row @min-[780px]:items-end @min-[780px]:justify-between">
             <div className="min-w-0">
               <div className="flex min-h-8 flex-col items-start gap-x-3 gap-y-2 @min-[440px]:flex-row @min-[440px]:items-center">
                 <PairPicker defs={defs} value={def.pair} onChange={setPair} asOf={marketsAsOf()} />
@@ -120,11 +116,6 @@ export function TradeApp() {
               </div>
             </div>
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-3">
-              {!mock && (
-                <div className="w-44 shrink-0">
-                  <Segments label="Network" options={NETS} value={net} onChange={setNetwork} />
-                </div>
-              )}
               <div className="w-24 shrink-0">
                 <Segments label="Chart" options={LOOKS} value={look} onChange={setLook} />
               </div>
