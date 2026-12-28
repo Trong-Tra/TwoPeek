@@ -21,14 +21,22 @@ export type MarketDef = {
   baseIsA: boolean;
   /** True for TwoPeek's own test pools (devnet), false for anyone else's. */
   ours: boolean;
+  /** The base token's full name, where the pools file has it. */
+  name?: string;
+  /** The pool's depth in USD when the file was written. */
+  tvl?: number;
 };
 
 export type PoolsFile = {
   cluster: string;
+  /** The day the file was written (YYYY-MM-DD), for depths. */
+  asOf?: string;
   markets: {
     pair: string;
     pool: string;
     pyth?: string;
+    name?: string;
+    tvl?: number;
     base: Token;
     quote: Token;
     baseIsA: boolean;
@@ -60,5 +68,7 @@ export function marketsFrom(file: PoolsFile | null): MarketDef[] {
     quoteToken: m.quote,
     baseIsA: m.baseIsA,
     ours: file.cluster !== "mainnet",
+    name: m.name,
+    tvl: m.tvl,
   }));
 }

@@ -1,12 +1,14 @@
 // Writes public/data/pools.mainnet.json: real Orca pools on mainnet that /app
 // reads its prices from when switched to mainnet. Read-only: it signs nothing.
-// Each pool's mints come from the pool account itself and each mint's decimals
-// from the mint, so the file matches the chain, not what was typed here.
 //
-//   node scripts/mainnet-pools.mjs
+//   node scripts/mainnet-pools.mjs          # COUNT=24 by default
 //
-// The pools: Orca's deepest USDC pool for each base, by TVL on api.orca.so
-// (Dec 28, 2026). Change them here and re-run.
+// Which pools: Orca's deepest pool against USDC for each base token, from
+// api.orca.so, keeping only tokens /app can price (at least $5, since prices
+// are whole cents), that trade (24h volume), with real depth, and not a
+// stablecoin. SOL, BTC and ETH come first so devnet and mainnet share them.
+// Each pool's mints are then read from the pool account and each mint's
+// decimals from the mint, so the file matches the chain.
 import { writeFileSync } from "node:fs";
 
 const RPC = process.env.RPC ?? "https://solana-rpc.publicnode.com";
@@ -14,11 +16,55 @@ const OUT = process.env.OUT ?? "public/data/pools.mainnet.json";
 const WHIRLPOOL = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
-const POOLS = [
-  { pair: "SOL/USDC", pool: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", base: "SOL" },
-  { pair: "BTC/USDC", pool: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", base: "cbBTC" },
-  { pair: "ETH/USDC", pool: "AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E", base: "whETH" },
-];
+const COUNT = Number(process.env.COUNT ?? 24);
+const MIN_PRICE = 5;
+const MIN_TVL = 50_000;
+const MIN_VOLUME = 1_000;
+/** The pairs devnet has too; named alike on both networks. */
+const FIRST = {
+  So11111111111111111111111111111111111111112: "SOL/USDC",
+  cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij: "BTC/USDC",
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": "ETH/USDC",
+};
+
+/** Every Orca pool, deepest first, from Orca's public API. */
+async function orcaPools(pages = 12) {
+  const out = [];
+  let after = null;
+  for (let i = 0; i < pages; i++) {
+    const url = `https://api.orca.so/v2/solana/pools?sortBy=tvl&sortDirection=desc&size=50${after ? `&after=${after}` : ""}`;
+    const body = await (await fetch(url)).json();
+    out.push(...body.data);
+    after = body.meta?.cursor?.next;
+    if (!after) break;
+  }
+  return out;
+}
+
+/** The deepest USDC pool per base token that passes the rules above. */
+function pick(pools) {
+  const seen = new Set();
+  const names = new Set();
+  const out = [];
+  for (const p of pools) {
+    const aIsUsdc = p.tokenA.address === USDC;
+    if (!aIsUsdc && p.tokenB.address !== USDC) continue;
+    const base = aIsUsdc ? p.tokenB : p.tokenA;
+    if (seen.has(base.address)) continue;
+    seen.add(base.address);
+    const price = aIsUsdc ? 1 / Number(p.price) : Number(p.price);
+    const tvl = Number(p.tvlUsdc ?? 0);
+    const volume = Number(p.stats?.["24h"]?.volume ?? 0);
+    // Plain names only: look-alike symbols with hidden characters are out.
+    if (!/^[A-Za-z0-9.$]+$/.test(base.symbol) || names.has(base.symbol)) continue;
+    if (!(price >= MIN_PRICE) || tvl < MIN_TVL || volume < MIN_VOLUME) continue;
+    names.add(base.symbol);
+    out.push({ pair: FIRST[base.address] ?? `${base.symbol}/USDC`, pool: p.address, base: base.symbol, name: base.name, tvl: Math.round(tvl), first: base.address in FIRST });
+  }
+  return [...out.filter((x) => x.first), ...out.filter((x) => !x.first)].slice(0, COUNT);
+}
+
+const POOLS = pick(await orcaPools());
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58(bytes) {
@@ -61,6 +107,8 @@ for (const p of POOLS) {
   markets.push({
     pair: p.pair,
     pool: p.pool,
+    name: p.name,
+    tvl: p.tvl,
     base: { symbol: p.base, mint: baseMint, decimals: await decimals(baseMint) },
     quote: { symbol: "USDC", mint: USDC, decimals: await decimals(USDC) },
     baseIsA,
@@ -68,5 +116,6 @@ for (const p of POOLS) {
   console.log(`${p.pair}: ${p.base} ${baseMint} (base is ${baseIsA ? "A" : "B"})`);
 }
 
-writeFileSync(OUT, JSON.stringify({ cluster: "mainnet", program: WHIRLPOOL, markets }, null, 2) + "\n");
+const asOf = new Date().toISOString().slice(0, 10);
+writeFileSync(OUT, JSON.stringify({ cluster: "mainnet", program: WHIRLPOOL, asOf, markets }, null, 2) + "\n");
 console.log(`wrote ${OUT}`);
