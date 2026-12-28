@@ -4,11 +4,12 @@
 // pixels, with the origin in the middle of the canvas, so the coins line up
 // with the page around them.
 import {
-  AmbientLight, CanvasTexture, Color, DirectionalLight, Euler, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Texture,
+  ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Scene, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
+import { blend, coinShape, inlay, strike, studio, sunburst, type Mark } from "./mint";
 
 /** A place on the canvas, from its top left corner. */
 export type Spot = { x: number; y: number };
@@ -33,7 +34,9 @@ export type Coins = {
 export const DROP_MS = 980;
 const FOV = 24;
 const PILE = 76;
-const BIG = 46;
+const BIG = 54;
+/** Metal and mark: black with a bright mark is your order, silver with a dark one is what it brings. */
+const METAL = { pay: [blend(palette.ink, palette.steel, 0.07), palette.page], get: [palette.page, palette.ink], pile: [palette.page, palette.muted] } as const;
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** Progress of a part that starts at `at` and lasts `len` seconds. */
@@ -42,64 +45,6 @@ const out = (t: number) => 1 - (1 - t) ** 4;
 const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** A coin of radius 1 facing +z: a raised rim, a milled edge, and its name on both faces. */
-function coinShape(segments: number) {
-  const T = 0.11;
-  const half = [[0, T * 0.7], [0.8, T * 0.7], [0.83, T], [0.95, T], [1, T * 0.6]];
-  // From the back face to the front, so the outside faces out.
-  const g = new LatheGeometry([...half.map(([r, z]) => [r, -z]), ...half.slice().reverse()].map(([r, z]) => new Vector2(r, z)), segments);
-  g.rotateX(Math.PI / 2);
-  const p = g.attributes.position;
-  const uv = g.attributes.uv;
-  const row = half.length * 2;
-  for (let i = 0; i < p.count; i++) {
-    const milled = Math.hypot(p.getX(i), p.getY(i)) > 0.97 && Math.floor(i / row) % 2 ? 0.985 : 1;
-    p.setXY(i, p.getX(i) * milled, p.getY(i) * milled);
-    uv.setXY(i, 0.5 + (Math.sign(p.getZ(i)) * p.getX(i)) / 2, 0.5 + p.getY(i) / 2);
-  }
-  return g;
-}
-
-function face(name: string, font: string, body: string, mark: string): Texture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const g = c.getContext("2d")!;
-  g.fillStyle = body;
-  g.fillRect(0, 0, 512, 512);
-  g.fillStyle = mark;
-  g.textAlign = "center";
-  g.textBaseline = "alphabetic";
-  let px = 230;
-  g.font = `600 ${px}px ${font}`;
-  px = Math.min(px, (px * 340) / g.measureText(name).width);
-  g.font = `600 ${px}px ${font}`;
-  const m = g.measureText(name);
-  g.fillText(name, 256, 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-
-/** A quiet studio: a wide lamp overhead, one at each side. */
-function studio(renderer: WebGLRenderer) {
-  const s = new Scene();
-  s.background = new Color(palette.steel);
-  const lamp = (x: number, y: number, z: number, w: number, h: number, power: number) => {
-    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(palette.page).multiplyScalar(power) }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    s.add(m);
-  };
-  lamp(0, 6, 3, 9, 4, 5);
-  lamp(-7, 1, 3, 2, 7, 3);
-  lamp(7, 0, 2, 2, 7, 2);
-  const pm = new PMREMGenerator(renderer);
-  const env = pm.fromScene(s, 0.03).texture;
-  pm.dispose();
-  return env;
-}
-
 type Pose = { x: number; y: number; r: number; rx: number; ry: number };
 type Fall = { x: number; y: number; z: number; r: number; at: number; from: number; rest: Quaternion; axis: Vector3; spin: number };
 
@@ -107,13 +52,14 @@ function make(): Coins {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.localClippingEnabled = true;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const canvas = renderer.domElement;
   const scene = new Scene();
   scene.environment = studio(renderer);
-  scene.add(new AmbientLight(palette.page, 0.35));
-  const sun = new DirectionalLight(palette.page, 1.5);
+  const sun = new DirectionalLight(palette.page, 1.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.radius = 5;
@@ -123,12 +69,15 @@ function make(): Coins {
   const camera = new PerspectiveCamera(FOV, 1, 10, 6000);
 
   const floor = new Plane(new Vector3(0, 1, 0), 1e6);
-  const payLook = new MeshStandardMaterial({ roughness: 0.36, metalness: 0.35, clippingPlanes: [floor] });
-  const getLook = new MeshStandardMaterial({ roughness: 0.34, metalness: 0.3, envMapIntensity: 0.8 });
-  const shape = coinShape(200);
+  const brushed = sunburst();
+  const metal = { metalness: 1, roughness: 0.4, anisotropy: 0.75, anisotropyMap: brushed, normalScale: new Vector2(1, 1) };
+  const payLook = new MeshPhysicalMaterial({ ...metal, clippingPlanes: [floor], envMapIntensity: 2.6 });
+  const getLook = new MeshPhysicalMaterial({ ...metal, envMapIntensity: 1.25 });
+  const pileLook = new MeshStandardMaterial({ metalness: 1, roughness: 0.42, envMapIntensity: 1.25 });
+  const shape = coinShape(720, 120);
   const pay = new Mesh(shape, payLook);
   const get = new Mesh(shape, getLook);
-  const pile = new InstancedMesh(coinShape(64), getLook, PILE);
+  const pile = new InstancedMesh(coinShape(72), pileLook, PILE);
   pile.frustumCulled = false;
   for (const m of [pay, get, pile]) m.castShadow = m.receiveShadow = true;
 
@@ -196,6 +145,7 @@ function make(): Coins {
   };
 
   let named = "";
+  const marks = new Map<string, Mark>();
   const size = (w: number, h: number) => {
     if ((w === W && h === H) || !w || !h) return;
     W = w;
@@ -216,11 +166,21 @@ function make(): Coins {
       if (named === `${a}/${b}`) return;
       named = `${a}/${b}`;
       const font = getComputedStyle(box).getPropertyValue("--font-display");
-      payLook.map?.dispose();
-      getLook.map?.dispose();
-      payLook.map = face(a, font, palette.you, palette.onYou);
-      getLook.map = face(b, font, palette.line, palette.ink);
-      payLook.needsUpdate = getLook.needsUpdate = true;
+      for (const look of [payLook, getLook, pileLook]) look.map?.dispose();
+      const struck = (name: string) => {
+        let m = marks.get(name);
+        if (!m) marks.set(name, (m = strike(name, font)));
+        return m;
+      };
+      const [pm, gm] = [struck(a), struck(b)];
+      payLook.map = inlay(pm.mask, METAL.pay[0], METAL.pay[1]);
+      getLook.map = inlay(gm.mask, METAL.get[0], METAL.get[1]);
+      pileLook.map = inlay(gm.mask, METAL.pile[0], METAL.pile[1]);
+      payLook.normalMap = pm.relief;
+      getLook.normalMap = pileLook.normalMap = gm.relief;
+      payLook.roughnessMap = pm.finish;
+      getLook.roughnessMap = pileLook.roughnessMap = gm.finish;
+      for (const look of [payLook, getLook, pileLook]) look.needsUpdate = true;
       // Everything drawn once, unseen, so the first order starts without a hitch.
       pay.visible = get.visible = pile.visible = true;
       renderer.render(scene, camera);
