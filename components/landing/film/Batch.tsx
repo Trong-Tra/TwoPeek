@@ -45,6 +45,27 @@ function ChapterButton({ p, i, name, current, onClick }: { p: MotionValue<number
   );
 }
 
+/**
+ * One side of the page around the arriving card: a strip that narrows, and a
+ * round corner that shrinks with it. They lie over the stage and only move:
+ * cutting the card out instead would redraw it, 3D and all, on every frame.
+ */
+function Edge({ enter, side }: { enter: MotionValue<number>; side: "left" | "right" }) {
+  const left = side === "left";
+  const rest = useTransform(enter, (v) => Math.max(0, 1 - v));
+  const x = useTransform(rest, (r) => `${(left ? 7 : -7) * r}vw`);
+  const visibility = useTransform(rest, (r) => (r ? "visible" : "hidden"));
+  return (
+    <motion.div style={{ visibility }} className="pointer-events-none absolute inset-0 motion-reduce:hidden" aria-hidden>
+      <motion.div style={{ scaleX: rest }} className={`absolute inset-y-0 w-[7vw] bg-bg will-change-transform ${left ? "left-0 origin-left" : "right-0 origin-right"}`} />
+      <motion.div
+        style={{ x, scale: rest }}
+        className={`absolute -top-px size-14 will-change-transform ${left ? "-left-px origin-top-left bg-[radial-gradient(circle_at_100%_100%,transparent_55px,var(--bg)_56px)]" : "-right-px origin-top-right bg-[radial-gradient(circle_at_0%_100%,transparent_55px,var(--bg)_56px)]"}`}
+      />
+    </motion.div>
+  );
+}
+
 export function Batch() {
   const ref = useRef<HTMLElement>(null);
   const labels = useRef<Partial<Record<LabelId, HTMLElement | null>>>({});
@@ -69,7 +90,6 @@ export function Batch() {
   const dark = useTransform(p, darkness);
   // The stage arrives as a rounded card and opens to the full window.
   const { scrollYProgress: enter } = useScroll({ target: ref, offset: ["start end", "start start"] });
-  const clip = useTransform(enter, (v) => (v >= 1 ? "none" : `inset(0 ${((1 - v) * 7).toFixed(2)}vw round ${((1 - v) * 56).toFixed(1)}px)`));
   const halves = useTransform(p, [0.05, 0.12, 0.335, 0.37], [0, 1, 1, 0]);
 
   const label = (id: LabelId, name: string, note: string) => (
@@ -87,10 +107,7 @@ export function Batch() {
 
   return (
     <section id="how" data-stop="How it works" ref={ref} className="relative bg-bg" aria-label="One batch, from open to settled">
-      <motion.div
-        style={{ clipPath: clip }}
-        className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_50%_38%,var(--stage))] motion-reduce:[clip-path:none]!"
-      >
+      <div className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[radial-gradient(90%_80%_at_50%_38%,var(--stage))]">
         <motion.div style={{ opacity: dark }} className="will-change-[opacity] absolute inset-0 bg-[radial-gradient(90%_80%_at_50%_38%,var(--night))]" />
         <Stage scene="batch" values={values} onLabel={place} flat="left-1/2 -translate-x-1/2" />
         <div className="pointer-events-none absolute inset-0">
@@ -142,7 +159,9 @@ export function Batch() {
             <ChapterButton key={name} p={p} i={i} name={name} current={chapter === i} onClick={() => show(i)} />
           ))}
         </div>
-      </motion.div>
+        <Edge enter={enter} side="left" />
+        <Edge enter={enter} side="right" />
+      </div>
     </section>
   );
 }
