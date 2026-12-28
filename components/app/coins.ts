@@ -4,12 +4,12 @@
 // pixels, with the origin in the middle of the canvas, so the coins line up
 // with the page around them.
 import {
-  ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Scene, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Scene, Vector3, WebGLRenderer,
 } from "three";
 import { coinOf, palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
-import { coinShape, inlay, strike, studio, sunburst, type Mark } from "./mint";
+import { coinShape, strike, studio, tint, type Mark } from "./mint";
 
 /** A place on the canvas, from its top left corner. */
 export type Spot = { x: number; y: number };
@@ -48,7 +48,7 @@ type Fall = { x: number; y: number; z: number; r: number; at: number; from: numb
 
 function make(): Coins {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(2);
   renderer.localClippingEnabled = true;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
@@ -57,9 +57,9 @@ function make(): Coins {
   const canvas = renderer.domElement;
   const scene = new Scene();
   scene.environment = studio(renderer);
-  const sun = new DirectionalLight(palette.page, 1.6);
+  const sun = new DirectionalLight(palette.page, 2.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 5;
   sun.shadow.bias = -0.002;
   sun.shadow.normalBias = 0.6;
@@ -67,17 +67,20 @@ function make(): Coins {
   const camera = new PerspectiveCamera(FOV, 1, 10, 6000);
 
   const floor = new Plane(new Vector3(0, 1, 0), 1e6);
-  const brushed = sunburst();
-  const metal = { metalness: 1, roughness: 0.4, anisotropy: 0.75, anisotropyMap: brushed, normalScale: new Vector2(1, 1) };
-  const payLook = new MeshPhysicalMaterial({ ...metal, clippingPlanes: [floor], envMapIntensity: 1.4 });
-  const getLook = new MeshPhysicalMaterial({ ...metal, envMapIntensity: 1.4 });
-  const pileLook = new MeshStandardMaterial({ metalness: 1, roughness: 0.42, envMapIntensity: 1.4 });
-  const shape = coinShape(720, 120);
+  // Matte: the light spreads wide and soft, and nothing mirrors.
+  const matte = { metalness: 1, roughness: 0.52, envMapIntensity: 1.5 };
+  const payLook = new MeshStandardMaterial({ ...matte, clippingPlanes: [floor] });
+  const getLook = new MeshStandardMaterial(matte);
+  const pileLook = new MeshStandardMaterial(matte);
+  const shape = coinShape(768, 96);
   const pay = new Mesh(shape, payLook);
   const get = new Mesh(shape, getLook);
+  const [payMark, getMark] = [new Mesh(undefined, payLook), new Mesh(undefined, getLook)];
+  pay.add(payMark);
+  get.add(getMark);
   const pile = new InstancedMesh(coinShape(72), pileLook, PILE);
   pile.frustumCulled = false;
-  for (const m of [pay, get, pile]) m.castShadow = m.receiveShadow = true;
+  for (const m of [pay, get, payMark, getMark, pile]) m.castShadow = m.receiveShadow = true;
 
   // Soft contact shadows, drawn once.
   const blot = document.createElement("canvas");
@@ -152,7 +155,7 @@ function make(): Coins {
     camera.aspect = w / h;
     camera.position.set(0, 0, h / 2 / Math.tan((FOV * Math.PI) / 360));
     camera.updateProjectionMatrix();
-    sun.position.set(-w * 0.35, h * 0.9, 420);
+    sun.position.set(-w * 0.75, h * 1.1, 380);
     Object.assign(sun.shadow.camera, { left: -w * 0.7, right: w * 0.7, top: h * 0.6, bottom: -h * 0.6, near: 1, far: 1600 });
     sun.shadow.camera.updateProjectionMatrix();
   };
@@ -171,12 +174,12 @@ function make(): Coins {
         return m;
       };
       const [pm, gm] = [struck(a), struck(b)];
-      payLook.map = inlay(pm.mask, coinOf(a));
-      getLook.map = pileLook.map = inlay(gm.mask, coinOf(b));
+      payLook.map = tint(pm, coinOf(a));
+      getLook.map = pileLook.map = tint(gm, coinOf(b));
       payLook.normalMap = pm.relief;
       getLook.normalMap = pileLook.normalMap = gm.relief;
-      payLook.roughnessMap = payLook.metalnessMap = pm.finish;
-      getLook.roughnessMap = getLook.metalnessMap = pileLook.roughnessMap = pileLook.metalnessMap = gm.finish;
+      payMark.geometry = pm.solid;
+      getMark.geometry = gm.solid;
       for (const look of [payLook, getLook, pileLook]) look.needsUpdate = true;
       // Everything drawn once, unseen, so the first order starts without a hitch.
       pay.visible = get.visible = pile.visible = true;

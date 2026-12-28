@@ -62,7 +62,7 @@ const palettes = {
 
 export const palette: Palette = palettes[(process.env.NEXT_PUBLIC_PALETTE as keyof typeof palettes) || "water"];
 
-/** A coin's metal, top left to bottom right, and the mark struck into it. */
+/** A coin's metal, top left to bottom right, and the colour its raised mark leans towards. */
 export type Coin = { metal: [string, string]; mark: string };
 
 /** Each token in the colour it is known by, on its coin and nowhere else: gold for bitcoin, purple into green for Solana. */
