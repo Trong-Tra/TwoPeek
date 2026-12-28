@@ -7,5 +7,5 @@ export type Contact = {
   href: string | null;
 };
 
-export const X: Contact = { name: "X", handle: "@your-handle", href: null };
-export const EMAIL: Contact = { name: "Gmail", handle: "your-address@gmail.com", href: null };
+export const X: Contact = { name: "X", handle: "@Trx_Tra", href: "https://x.com/Trx_Tra" };
+export const EMAIL: Contact = { name: "Gmail", handle: "trongtrawork@gmail.com", href: "mailto:trongtrawork@gmail.com" };
