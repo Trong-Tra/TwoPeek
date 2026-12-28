@@ -62,24 +62,25 @@ const palettes = {
 
 export const palette: Palette = palettes[(process.env.NEXT_PUBLIC_PALETTE as keyof typeof palettes) || "water"];
 
-/** A coin's metal, top left to bottom right, and the colour its raised mark leans towards. */
-export type Coin = { metal: [string, string]; mark: string };
+/** A coin's metal, top left to bottom right, the colour its raised mark leans towards, and the name lettered round it. */
+export type Coin = { metal: [string, string]; mark: string; name: string };
 
 /** Each token in the colour it is known by, on its coin and nowhere else: gold for bitcoin, purple into green for Solana. */
-const known: Record<string, string | [string, string]> = {
-  BTC: "#f5a01d", cbBTC: "#f5a01d", WBTC: "#f5a01d", ETH: "#627eea", SOL: ["#9945ff", "#14f195"], USDC: "#2775ca",
-  ZEC: "#f3b724", AVAX: "#e84142", HYPE: "#97fce4", JitoSOL: ["#80d088", "#389878"], mSOL: "#308d8a", wECX: "#1355ae", GLDx: "#f1b32b",
-  TSLA: "#cc0000", META: "#0467df", GOOGLx: "#4285f4", AMZN: "#ff9900", NVDA: "#76b900", NVDAx: "#76b900", GMEx: "#fd0000",
-  BABA: "#ff6a00", RBLX: "#2c2c2e", IBM: "#052fad", QQQx: "#193989",
+const known: Record<string, [name: string, from: string, to?: string]> = {
+  BTC: ["Bitcoin", "#f5a01d"], cbBTC: ["Bitcoin", "#f5a01d"], WBTC: ["Bitcoin", "#f5a01d"], ETH: ["Ethereum", "#627eea"], SOL: ["Solana", "#9945ff", "#14f195"],
+  USDC: ["USD Coin", "#2775ca"], ZEC: ["Zcash", "#f3b724"], AVAX: ["Avalanche", "#e84142"], HYPE: ["Hyperliquid", "#97fce4"], JitoSOL: ["Jito Staked SOL", "#80d088", "#389878"],
+  mSOL: ["Marinade", "#308d8a"], wECX: ["Wrapped ECX", "#1355ae"], RUSH: ["Sat Rush", "#ffffff"], GLDx: ["Gold", "#f1b32b"], SPYx: ["S&P 500", "#ffffff"], QQQx: ["Nasdaq", "#193989"],
+  TSLA: ["Tesla", "#cc0000"], META: ["Meta", "#0467df"], GOOGLx: ["Alphabet", "#4285f4"], AMZN: ["Amazon", "#ff9900"], NVDA: ["Nvidia", "#76b900"], NVDAx: ["Nvidia", "#76b900"],
+  GMEx: ["GameStop", "#fd0000"], BABA: ["Alibaba", "#ff6a00"], RBLX: ["Roblox", "#2c2c2e"], IBM: ["IBM", "#052fad"],
 };
 /** Metals pale enough to need a dark mark. */
-const pale = new Set(["HYPE", "ZEC", "GLDx"]);
+const pale = new Set(["HYPE", "ZEC", "GLDx", "RUSH", "SPYx"]);
 
-/** The coin of a token; silver where it has no colour of its own here. */
+/** The coin of a token; silver where it isn't known here. */
 export function coinOf(symbol: string): Coin {
   const c = known[symbol];
-  if (!c) return { metal: [palette.page, palette.page], mark: palette.ink };
-  return { metal: typeof c === "string" ? [c, c] : c, mark: pale.has(symbol) ? palette.ink : palette.page };
+  if (!c) return { metal: [palette.page, palette.page], mark: palette.ink, name: symbol };
+  return { metal: [c[1], c[2] ?? c[1]], mark: pale.has(symbol) ? palette.ink : palette.page, name: c[0] };
 }
 
 /** The same colours as CSS tokens. */

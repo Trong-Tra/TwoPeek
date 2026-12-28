@@ -1,43 +1,38 @@
 // What a coin is made of: its shape, the mark struck into its faces, and the
 // studio it is lit in. `coins.ts` moves them.
 import {
-  BufferGeometry, CanvasTexture, Color, DataTexture, EquirectangularReflectionMapping, Float32BufferAttribute, LatheGeometry, LinearFilter, LinearMipmapLinearFilter,
-  Mesh, MeshBasicMaterial, PlaneGeometry, PMREMGenerator, RGBAFormat, Scene, SRGBColorSpace, Vector2, type Texture, type WebGLRenderer,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, EquirectangularReflectionMapping, LatheGeometry, LinearFilter, LinearMipmapLinearFilter,
+  Mesh, MeshBasicMaterial, NoColorSpace, PlaneGeometry, PMREMGenerator, RGBAFormat, Scene, SRGBColorSpace, Vector2, type Texture, type WebGLRenderer,
 } from "three";
-import { palette, type Coin } from "@/lib/palette";
-import { rng } from "@/lib/rng";
+import { coinOf, palette } from "@/lib/palette";
+import { FIELD, N, RING, type Drawing, type Job, type Pressed, type Rgb } from "./relief";
 
 /** A colour part of the way from one to another. */
 export const blend = (from: string, to: string, t: number) => `#${new Color(from).lerp(new Color(to), t).getHexString()}`;
 
-/** How far the raised mark goes from the metal towards its own colour. */
-const MARK_LIFT = 0.6;
-/** The face catches light as if it swelled this much towards the middle, so a soft shine rolls over it. */
-const DOME = 0.42;
-
-/** Texture size: a coin's face is about 200 device pixels wide at most. */
-const N = 512;
-const C = N / 2;
-
-/** Height of the field, where the mark stands, and of the mark above it. */
-const FIELD = 0.066;
-const RAISED = 0.062;
+/** Both faces share one picture: the front on its left half, the back on its right. */
+const across = (x: number, front: boolean) => (front ? 0.25 + x / 4 : 0.75 - x / 4);
 
 /** A coin of radius 1 facing +z: a flat field and a rounded raised rim. With `ridges`, a milled band runs round the edge between two smooth lips, so the outline stays a clean circle. */
 export function coinShape(segments: number, ridges = 0): BufferGeometry {
-  const rim = 0.115;
-  const wall = 0.066;
-  const side: [number, number][] = [[0, FIELD], [0.4, FIELD], [0.8, FIELD]];
-  for (let i = 1; i <= 6; i++) side.push([0.8 + 0.06 * (i / 6), FIELD + ((rim - FIELD) * (1 - Math.cos((Math.PI * i) / 6))) / 2]);
-  side.push([0.9, rim + 0.002]);
+  const rim = 0.112;
+  const side: [number, number][] = [[0, FIELD], [0.45, FIELD], [0.89, FIELD]];
+  // A narrow rim: a short slope up, a flat top, a rounded shoulder.
+  for (let i = 1; i <= 5; i++) side.push([0.89 + 0.025 * (i / 5), FIELD + ((rim - FIELD) * (1 - Math.cos((Math.PI * i) / 5))) / 2]);
+  side.push([0.94, rim + 0.001]);
   for (let i = 0; i <= 8; i++) {
     const a = (Math.PI / 2) * (i / 8);
-    side.push([0.935 + 0.065 * Math.sin(a), wall + (rim - wall) * Math.cos(a)]);
+    side.push([0.965 + 0.035 * Math.sin(a), 0.08 + (rim - 0.08) * Math.cos(a)]);
   }
   const band = side.length;
   side.push([1, 0.05], [0.992, 0.044], [0.992, 0]);
   // From the back face to the front, so the outside faces out.
-  const row = [...side.map((p, i) => ({ p: [p[0], -p[1]], cut: i > band })), ...side.map((p, i) => ({ p, cut: i > band })).slice(0, -1).reverse()];
+  // The back's picture ends at its lip, which is there twice, so the band wears the front's.
+  const row = [
+    ...side.slice(0, band + 1).map((p) => ({ p: [p[0], -p[1]], cut: false, front: false })),
+    ...side.slice(band).map((p, i) => ({ p: [p[0], -p[1]], cut: i > 0, front: true })),
+    ...side.map((p, i) => ({ p, cut: i > band, front: true })).slice(0, -1).reverse(),
+  ];
   const g = new LatheGeometry(row.map(({ p }) => new Vector2(p[0], p[1])), segments);
   g.rotateX(Math.PI / 2);
   const p = g.attributes.position;
@@ -45,7 +40,7 @@ export function coinShape(segments: number, ridges = 0): BufferGeometry {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     const y = p.getY(i);
-    uv.setXY(i, 0.5 + (Math.sign(p.getZ(i)) * x) / 2, 0.5 + y / 2);
+    uv.setXY(i, across(x, row[i % row.length].front), 0.5 + y / 2);
     if (ridges && row[i % row.length].cut) {
       const k = 1 + 0.008 * (Math.cos(Math.atan2(y, x) * ridges) - 1);
       p.setXY(i, x * k, y * k);
@@ -66,49 +61,9 @@ export function coinShape(segments: number, ridges = 0): BufferGeometry {
   return g;
 }
 
-/** The mark as solid metal on both faces: every point of `height` lifted off the field. Its slopes come from the relief map. */
-function emboss(height: Float32Array): BufferGeometry {
-  const G = 256;
-  const step = N / G;
-  const h = (i: number, j: number) => height[Math.min(N - 1, j * step) * N + Math.min(N - 1, i * step)];
-  const at = new Map<number, number>();
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  const point = (i: number, j: number, back: boolean) => {
-    const key = (j * (G + 1) + i) * 2 + (back ? 1 : 0);
-    let n = at.get(key);
-    if (n === undefined) {
-      at.set(key, (n = pos.length / 3));
-      const [u, v] = [(i * step + 0.5) / N, 1 - (j * step + 0.5) / N];
-      // A touch under the field where it starts, so nothing flickers.
-      const z = FIELD - 0.003 + RAISED * h(i, j);
-      pos.push(back ? 1 - 2 * u : 2 * u - 1, 2 * v - 1, back ? -z : z);
-      uv.push(u, v);
-    }
-    return n;
-  };
-  for (let j = 0; j < G; j++) {
-    for (let i = 0; i < G; i++) {
-      if (!(h(i, j) || h(i + 1, j) || h(i, j + 1) || h(i + 1, j + 1))) continue;
-      for (const back of [false, true]) {
-        const [a, b, c, d] = [point(i, j, back), point(i, j + 1, back), point(i + 1, j + 1, back), point(i + 1, j, back)];
-        // Turned half round, the back face winds the same way seen from its own side.
-        if (back) index.push(a, c, b, a, d, c);
-        else index.push(a, b, c, a, c, d);
-      }
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  g.setAttribute("normal", new Float32BufferAttribute(pos.map((z, i) => (i % 3 === 2 ? Math.sign(z) : 0)), 3));
-  g.setIndex(index);
-  return g;
-}
-
 /** The token's mark in white on `g`, about two thirds of the face wide. Tokens without a drawn one get their ticker. */
 function drawMark(g: CanvasRenderingContext2D, name: string, font: string) {
+  const C = 256;
   const poly = (...pts: number[][]) => {
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(C + x, C + y) : g.moveTo(C + x, C + y)));
@@ -161,38 +116,67 @@ function drawMark(g: CanvasRenderingContext2D, name: string, font: string) {
   } else write(name, 200, 290);
 }
 
-/** Mean over a (2r+1)² window, twice: close to a Gaussian, without needing canvas filters. */
-function blur(src: Float32Array, r: number) {
-  let a: Float32Array = src;
-  let b: Float32Array = new Float32Array(src.length);
-  for (let pass = 0; pass < 4; pass++) {
-    const across = pass % 2 === 0;
-    const [dx, dy] = across ? [1, N] : [N, 1];
-    for (let line = 0; line < N; line++) {
-      const o = line * dy;
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += a[o + Math.min(N - 1, Math.max(0, k)) * dx];
-      for (let i = 0; i < N; i++) {
-        b[o + i * dx] = sum / (2 * r + 1);
-        sum += a[o + Math.min(N - 1, i + r + 1) * dx] - a[o + Math.max(0, i - r) * dx];
-      }
-    }
-    [a, b] = [b, pass ? a : new Float32Array(src.length)];
+/** The keyhole of our own mark, split down the middle. */
+function drawKeyhole(g: CanvasRenderingContext2D) {
+  g.fillStyle = palette.page;
+  g.translate(256, 256);
+  g.scale(2.1, 2.1);
+  g.translate(-100, -101);
+  for (const [path, x] of [["M100 32 A44 44 0 0 0 81.7 116 L64 170 L100 170 Z", -4], ["M100 32 A44 44 0 0 1 118.3 116 L136 170 L100 170 Z", 4]] as const) {
+    g.translate(x, 0);
+    g.fill(new Path2D(path));
+    g.translate(-x, 0);
   }
-  return a;
 }
 
-export type Mark = {
-  /** The mark, solid. */
-  solid: BufferGeometry;
-  relief: Texture;
-  /** How much light reaches each point: less at the foot of the mark. */
-  shade: Float32Array;
-  /** 1 on top of the mark, 0 on the field. */
-  height: Float32Array;
+/** Letters along a circle, `r` being their middle: over the top, or under the bottom, both reading left to right. */
+function drawRing(g: CanvasRenderingContext2D, text: string, font: string, r: number, size: number, under: boolean) {
+  g.fillStyle = palette.page;
+  g.font = `700 ${size}px ${font}`;
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  const gap = size * 0.2;
+  const wide = [...text].map((c) => g.measureText(c).width + gap);
+  let a = -wide.reduce((s, w) => s + w, 0) / 2 / r;
+  [...text].forEach((c, i) => {
+    a += wide[i] / 2 / r;
+    g.save();
+    g.translate(N / 2, N / 2);
+    g.rotate(under ? -a : a);
+    g.fillText(c, 0, (under ? r : -r) + size * 0.36);
+    g.restore();
+    a += wide[i] / 2 / r;
+  });
+}
+
+const paint = (f: (g: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  f(g);
+  return g.getImageData(0, 0, N, N).data.buffer;
 };
 
-const finishTexture = (t: Texture) => {
+/** The drawings a face is pressed from: its mark, and the letters round it. */
+function drawFace(mark: (g: CanvasRenderingContext2D) => void, words: [string, string], font: string): Drawing {
+  return {
+    mark: paint((g) => {
+      g.scale(N / 512, N / 512);
+      mark(g);
+    }),
+    type: paint((g) => {
+      drawRing(g, words[0], font, (RING * N) / 2, 50, false);
+      drawRing(g, words[1], font, (RING * N) / 2, 50, true);
+    }),
+  };
+}
+
+/** A token's coin, ready to wear. */
+export type Mark = { solid: BufferGeometry; relief: Texture; colour: Texture };
+
+const picture = (data: Uint8Array, space: string) => {
+  const t = new DataTexture(data, 2 * N, N, RGBAFormat);
+  t.colorSpace = space;
   t.generateMipmaps = true;
   t.minFilter = LinearMipmapLinearFilter;
   t.magFilter = LinearFilter;
@@ -201,72 +185,40 @@ const finishTexture = (t: Texture) => {
   return t;
 };
 
-/** The mark struck up out of the coin, with rounded shoulders, on a fine-grained matte field. */
-export function strike(name: string, font: string): Mark {
-  const mask = document.createElement("canvas");
-  mask.width = mask.height = N;
-  const g = mask.getContext("2d", { willReadFrequently: true })!;
-  g.translate(C, C);
-  g.scale(1.16, 1.16);
-  g.translate(-C, -C);
-  drawMark(g, name, font);
-  const px = g.getImageData(0, 0, N, N).data;
-  const on = new Float32Array(N * N);
-  for (let i = 0; i < on.length; i++) on[i] = px[i * 4 + 3] / 255;
-  // Rises from the edge of the drawing inwards, then levels off.
-  const height = blur(on, 3).map((v) => Math.sin((Math.PI / 2) * Math.max(0, 2 * v - 1)));
-  const near = blur(on, 9);
-  const roll = rng(11);
-  const grain = blur(new Float32Array(N * N).map(() => roll()), 1);
-  const normal = new Uint8Array(N * N * 4);
-  const shade = new Float32Array(N * N);
-  const tall = (RAISED * N) / 2;
-  const at = (x: number, y: number) => {
-    const i = Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x));
-    return tall * height[i] + 0.3 * grain[i];
-  };
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      const nx = (at(x - 1, y) - at(x + 1, y)) / 2 + (DOME * (x - C)) / C;
-      const ny = (at(x, y + 1) - at(x, y - 1)) / 2 - (DOME * (y - C)) / C;
-      const l = Math.hypot(nx, ny, 1);
-      // Rows run bottom up in a texture.
-      const o = ((N - 1 - y) * N + x) * 4;
-      normal[o] = 127.5 + (127.5 * nx) / l;
-      normal[o + 1] = 127.5 + (127.5 * ny) / l;
-      normal[o + 2] = 127.5 + 127.5 / l;
-      normal[o + 3] = 255;
-      const r = Math.hypot(x - C, y - C) / C;
-      shade[i] = 1 - 0.55 * near[i] * (1 - height[i]) - 0.22 * Math.exp(-(((r - 0.8) / 0.03) ** 2));
-    }
-  }
-  return { solid: emboss(height), relief: finishTexture(new DataTexture(normal, N, N, RGBAFormat)), shade, height };
-}
+const seedOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** The colours of a coin: its metal all over, a little lighter on the raised mark and darker around its foot. */
-export function tint({ shade, height }: Mark, { metal, mark }: Coin): Texture {
-  const c = document.createElement("canvas");
-  c.width = c.height = N;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  const across = g.createLinearGradient(N * 0.2, N * 0.15, N * 0.8, N * 0.85);
-  metal.forEach((m, i) => across.addColorStop(i, m));
-  g.fillStyle = across;
-  g.fillRect(0, 0, N, N);
-  const d = g.getImageData(0, 0, N, N);
-  const lift = new Color(mark).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
-  const to = [lift.r * 255, lift.g * 255, lift.b * 255];
-  for (let i = 0; i < shade.length; i++) {
-    for (let k = 0; k < 3; k++) {
-      const v = d.data[i * 4 + k];
-      d.data[i * 4 + k] = (v + (to[k] - v) * MARK_LIFT * height[i]) * shade[i];
-    }
+let press: Worker | undefined;
+const waiting = new Map<number, (p: Pressed) => void>();
+let jobs = 0;
+
+/** Strikes a token's coin away from the page's own thread: its mark in front, our keyhole behind. */
+export async function strike(name: string, font: string): Promise<Mark> {
+  const coin = coinOf(name);
+  const first = !press;
+  if (!press) {
+    press = new Worker(new URL("./press.ts", import.meta.url), { type: "module" });
+    press.onmessage = (e: MessageEvent<Pressed>) => {
+      waiting.get(e.data.id)?.(e.data);
+      waiting.delete(e.data.id);
+    };
   }
-  g.putImageData(d, 0, 0);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  const rgb = (c: string) => {
+    const q = new Color(c).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+    return [q.r * 255, q.g * 255, q.b * 255] as Rgb;
+  };
+  const front = drawFace((g) => drawMark(g, name, font), [coin.name.toUpperCase(), name.toUpperCase()], font);
+  const back = first ? drawFace(drawKeyhole, ["TWOPEEK", "SEALED BATCH"], font) : undefined;
+  const job: Job = { id: jobs++, front, back, seed: seedOf(name), metal: [rgb(coin.metal[0]), rgb(coin.metal[1])], mark: rgb(coin.mark), steel: rgb(palette.steel), ink: rgb(palette.ink) };
+  const p = await new Promise<Pressed>((done) => {
+    waiting.set(job.id, done);
+    press!.postMessage(job, [front, back].flatMap((d) => (d ? [d.mark, d.type] : [])));
+  });
+  const solid = new BufferGeometry();
+  solid.setAttribute("position", new BufferAttribute(p.position, 3));
+  solid.setAttribute("uv", new BufferAttribute(p.uv, 2));
+  solid.setAttribute("normal", new BufferAttribute(p.normal, 3));
+  solid.setIndex(new BufferAttribute(p.index, 1));
+  return { solid, relief: picture(p.relief, NoColorSpace), colour: picture(p.colour, SRGBColorSpace) };
 }
 
 /** The studio the metal mirrors: bright above, falling to dark below, with a wide lamp overhead and a strip on either side. */

@@ -7,9 +7,9 @@ import {
   ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Scene, Vector3, WebGLRenderer,
 } from "three";
-import { coinOf, palette } from "@/lib/palette";
+import { palette } from "@/lib/palette";
 import { rng } from "@/lib/rng";
-import { coinShape, strike, studio, tint, type Mark } from "./mint";
+import { coinShape, strike, studio, type Mark } from "./mint";
 
 /** A place on the canvas, from its top left corner. */
 export type Spot = { x: number; y: number };
@@ -34,7 +34,7 @@ export type Coins = {
 export const DROP_MS = 980;
 const FOV = 24;
 const PILE = 76;
-const BIG = 54;
+const BIG = 60;
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** Progress of a part that starts at `at` and lasts `len` seconds. */
@@ -127,8 +127,10 @@ function make(): Coins {
     began = performance.now();
     step = f;
     const frame = () => {
-      const more = step((performance.now() - began) / 1000);
-      renderer.render(scene, camera);
+      // Coins still being pressed: the first move waits for them.
+      if (!dressed) began = performance.now();
+      const more = step((performance.now() - began) / 1000) || !dressed;
+      if (dressed) renderer.render(scene, camera);
       raf = more ? requestAnimationFrame(frame) : 0;
     };
     frame();
@@ -146,7 +148,45 @@ function make(): Coins {
   };
 
   let named = "";
-  const marks = new Map<string, Mark>();
+  /** The coins wear the tokens they were last named after. */
+  let dressed = false;
+  /** The latest few tokens; each holds about 16 MB of pictures. */
+  const marks = new Map<string, Promise<Mark>>();
+  const KEEP = 4;
+  const struck = (name: string, font: string) => {
+    const m = marks.get(name) ?? strike(name, font);
+    marks.delete(name);
+    marks.set(name, m);
+    return m;
+  };
+  const wear = (look: MeshStandardMaterial, m: Mark) => {
+    look.map = m.colour;
+    look.normalMap = m.relief;
+    look.needsUpdate = true;
+  };
+  const dress = (p: Mark, g: Mark) => {
+    wear(payLook, p);
+    wear(getLook, g);
+    wear(pileLook, g);
+    payMark.geometry = p.solid;
+    getMark.geometry = g.solid;
+    // Everything drawn once, unseen, so the first order starts without a hitch.
+    const seen = [pay, get, pile].map((m) => m.visible);
+    pay.visible = get.visible = pile.visible = true;
+    renderer.render(scene, camera);
+    [pay, get, pile].forEach((m, i) => (m.visible = seen[i]));
+    renderer.render(scene, camera);
+    dressed = true;
+    for (const [name, old] of marks) {
+      if (marks.size <= KEEP) break;
+      marks.delete(name);
+      void old.then((m) => {
+        m.colour.dispose();
+        m.relief.dispose();
+        m.solid.dispose();
+      });
+    }
+  };
   const size = (w: number, h: number) => {
     if ((w === W && h === H) || !w || !h) return;
     W = w;
@@ -167,25 +207,11 @@ function make(): Coins {
       if (named === `${a}/${b}`) return;
       named = `${a}/${b}`;
       const font = getComputedStyle(box).getPropertyValue("--font-display");
-      for (const look of [payLook, getLook]) look.map?.dispose();
-      const struck = (name: string) => {
-        let m = marks.get(name);
-        if (!m) marks.set(name, (m = strike(name, font)));
-        return m;
-      };
-      const [pm, gm] = [struck(a), struck(b)];
-      payLook.map = tint(pm, coinOf(a));
-      getLook.map = pileLook.map = tint(gm, coinOf(b));
-      payLook.normalMap = pm.relief;
-      getLook.normalMap = pileLook.normalMap = gm.relief;
-      payMark.geometry = pm.solid;
-      getMark.geometry = gm.solid;
-      for (const look of [payLook, getLook, pileLook]) look.needsUpdate = true;
-      // Everything drawn once, unseen, so the first order starts without a hitch.
-      pay.visible = get.visible = pile.visible = true;
-      renderer.render(scene, camera);
-      pay.visible = get.visible = pile.visible = false;
-      renderer.render(scene, camera);
+      dressed = false;
+      const now = named;
+      void Promise.all([struck(a, font), struck(b, font)]).then(([p, g]) => {
+        if (named === now) dress(p, g);
+      });
     },
     show(from, to, r) {
       floor.constant = 1e6;

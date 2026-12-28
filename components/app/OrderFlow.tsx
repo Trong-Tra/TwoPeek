@@ -156,7 +156,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
       coins.current = c;
       c.ready(tiles[0].unit, tiles[1].unit, el);
       el.append(c.canvas);
-      c.show(homes(), spots(), 52);
+      c.show(homes(), spots(), 62);
     });
     return () => {
       on = false;
@@ -270,7 +270,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
             <div className="relative flex h-full flex-col items-center justify-center text-center">
               <span
                 data-coin={t.key}
-                className={`mb-5 grid size-[104px] place-items-center rounded-full font-display font-medium ${flat ? fade(!joined) : ""}`}
+                className={`mb-4 grid size-[124px] place-items-center rounded-full font-display font-medium ${flat ? fade(!joined) : ""}`}
                 style={flat ? { background: `linear-gradient(135deg, ${coinOf(t.unit).metal.join()})`, color: coinOf(t.unit).mark } : undefined}
                 aria-hidden
               >
