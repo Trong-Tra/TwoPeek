@@ -4,7 +4,8 @@
   "markets": [
     {
       "pair": "SOL/USDC",
-      "market": "6v55reKDQ2xm4qSvGxrotJT1zeS8mZfQRd69jcRrVax4",
+      "market": "GhdQh2VV1AYS9ibm8ezLsTF1UZDP7DQ8ZntFaSCYqy3Y",
+      "pool": "CkG3xtEjpnWFgsSwJ7LMAJUHPgdmohyBxfSqFj6oD5uT",
       "base": "HTwPU8qxXPGUeTChjVYWoosJ1vL2bLEqNFdLJu9s4RGT",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "10000000",
@@ -15,7 +16,8 @@
     },
     {
       "pair": "BTC/USDC",
-      "market": "2aNfa6bZUFTLeaEhUjoU9XGEEtjMmeEGxYSvpjZzVW3m",
+      "market": "GaDqqF4eFdFCxopN2cK3jt1Fstn5mAQxe18ZS7a9bHF6",
+      "pool": "EqBsV1Cq2mNtWMTExTtTXqjxtJjix132jRi63D8D3N7v",
       "base": "51coeQhr1wG7pvEq1udVapbkSt7QyegoeNX7zPkUZ8Dc",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "1000000",
@@ -26,7 +28,8 @@
     },
     {
       "pair": "ETH/USDC",
-      "market": "2SsaPDXRiJ2N1NdxmRPuhe4AHBRocy6VpwkHkLwq1cPF",
+      "market": "6ToDouEzp7bLNWjK8eVo82dRgvp1gBTzA86ifmk4aAbC",
+      "pool": "6LUTMkuxLHxhBpwcoNzGjGu3RRSCLjaEJ4yrDtC8v5XX",
       "base": "7yCPAobrKHcbFwKdwvEw5Xyi4xt9RXKTQaM6G1Ymwh4T",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "1000000",

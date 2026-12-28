@@ -41,8 +41,9 @@ const KEYPAIR = process.env.KEYPAIR ?? `${homedir()}/.config/twopeek/devnet-pool
 const PAIR = process.env.PAIR ?? "SOL/USDC";
 const cfg = JSON.parse(readFileSync(process.env.MARKETS ?? "public/data/program.devnet.json", "utf8"));
 const pools = JSON.parse(readFileSync("public/data/pools.devnet.json", "utf8"));
-const m = cfg.markets.find((x) => x.pair === PAIR);
 const p = pools.markets.find((x) => x.pair === PAIR);
+// Older market files don't name the pool; the pools file does.
+const m = { pool: p.pool, ...cfg.markets.find((x) => x.pair === PAIR) };
 const sched = { leaderSpan: BigInt(m.leaderSpan), perLeader: BigInt(m.perLeader), revealLen: BigInt(m.revealLen) };
 const lot = BigInt(m.baseLot);
 
@@ -54,9 +55,11 @@ async function untilSlot(s) {
   for (;;) {
     const now = BigInt(await c.slot());
     if (now >= s) return now;
-    await sleep(80);
+    await sleep(250);
   }
 }
+// A priority fee, so seal and reveal land inside windows only a few slots long.
+const fee = { programAddress: address("ComputeBudget111111111111111111111111111111"), accounts: [], data: new Uint8Array([3, ...u64(200_000n)]) };
 const cu = (units) => ({ programAddress: address("ComputeBudget111111111111111111111111111111"), accounts: [], data: new Uint8Array([2, ...new Uint8Array(new Uint32Array([units]).buffer)]) });
 
 // Orca's price now, in quote atoms per lot.
@@ -110,12 +113,14 @@ for (const o of [buy, sell]) {
 log(`batch ${id}: commit ${w.commitStart}..${w.commitEnd}, reveal ..${w.revealEnd}`);
 
 await untilSlot(w.commitStart);
-const sealed = await c.send(orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash)));
+const sealed = await c.send([fee, ...orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash))]);
 log(`the trading key sealed both in slot ${sealed.slot}`);
 
 await untilSlot(w.commitEnd);
-const opened = await c.send(
-  orders.map((o) =>
+const sentAt = await c.slot();
+const opened = await c.send([
+  fee,
+  ...orders.map((o) =>
     c.ix(
       "reveal",
       { signer: key, owner: me, trader, market: m.market, owner_base: walletBase, owner_quote: walletQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, batch, commitment: o.commitment, payer: key.address, slot_hashes: SLOT_HASHES, token_program: TOKEN_PROGRAM_ADDRESS },
@@ -125,8 +130,8 @@ const opened = await c.send(
       o.salt,
     ),
   ),
-);
-log(`the trading key opened both in slot ${opened.slot}`);
+]);
+log(`the trading key opened both in slot ${opened.slot} (sent at ${sentAt})`);
 
 await untilSlot(w.revealEnd);
 const settled = await c.send([c.ix("settle", { settler: me, market: m.market, batch, slot_hashes: SLOT_HASHES })]);
