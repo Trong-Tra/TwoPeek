@@ -7,7 +7,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { PAGES, href } from "./nav";
-import { Drop, Hint, Lens, SPRING, Unseal } from "./SearchMotion";
+import { Hint, Mark } from "./SearchMotion";
+import { EASE } from "../landing/type";
 
 type Entry = { slug: string; id?: string; page: string; title: string; text: string };
 
@@ -87,7 +88,7 @@ function Snippet({ text, query }: { text: string; query: string }) {
 let arrived = false;
 
 /**
- * The search box: flat and plain at rest, all springs in use. Typing makes it
+ * The search box: flat and plain. Typing makes it
  * wider and it opens downwards to the results, over the page. On a phone it
  * keeps its width and pushes the list of pages down.
  */
@@ -170,11 +171,13 @@ export function Search({ current }: { current: string }) {
       <div className={`pointer-events-none fixed inset-0 bg-white/85 transition-opacity duration-500 max-lg:hidden ${open ? "" : "opacity-0"}`} aria-hidden />
       <motion.div
         layoutRoot
-        style={{ transitionTimingFunction: SPRING }}
-        className={`overflow-hidden rounded-[26px] bg-white transition-[width] duration-700 motion-reduce:animate-none motion-reduce:transition-none lg:absolute lg:left-0 lg:top-0 lg:bg-mist ${first ? "lg:animate-[docs-unroll_0.9s_0.5s_cubic-bezier(0.22,1,0.36,1)_backwards]" : ""} ${open ? "lg:w-[27rem]" : "lg:w-full"}`}
+        className={`overflow-hidden rounded-[26px] bg-white transition-[width] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none lg:absolute lg:left-0 lg:top-0 lg:bg-mist ${first ? "lg:animate-[docs-unroll_0.9s_0.5s_cubic-bezier(0.22,1,0.36,1)_backwards]" : ""} ${open ? "lg:w-[27rem]" : "lg:w-full"}`}
       >
         <label className="flex h-[52px] cursor-text items-center gap-3 pl-4 pr-2.5">
-          <Lens inside={inside} query={query} />
+          <svg viewBox="0 0 20 20" className={`size-[18px] shrink-0 transition-colors duration-300 ${inside ? "text-text" : "text-muted"}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <circle cx="8.5" cy="8.5" r="5.5" />
+            <path d="M13 13l4 4" />
+          </svg>
           <span className="relative h-full min-w-0 grow">
             <Hint waiting={!inside && !typed} hidden={query !== ""} />
             <input
@@ -199,7 +202,7 @@ export function Search({ current }: { current: string }) {
             />
           </span>
           <span className="relative grid size-8 shrink-0 place-items-center">
-            <kbd className={`grid size-6 place-items-center rounded-lg bg-white font-sans text-[13px] font-medium text-muted transition-[opacity,scale,rotate] duration-300 max-lg:hidden ${inside || typed ? "rotate-90 scale-50 opacity-0" : ""}`} aria-hidden>
+            <kbd className={`grid size-6 place-items-center rounded-lg bg-white font-sans text-[13px] font-medium text-muted transition-opacity duration-300 max-lg:hidden ${inside || typed ? "opacity-0" : ""}`} aria-hidden>
               /
             </kbd>
             <button
@@ -211,7 +214,7 @@ export function Search({ current }: { current: string }) {
                 setQuery("");
                 box.current?.focus();
               }}
-              className={`absolute inset-0 grid cursor-pointer place-items-center rounded-full text-muted transition-[opacity,scale,rotate,color] duration-300 hover:rotate-90 hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${typed ? "" : "pointer-events-none -rotate-90 scale-50 opacity-0"}`}
+              className={`absolute inset-0 grid cursor-pointer place-items-center rounded-full text-muted transition-[opacity,color] duration-300 hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${typed ? "" : "pointer-events-none opacity-0"}`}
             >
               <svg viewBox="0 0 20 20" className="size-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                 <path d="M5 5l10 10M15 5L5 15" />
@@ -227,31 +230,30 @@ export function Search({ current }: { current: string }) {
           inert={!open}
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
-          style={{ height: open ? tall : 0, transitionTimingFunction: open ? SPRING : undefined }}
-          className={`overflow-hidden transition-[height,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "duration-[850ms]" : "opacity-0 duration-500"}`}
+          style={{ height: open ? tall : 0 }}
+          className={`overflow-hidden transition-[height,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none duration-[600ms] ${open ? "" : "opacity-0"}`}
         >
           {/* Laid out at its open width, so lines don't rewrap while the box widens. */}
           <div ref={results} className="px-2 pb-2 pt-1 lg:w-[27rem]">
             {found.length ? (
               <ul key={round} ref={list} id={`${id}-list`} role="listbox" aria-label="Results" className="relative">
-                <Drop list={list} at={rowId(found[at])} on={found.map(rowId).join()} />
+                <Mark list={list} at={rowId(found[at])} on={found.map(rowId).join()} />
                 <AnimatePresence mode="popLayout">
                   {found.map((e, i) => (
                     <motion.li
                       key={`${e.slug}#${e.id ?? ""}`}
                       role="presentation"
                       layout={still ? false : "position"}
-                      initial={still ? false : { opacity: 0, y: 56, scale: 0.86 }}
-                      animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 330, damping: 21, delay: i * 0.045 } }}
-                      exit={{ opacity: 0, scale: 0.86, transition: { duration: 0.18 } }}
-                      transition={{ type: "spring", stiffness: 380, damping: 27 }}
+                      initial={still ? false : { opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE, delay: 0.04 + i * 0.035 } }}
+                      exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                      transition={{ duration: 0.45, ease: EASE }}
                       className="relative"
                     >
                       <Link
                         id={rowId(e)}
                         role="option"
                         aria-selected={i === at}
-                        aria-label={`${e.title}, ${e.page}`}
                         tabIndex={-1}
                         href={to(e)}
                         onClick={leave}
@@ -259,9 +261,7 @@ export function Search({ current }: { current: string }) {
                         className="block px-3.5 py-2.5"
                       >
                         <span className="flex items-baseline justify-between gap-4">
-                          <span className="truncate font-medium">
-                            <Unseal text={e.title} delay={0.1 + i * 0.045} />
-                          </span>
+                          <span className="truncate font-medium">{e.title}</span>
                           <span className="shrink-0 text-sm text-muted">{e.page}</span>
                         </span>
                         <span className="mt-0.5 block truncate text-[15px] text-muted">
