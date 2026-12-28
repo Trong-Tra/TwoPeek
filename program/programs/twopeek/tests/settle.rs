@@ -64,7 +64,7 @@ fn one_batch_one_price_worked_by_hand() {
     assert_eq!(w.held(&alice.pubkey()), (80 * LOT, usdc - 80 * 1_420_000));
     assert_eq!(w.held(&bob.pubkey()), (40 * LOT, usdc - 40 * 1_420_000));
     assert_eq!(w.held(&carol.pubkey()), (2 * SOL - 120 * LOT, 120 * 1_420_000));
-    // Dave's funds never left his vault; his bond is gone.
+    // Dave's funds never left his wallet; his bond is gone.
     assert_eq!(w.held(&dave.pubkey()), (0, usdc));
     // Escrow holds nothing once everyone has claimed.
     assert_eq!((w.escrow(&w.base), w.escrow(&w.quote)), (0, 0));

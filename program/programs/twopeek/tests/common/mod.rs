@@ -20,6 +20,8 @@ pub struct World {
     pub base: Pubkey,
     pub quote: Pubkey,
     pub market: Pubkey,
+    /// Each user's own base and quote token accounts.
+    pub wallets: std::collections::HashMap<Pubkey, (Pubkey, Pubkey)>,
 }
 
 pub fn pda(seeds: &[&[u8]]) -> Pubkey {
@@ -98,12 +100,9 @@ pub fn user(svm: &mut LiteSVM) -> Keypair {
     k
 }
 
-pub fn vault_of(market: &Pubkey, owner: &Pubkey) -> Pubkey {
-    pda(&[b"vault", market.as_ref(), owner.as_ref()])
-}
-
-pub fn vault_token(vault: &Pubkey, mint: &Pubkey) -> Pubkey {
-    pda(&[b"vault_token", vault.as_ref(), mint.as_ref()])
+/// The address a user's token approvals name, and their trading key's record.
+pub fn trader_of(owner: &Pubkey) -> Pubkey {
+    pda(&[b"trader", owner.as_ref()])
 }
 
 /// A fresh chain with the program, Orca's real program and TwoPeek's devnet
@@ -145,37 +144,24 @@ pub fn world() -> World {
     };
     let data = twopeek::instruction::InitMarket { base_lot: SOL / 100, leader_span: 4, per_leader: 2, reveal_len: 2, bond: SOL / 100 };
     send(&mut svm, &[ix(accounts, data)], &payer, &[]).unwrap();
-    World { svm, payer, base, quote, market }
+    World { svm, payer, base, quote, market, wallets: Default::default() }
 }
 
 impl World {
-    pub fn open_vault(&mut self, owner: &Keypair) -> Pubkey {
-        let vault = vault_of(&self.market, &owner.pubkey());
-        let accounts = twopeek::accounts::OpenVault {
-            owner: owner.pubkey(),
-            market: self.market,
-            base_mint: self.base,
-            quote_mint: self.quote,
-            vault,
-            vault_base: vault_token(&vault, &self.base),
-            vault_quote: vault_token(&vault, &self.quote),
-            token_program: spl_token::ID,
-            system_program: anchor_lang::system_program::ID,
-        };
-        send(&mut self.svm, &[ix(accounts, twopeek::instruction::OpenVault {})], owner, &[]).unwrap();
-        vault
+    /// Sets (or, with the default key, clears) `owner`'s trading key; the wallet signs.
+    pub fn set_key(&mut self, owner: &Keypair, key: Pubkey) -> Result<(), String> {
+        let accounts = twopeek::accounts::SetKey { owner: owner.pubkey(), trader: trader_of(&owner.pubkey()), system_program: anchor_lang::system_program::ID };
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::SetKey { key })], owner, &[])
     }
 
-    pub fn moves(&self, owner: &Pubkey, vault: &Pubkey, mint: &Pubkey, owner_token: &Pubkey) -> twopeek::accounts::Move {
-        twopeek::accounts::Move {
-            owner: *owner,
-            market: self.market,
-            vault: *vault,
-            mint: *mint,
-            vault_token: vault_token(vault, mint),
-            owner_token: *owner_token,
-            token_program: spl_token::ID,
-        }
+    /// `owner` lets TwoPeek take up to `amount` from one of their token accounts.
+    pub fn approve(&mut self, owner: &Keypair, token: &Pubkey, amount: u64) {
+        let i = spl_token::instruction::approve(&spl_token::ID, token, &trader_of(&owner.pubkey()), &owner.pubkey(), &[], amount).unwrap();
+        send(&mut self.svm, &[i], owner, &[]).unwrap();
+    }
+
+    pub fn wallet_of(&self, owner: &Pubkey) -> (Pubkey, Pubkey) {
+        self.wallets[owner]
     }
 }
 
@@ -213,17 +199,23 @@ impl World {
     }
 
     pub fn commit(&mut self, owner: &Keypair, batch_id: u64, o: &Order) -> Result<Pubkey, String> {
-        let hash = self.hash(&owner.pubkey(), o);
-        let commitment = self.commitment(&owner.pubkey(), &hash);
+        self.commit_by(owner, &owner.pubkey(), batch_id, o)
+    }
+
+    /// `signer` (the owner or their trading key) seals `owner`'s order.
+    pub fn commit_by(&mut self, signer: &Keypair, owner: &Pubkey, batch_id: u64, o: &Order) -> Result<Pubkey, String> {
+        let hash = self.hash(owner, o);
+        let commitment = self.commitment(owner, &hash);
         let accounts = twopeek::accounts::Commit {
-            owner: owner.pubkey(),
+            signer: signer.pubkey(),
+            owner: *owner,
+            trader: trader_of(owner),
             market: self.market,
-            vault: vault_of(&self.market, &owner.pubkey()),
             batch: self.batch(batch_id),
             commitment,
             system_program: anchor_lang::system_program::ID,
         };
-        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Commit { batch_id, hash })], owner, &[]).map(|_| commitment)
+        send(&mut self.svm, &[ix(accounts, twopeek::instruction::Commit { batch_id, hash })], signer, &[]).map(|_| commitment)
     }
 
     pub fn reveal(&mut self, owner: &Keypair, batch_id: u64, o: &Order) -> Result<(), String> {
@@ -232,36 +224,42 @@ impl World {
     }
 
     pub fn reveal_as(&mut self, owner: &Keypair, batch_id: u64, commitment: Pubkey, o: &Order) -> Result<(), String> {
-        let vault = vault_of(&self.market, &owner.pubkey());
+        let (base, quote) = self.wallets.get(&owner.pubkey()).copied().unwrap_or_else(|| self.wallets.values().next().copied().unwrap());
+        self.reveal_by(owner, &owner.pubkey(), owner.pubkey(), base, quote, batch_id, commitment, o)
+    }
+
+    /// The full form: who signs, whose order, who paid the bond, which token accounts.
+    #[allow(clippy::too_many_arguments)]
+    pub fn reveal_by(&mut self, signer: &Keypair, owner: &Pubkey, payer: Pubkey, owner_base: Pubkey, owner_quote: Pubkey, batch_id: u64, commitment: Pubkey, o: &Order) -> Result<(), String> {
         let accounts = twopeek::accounts::Reveal {
-            owner: owner.pubkey(),
+            signer: signer.pubkey(),
+            owner: *owner,
+            trader: trader_of(owner),
             market: self.market,
-            vault,
-            vault_base: vault_token(&vault, &self.base),
-            vault_quote: vault_token(&vault, &self.quote),
+            owner_base,
+            owner_quote,
             base_escrow: pda(&[b"escrow", self.market.as_ref(), self.base.as_ref()]),
             quote_escrow: pda(&[b"escrow", self.market.as_ref(), self.quote.as_ref()]),
             batch: self.batch(batch_id),
             commitment,
+            payer,
             slot_hashes: SlotHashes::id(),
             token_program: spl_token::ID,
         };
         let data = twopeek::instruction::Reveal { side: o.side, size: o.size, limit: o.limit, salt: o.salt };
-        send(&mut self.svm, &[ix(accounts, data)], owner, &[])
+        send(&mut self.svm, &[ix(accounts, data)], signer, &[])
     }
 
-    /// A user with a vault holding `base` and `quote` atoms.
+    /// A user whose wallet holds `base` and `quote` atoms, who has enabled
+    /// trading: a trader record and both token accounts approved in full.
     pub fn trader(&mut self, base: u64, quote: u64) -> Keypair {
         let k = user(&mut self.svm);
-        let vault = self.open_vault(&k);
-        for (mint, amount) in [(self.base, base), (self.quote, quote)] {
-            if amount == 0 {
-                continue;
-            }
-            let wallet = wallet(&mut self.svm, &self.payer, &mint, &k.pubkey(), amount);
-            let m = self.moves(&k.pubkey(), &vault, &mint, &wallet);
-            send(&mut self.svm, &[ix(m, twopeek::instruction::Deposit { amount })], &k, &[]).unwrap();
-        }
+        let b = wallet(&mut self.svm, &self.payer, &self.base, &k.pubkey(), base);
+        let q = wallet(&mut self.svm, &self.payer, &self.quote, &k.pubkey(), quote);
+        self.wallets.insert(k.pubkey(), (b, q));
+        self.set_key(&k, Pubkey::default()).unwrap();
+        self.approve(&k, &b, u64::MAX);
+        self.approve(&k, &q, u64::MAX);
         k
     }
 
@@ -285,15 +283,17 @@ impl World {
 
     /// `by` pays the fee; anyone may claim.
     pub fn claim(&mut self, by: &Keypair, owner: &Pubkey, batch_id: u64, commitment: Pubkey) -> Result<(), String> {
-        let vault = vault_of(&self.market, owner);
+        // A closed commitment (claimed already) has no payer left to read.
+        let payer = self.svm.get_account(&commitment).filter(|a| !a.data.is_empty()).map_or(*owner, |_| self.commitment_state(&commitment).payer);
+        let (owner_base, owner_quote) = self.wallets[owner];
         let accounts = twopeek::accounts::Claim {
             market: self.market,
             batch: self.batch(batch_id),
             commitment,
             owner: *owner,
-            vault,
-            vault_base: vault_token(&vault, &self.base),
-            vault_quote: vault_token(&vault, &self.quote),
+            payer,
+            owner_base,
+            owner_quote,
             base_escrow: pda(&[b"escrow", self.market.as_ref(), self.base.as_ref()]),
             quote_escrow: pda(&[b"escrow", self.market.as_ref(), self.quote.as_ref()]),
             token_program: spl_token::ID,
@@ -303,7 +303,9 @@ impl World {
 
     pub fn carry(&mut self, owner: &Keypair, from: u64, to: u64, commitment: Pubkey) -> Result<(), String> {
         let accounts = twopeek::accounts::Carry {
+            signer: owner.pubkey(),
             owner: owner.pubkey(),
+            trader: trader_of(&owner.pubkey()),
             market: self.market,
             from: self.batch(from),
             to: self.batch(to),
@@ -313,9 +315,15 @@ impl World {
         send(&mut self.svm, &[ix(accounts, twopeek::instruction::Carry { to_batch: to })], owner, &[])
     }
 
+    /// What `owner`'s own wallet holds: (base, quote).
     pub fn held(&self, owner: &Pubkey) -> (u64, u64) {
-        let v = vault_of(&self.market, owner);
-        (balance(&self.svm, &vault_token(&v, &self.base)), balance(&self.svm, &vault_token(&v, &self.quote)))
+        let (b, q) = self.wallets[owner];
+        (balance(&self.svm, &b), balance(&self.svm, &q))
+    }
+
+    pub fn commitment_state(&self, c: &Pubkey) -> twopeek::state::Commitment {
+        let data = self.svm.get_account(c).unwrap().data;
+        anchor_lang::AccountDeserialize::try_deserialize(&mut data.as_slice()).unwrap()
     }
 
     pub fn batch_state(&self, id: u64) -> twopeek::state::Batch {

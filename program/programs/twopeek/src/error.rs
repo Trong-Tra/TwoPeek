@@ -38,6 +38,10 @@ pub enum TwoPeekError {
     NotRolled,
     #[msg("Carry into a later batch whose reveal hasn't started")]
     NotLater,
+    #[msg("Only the owner or their trading key can do this")]
+    NotYours,
+    #[msg("Your wallet doesn't hold, or hasn't approved, enough for this order")]
+    NotEnough,
     #[msg("Not an Orca Whirlpool for this market's two mints")]
     WrongPool,
     #[msg("Nothing to route, or the routing window has closed")]

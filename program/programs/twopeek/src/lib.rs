@@ -12,12 +12,14 @@ pub mod route;
 pub mod schedule;
 pub mod settle;
 pub mod state;
-pub mod vault;
+pub mod market;
+pub mod trader;
 
 use order::*;
 use route::*;
 use settle::*;
-use vault::*;
+use market::*;
+use trader::*;
 
 declare_id!("7Vr7KkVocxv8FWqLYSkr5HB8JDrdmmUNLFQKrZuxgvhA");
 
@@ -27,22 +29,13 @@ pub mod twopeek {
 
     /// Creates a pair and its two escrow accounts. The creator keeps no power over it.
     pub fn init_market(ctx: Context<InitMarket>, base_lot: u64, leader_span: u64, per_leader: u64, reveal_len: u64, bond: u64) -> Result<()> {
-        vault::init_market(ctx, base_lot, leader_span, per_leader, reveal_len, bond)
+        market::init_market(ctx, base_lot, leader_span, per_leader, reveal_len, bond)
     }
 
-    /// Opens your vault in a market: a PDA and its own two token accounts.
-    pub fn open_vault(ctx: Context<OpenVault>) -> Result<()> {
-        vault::open_vault(ctx)
-    }
-
-    /// Wallet to vault.
-    pub fn deposit(ctx: Context<Move>, amount: u64) -> Result<()> {
-        vault::deposit(ctx, amount)
-    }
-
-    /// Vault to your own wallet, any time; only you can.
-    pub fn withdraw(ctx: Context<Move>, amount: u64) -> Result<()> {
-        vault::withdraw(ctx, amount)
+    /// Sets your trading key: it may seal, open and carry your orders. Your
+    /// wallet signs; the default key removes it.
+    pub fn set_key(ctx: Context<SetKey>, key: Pubkey) -> Result<()> {
+        trader::set_key(ctx, key)
     }
 
     /// Seals an order into a batch: only its hash and a flat bond go on chain.
@@ -50,7 +43,8 @@ pub mod twopeek {
         order::commit(ctx, batch_id, hash)
     }
 
-    /// Opens a sealed order after its batch closes; locks its funds, returns the bond.
+    /// Opens a sealed order after its batch closes; moves what it needs from
+    /// your wallet into the batch (on your approval), returns the bond.
     pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 32]) -> Result<()> {
         order::reveal(ctx, side, size, limit, salt)
     }
@@ -62,7 +56,7 @@ pub mod twopeek {
     }
 
     /// Anyone, for any order once its batch is done: fills, refunds and bond
-    /// go to the owner's own vault and wallet.
+    /// go to the owner's own wallet.
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         settle::claim(ctx)
     }

@@ -1,5 +1,6 @@
 //! Sealing and opening orders.
 use anchor_lang::prelude::*;
+use anchor_lang::solana_program::program_option::COption;
 use anchor_lang::solana_program::sysvar::SysvarId;
 use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 
@@ -45,15 +46,19 @@ pub fn fork_survives(market: &Market, batch_id: u64, slot_hashes: &AccountInfo) 
 #[derive(Accounts)]
 #[instruction(batch_id: u64, hash: [u8; 32])]
 pub struct Commit<'info> {
+    /// The owner or their trading key; pays the bond and the rent, and gets both back.
     #[account(mut)]
-    pub owner: Signer<'info>,
+    pub signer: Signer<'info>,
+    /// CHECK: whose order this is; `trader` ties the signer to them.
+    pub owner: UncheckedAccount<'info>,
+    /// What the owner holds is checked when the order opens, not now: now
+    /// nobody, the program included, knows the side or the size.
+    #[account(seeds = [b"trader", owner.key().as_ref()], bump = trader.bump, constraint = trader.may_act(&signer.key()) @ TwoPeekError::NotYours)]
+    pub trader: Account<'info, Trader>,
     pub market: Account<'info, Market>,
-    /// You need a vault to trade; what it holds is checked when the order opens.
-    #[account(seeds = [b"vault", market.key().as_ref(), owner.key().as_ref()], bump = vault.bump)]
-    pub vault: Account<'info, Vault>,
     #[account(
         init_if_needed,
-        payer = owner,
+        payer = signer,
         space = 8 + Batch::INIT_SPACE,
         seeds = [b"batch", market.key().as_ref(), &batch_id.to_le_bytes()],
         bump
@@ -61,7 +66,7 @@ pub struct Commit<'info> {
     pub batch: Account<'info, Batch>,
     #[account(
         init,
-        payer = owner,
+        payer = signer,
         space = 8 + Commitment::INIT_SPACE,
         seeds = [b"commit", market.key().as_ref(), owner.key().as_ref(), hash.as_ref()],
         bump
@@ -87,13 +92,14 @@ pub fn commit(ctx: Context<Commit>, batch_id: u64, hash: [u8; 32]) -> Result<()>
     anchor_lang::system_program::transfer(
         CpiContext::new(
             ctx.accounts.system_program.key(),
-            anchor_lang::system_program::Transfer { from: ctx.accounts.owner.to_account_info(), to: batch.to_account_info() },
+            anchor_lang::system_program::Transfer { from: ctx.accounts.signer.to_account_info(), to: batch.to_account_info() },
         ),
         market.bond,
     )?;
     ctx.accounts.commitment.set_inner(Commitment {
         market: market.key(),
         owner: ctx.accounts.owner.key(),
+        payer: ctx.accounts.signer.key(),
         batch: batch_id,
         hash,
         slot,
@@ -106,22 +112,28 @@ pub fn commit(ctx: Context<Commit>, batch_id: u64, hash: [u8; 32]) -> Result<()>
 
 #[derive(Accounts)]
 pub struct Reveal<'info> {
-    pub owner: Signer<'info>,
+    pub signer: Signer<'info>,
+    /// CHECK: whose order this is; checked against the commitment.
+    pub owner: UncheckedAccount<'info>,
+    #[account(seeds = [b"trader", owner.key().as_ref()], bump = trader.bump, constraint = trader.may_act(&signer.key()) @ TwoPeekError::NotYours)]
+    pub trader: Box<Account<'info, Trader>>,
     pub market: Box<Account<'info, Market>>,
-    #[account(seeds = [b"vault", market.key().as_ref(), owner.key().as_ref()], bump = vault.bump)]
-    pub vault: Box<Account<'info, Vault>>,
-    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.base_mint.as_ref()], bump)]
-    pub vault_base: Box<Account<'info, TokenAccount>>,
-    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.quote_mint.as_ref()], bump)]
-    pub vault_quote: Box<Account<'info, TokenAccount>>,
+    /// The owner's own token accounts: the order's funds come from here.
+    #[account(mut, token::mint = market.base_mint, token::authority = owner)]
+    pub owner_base: Box<Account<'info, TokenAccount>>,
+    #[account(mut, token::mint = market.quote_mint, token::authority = owner)]
+    pub owner_quote: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.base_mint.as_ref()], bump)]
     pub base_escrow: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.quote_mint.as_ref()], bump)]
     pub quote_escrow: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"batch", market.key().as_ref(), &commitment.batch.to_le_bytes()], bump = batch.bump)]
     pub batch: Box<Account<'info, Batch>>,
-    #[account(mut, has_one = owner, has_one = market)]
+    #[account(mut, has_one = owner, has_one = market, has_one = payer)]
     pub commitment: Box<Account<'info, Commitment>>,
+    /// CHECK: who put up the bond, checked by has_one; gets it back now.
+    #[account(mut)]
+    pub payer: UncheckedAccount<'info>,
     /// CHECK: the SlotHashes sysvar, read raw (too big to deserialize whole).
     #[account(address = SlotHashes::id())]
     pub slot_hashes: UncheckedAccount<'info>,
@@ -143,19 +155,21 @@ pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 
     require!(order_hash(&a.owner.key(), &market.key(), side, size, limit, &salt) == c.hash, TwoPeekError::HashMismatch);
     require!(a.batch.orders.len() < MAX_ORDERS, TwoPeekError::BatchFull);
 
-    // Lock what the order could spend: a buy its size at its limit, a sell its size.
+    // Lock what the order could spend, from the owner's wallet on their
+    // approval: a buy its size at its limit, a sell its size.
     let (from, to, amount) = if side == SIDE_BUY {
-        (&a.vault_quote, &a.quote_escrow, size.checked_mul(limit).ok_or(TwoPeekError::Overflow)?)
+        (&a.owner_quote, &a.quote_escrow, size.checked_mul(limit).ok_or(TwoPeekError::Overflow)?)
     } else {
-        (&a.vault_base, &a.base_escrow, size.checked_mul(market.base_lot).ok_or(TwoPeekError::Overflow)?)
+        (&a.owner_base, &a.base_escrow, size.checked_mul(market.base_lot).ok_or(TwoPeekError::Overflow)?)
     };
-    let mkey = market.key();
+    let approved = if from.delegate == COption::Some(a.trader.key()) { from.delegated_amount } else { 0 };
+    require!(from.amount >= amount && approved >= amount, TwoPeekError::NotEnough);
     let okey = a.owner.key();
-    let seeds: &[&[u8]] = &[b"vault", mkey.as_ref(), okey.as_ref(), &[a.vault.bump]];
+    let seeds: &[&[u8]] = &[b"trader", okey.as_ref(), &[a.trader.bump]];
     token::transfer(
         CpiContext::new_with_signer(
             a.token_program.key(),
-            Transfer { from: from.to_account_info(), to: to.to_account_info(), authority: a.vault.to_account_info() },
+            Transfer { from: from.to_account_info(), to: to.to_account_info(), authority: a.trader.to_account_info() },
             &[seeds],
         ),
         amount,
@@ -165,7 +179,7 @@ pub fn reveal(ctx: Context<Reveal>, side: u8, size: u64, limit: u64, salt: [u8; 
     let bond = market.bond;
     let batch_info = a.batch.to_account_info();
     **batch_info.try_borrow_mut_lamports()? -= bond;
-    **a.owner.to_account_info().try_borrow_mut_lamports()? += bond;
+    **a.payer.to_account_info().try_borrow_mut_lamports()? += bond;
 
     let batch = &mut ctx.accounts.batch;
     let index = batch.orders.len() as u8;

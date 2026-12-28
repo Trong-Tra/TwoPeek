@@ -79,18 +79,20 @@ pub struct Claim<'info> {
     pub market: Box<Account<'info, Market>>,
     #[account(mut, has_one = market, seeds = [b"batch", market.key().as_ref(), &commitment.batch.to_le_bytes()], bump = batch.bump)]
     pub batch: Box<Account<'info, Batch>>,
-    /// Anyone can claim for you: everything goes to your vault and wallet.
-    #[account(mut, has_one = market, has_one = owner, close = owner)]
+    /// Anyone can claim for you: tokens go to your own wallet, bond and rent
+    /// back to whoever put them up.
+    #[account(mut, has_one = market, has_one = owner, has_one = payer, close = payer)]
     pub commitment: Box<Account<'info, Commitment>>,
-    /// CHECK: the commitment's owner, checked by has_one; receives bond and rent.
-    #[account(mut)]
+    /// CHECK: the commitment's owner, checked by has_one.
     pub owner: UncheckedAccount<'info>,
-    #[account(seeds = [b"vault", market.key().as_ref(), owner.key().as_ref()], bump = vault.bump)]
-    pub vault: Box<Account<'info, Vault>>,
-    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.base_mint.as_ref()], bump)]
-    pub vault_base: Box<Account<'info, TokenAccount>>,
-    #[account(mut, seeds = [b"vault_token", vault.key().as_ref(), market.quote_mint.as_ref()], bump)]
-    pub vault_quote: Box<Account<'info, TokenAccount>>,
+    /// CHECK: who put up the bond and rent, checked by has_one; gets them back.
+    #[account(mut)]
+    pub payer: UncheckedAccount<'info>,
+    /// The owner's own token accounts: nowhere else can a claim pay.
+    #[account(mut, token::mint = market.base_mint, token::authority = owner)]
+    pub owner_base: Box<Account<'info, TokenAccount>>,
+    #[account(mut, token::mint = market.quote_mint, token::authority = owner)]
+    pub owner_quote: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.base_mint.as_ref()], bump)]
     pub base_escrow: Box<Account<'info, TokenAccount>>,
     #[account(mut, seeds = [b"escrow", market.key().as_ref(), market.quote_mint.as_ref()], bump)]
@@ -140,7 +142,7 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
         // Settled: the bond was forfeit and is already shared out. Rolled or
         // expired: nobody's fault, so it comes back.
         if !settled {
-            move_lamports(&b.to_account_info(), &a.owner.to_account_info(), m.bond)?;
+            move_lamports(&b.to_account_info(), &a.payer.to_account_info(), m.bond)?;
         }
         return Ok(());
     }
@@ -153,14 +155,14 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
     if o.side == SIDE_BUY {
         let locked = o.size * o.limit;
         let paid = fill * b.price + r_quote;
-        pay_out(a, &a.quote_escrow, &a.vault_quote, locked - paid)?;
-        pay_out(a, &a.base_escrow, &a.vault_base, fill * lot + r_base)?;
+        pay_out(a, &a.quote_escrow, &a.owner_quote, locked - paid)?;
+        pay_out(a, &a.base_escrow, &a.owner_base, fill * lot + r_base)?;
     } else {
-        pay_out(a, &a.base_escrow, &a.vault_base, (o.size - fill) * lot - r_base)?;
-        pay_out(a, &a.quote_escrow, &a.vault_quote, fill * b.price + r_quote)?;
+        pay_out(a, &a.base_escrow, &a.owner_base, (o.size - fill) * lot - r_base)?;
+        pay_out(a, &a.quote_escrow, &a.owner_quote, fill * b.price + r_quote)?;
     }
     if settled && b.bond_share > 0 {
-        move_lamports(&b.to_account_info(), &a.owner.to_account_info(), b.bond_share)?;
+        move_lamports(&b.to_account_info(), &a.payer.to_account_info(), b.bond_share)?;
     }
     Ok(())
 }
@@ -168,14 +170,19 @@ pub fn claim(ctx: Context<Claim>) -> Result<()> {
 #[derive(Accounts)]
 #[instruction(to_batch: u64)]
 pub struct Carry<'info> {
+    /// The owner or their trading key.
     #[account(mut)]
-    pub owner: Signer<'info>,
+    pub signer: Signer<'info>,
+    /// CHECK: whose order this is; checked against the commitment.
+    pub owner: UncheckedAccount<'info>,
+    #[account(seeds = [b"trader", owner.key().as_ref()], bump = trader.bump, constraint = trader.may_act(&signer.key()) @ TwoPeekError::NotYours)]
+    pub trader: Box<Account<'info, Trader>>,
     pub market: Box<Account<'info, Market>>,
     #[account(mut, has_one = market, seeds = [b"batch", market.key().as_ref(), &commitment.batch.to_le_bytes()], bump = from.bump)]
     pub from: Box<Account<'info, Batch>>,
     #[account(
         init_if_needed,
-        payer = owner,
+        payer = signer,
         space = 8 + Batch::INIT_SPACE,
         seeds = [b"batch", market.key().as_ref(), &to_batch.to_le_bytes()],
         bump

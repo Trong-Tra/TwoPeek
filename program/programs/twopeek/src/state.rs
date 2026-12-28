@@ -43,15 +43,24 @@ impl Market {
     }
 }
 
-/// One user's vault in one market. It owns the user's two token accounts
-/// (seeds `vault_token`, vault, mint); only `owner` can withdraw, and only to
-/// their own token accounts.
+/// One user's trading key, and the address their token approvals name.
+/// Seeds: `trader`, owner. Tokens stay in the owner's own wallet: the program
+/// signs as this address only to move what an order needs into its batch, at
+/// the moment that order opens. Fills go straight back to the owner's wallet.
 #[account]
 #[derive(InitSpace)]
-pub struct Vault {
-    pub market: Pubkey,
+pub struct Trader {
     pub owner: Pubkey,
+    /// May seal, open and carry the owner's orders, nothing else. Default: none.
+    pub key: Pubkey,
     pub bump: u8,
+}
+
+impl Trader {
+    /// The owner, or the trading key they set.
+    pub fn may_act(&self, signer: &Pubkey) -> bool {
+        *signer == self.owner || (self.key != Pubkey::default() && *signer == self.key)
+    }
 }
 
 pub const BATCH_OPEN: u8 = 0;
@@ -108,6 +117,8 @@ pub const REVEALED: u8 = 1;
 pub struct Commitment {
     pub market: Pubkey,
     pub owner: Pubkey,
+    /// Who put up the bond and the rent (the owner or their trading key); both go back there.
+    pub payer: Pubkey,
     pub batch: u64,
     pub hash: [u8; 32],
     pub slot: u64,

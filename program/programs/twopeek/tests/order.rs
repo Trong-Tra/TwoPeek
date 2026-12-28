@@ -51,15 +51,14 @@ fn opens_after_the_window_and_locks_its_funds() {
     let before = w.svm.get_balance(&alice.pubkey()).unwrap();
     w.reveal(&alice, B, &o).unwrap();
     assert_eq!(w.escrow(&w.quote), 150 * 1_420_000, "size × limit locked");
-    let v = vault_of(&w.market, &alice.pubkey());
-    assert_eq!(balance(&w.svm, &vault_token(&v, &w.quote)), 1_000_000_000 - 150 * 1_420_000);
+    assert_eq!(w.held(&alice.pubkey()).1, 1_000_000_000 - 150 * 1_420_000, "taken from her own wallet");
     // Bond back, less the fee.
     assert!(w.svm.get_balance(&alice.pubkey()).unwrap() + 10_000 > before + SOL / 100);
     assert!(w.reveal(&alice, B, &o).unwrap_err().contains("AlreadyOpen"));
 }
 
 #[test]
-fn an_order_the_vault_cannot_cover_does_not_open() {
+fn an_order_the_wallet_cannot_cover_does_not_open() {
     let mut w = world();
     let alice = w.trader(0, 1_000_000); // 1 quote
     let o = buy(150, 1_420_000, 1); // needs 213 quote
@@ -68,7 +67,7 @@ fn an_order_the_vault_cannot_cover_does_not_open() {
     w.svm.warp_to_slot(42);
     produced(&mut w.svm, 30..42);
     let e = w.reveal(&alice, B, &o).unwrap_err();
-    assert!(e.contains("insufficient funds"), "{e}");
+    assert!(e.contains("NotEnough"), "{e}");
     assert_eq!(w.escrow(&w.quote), 0);
 }
 
