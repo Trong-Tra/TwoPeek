@@ -66,6 +66,7 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [ ] `feat(feed): follow the detected leader span` — switch the batch schedule when `detectLeaderSpan` reads a new span (SIMD-0497).
 - [x] `feat(scripts): orca test markets` — `scripts/orca-pools.mjs`: test tokens, one Orca splash pool per pair at Pyth's price, full-range liquidity; `orca-swap.mjs`. Proven on a local validator cloning Orca from devnet.
 - [x] `feat(app): pairs and their Orca pools` — SOL, BTC, ETH tabs from `public/data/pools.<cluster>.json`; venue card per pair.
+- [x] `feat(app): real prices, devnet or mainnet` — each pair's price from its Orca pool; Devnet/Mainnet switch (`scripts/mainnet-pools.mjs` writes Orca's SOL, cbBTC, whETH pools); mainnet charts from the pool's real hourly history (GeckoTerminal); replay at the chain's own pace.
 - [x] `chore(data): make the devnet pools` — fund `~/.config/twopeek/devnet-pools.json` (faucet.solana.com) and run the script on devnet.
 - [ ] `feat(feed): live mode` — the site prefers the server's SSE stream, falls back to replay, then offline; switches without a jump.
 - [ ] `feat(ui): skipped slots and orphan rule` — skipped slots hatched; if surviving slots cover < 2 leader turns, show "rolls to next batch".
@@ -108,5 +109,5 @@ M5 claim/relayer → M3 deposit UI → M2 orphan visual → M2 live mode (keep r
 
 ## Open questions
 
-- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The landing's sandwich figures, the swap screen's batch stage and the mock/replay feeds still pace at 400 ms a slot.
+- Reveal windows across two turns add latency (~0.8 s to close at 200 ms slots). Show it honestly in the UI. The landing's sandwich figures and the mock feed still pace at 400 ms a slot.
 - Ask the researcher: could SolMEV replay sealed, two-leader batches? That would be TwoPeek's own number. Also the 4- vs 2-slot leader window replay.

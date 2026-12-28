@@ -6,6 +6,7 @@ export const UPDATES: { date: string; items: string[] }[] = [
       "These docs are now separate pages, grouped down the left, with next and previous at the foot of each.",
       "New page: why we built TwoPeek, from the research behind it (Le & Tran, SolMEV). Its numbers are about Solana and other ordering rules; TwoPeek itself hasn't been measured yet.",
       "Times now count Solana's 200 ms slots (SIMD-0525, October 2026): with the default batch, orders close after 0.8 s.",
+      "The swap screen reads real prices from each pair's Orca pool, on devnet (our test pools) or mainnet (Orca's SOL, cbBTC and whETH pools against USDC), with a switch between them. On mainnet the chart starts from the pool's real hourly history. Slots are real on both; other people's orders are still simulated.",
     ],
   },
   {
