@@ -1,33 +1,30 @@
-// The arithmetic of a coin's two faces: from drawings of the mark and the
-// letters to heights, and from heights to slopes, colours and a solid mark.
+// The arithmetic of a coin's two faces: from a drawing of the mark
+// to heights, and from heights to slopes, colours and a solid mark.
 // Runs in a worker (`press.ts`): it goes over two million points per coin.
-import { rng } from "@/lib/rng";
 
-/** A face is this many points across: enough for the letters when a coin is shown large. */
+/** A face is this many points across: enough for crisp edges when a coin is shown large. */
 export const N = 1024;
 /** Height of the field, where the mark stands, and of the mark above it, for a coin of radius 1. */
 export const FIELD = 0.066;
 const RAISED = 0.055;
-/** Where the letters run. */
-export const RING = 0.752;
-/** How far the raised mark goes from the metal towards its own colour. */
-const MARK_LIFT = 0.42;
+/** Height of the step inside the rim. */
+const STEP = 0.009;
 /** The face catches light as if it swelled this much towards the middle, so a soft shine rolls over it. */
-const DOME = 0.36;
+const DOME = 0.4;
 
 export type Rgb = [number, number, number];
-/** RGBA pixels, `N` by `N`; only what is drawn matters. */
-export type Drawing = { mark: ArrayBufferLike; type: ArrayBufferLike };
+/** RGBA pixels of a mark, `N` by `N`; only what is drawn matters. */
+export type Drawing = ArrayBufferLike;
 export type Job = {
   id: number;
   front: Drawing;
   /** Our own face, the same on every coin: sent with the first one. */
   back?: Drawing;
-  /** Sets the token's engraved pattern apart. */
-  seed: number;
   /** Top left to bottom right. */
   metal: [Rgb, Rgb];
   mark: Rgb;
+  /** How far the mark goes from the metal towards its colour, 0 to 1. */
+  lean: number;
   steel: Rgb;
   ink: Rgb;
 };
@@ -89,42 +86,18 @@ const read = (b: ArrayBufferLike) => {
 /** From a softened drawing to a shape with rounded shoulders. */
 const round = (v: number) => (v <= 0.5 ? 0 : Math.sin((Math.PI / 2) * (2 * v - 1)));
 
-function shape(d: Drawing, seed: number): Face {
-  const drawn = read(d.mark);
-  const mark = blur(drawn, 5).map(round);
-  const type = blur(read(d.type), 1).map(round);
-  const around = blur(drawn, 15);
-  const roll = rng(seed + 5);
-  const grain = blur(new Float32Array(N * N).map(() => roll()), 1);
+function shape(d: Drawing): Face {
+  const drawn = read(d);
+  const mark = blur(drawn, 4).map(round);
   const all = new Float32Array(N * N);
   const half = N / 2;
-  // Each token has its own number of waves, and its own swell.
-  const petals = 7 + (seed % 8);
-  const swell = 0.035 + (seed % 5) * 0.008;
-  const line = (r: number, at: number) => (Math.abs(r - at) > 0.02 ? 0 : Math.exp(-(((r - at) / 0.006) ** 2)));
-  const cut = (at: number) => smooth(0.35, 0.95, Math.cos((at * Math.PI * 2) / 0.036));
-  const step = (Math.PI * 2) / 84;
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const i = y * N + x;
-      const u = (x - half) / half;
-      const v = (y - half) / half;
-      const r = Math.hypot(u, v);
+      const r = Math.hypot((x - half) / half, (y - half) / half);
       if (r > 1.01) continue;
-      let h = 0.0012 * grain[i] + 0.02 * type[i] + 0.008 * (line(r, 0.815) + line(r, 0.682));
-      // Beads inside the rim.
-      if (r > 0.82 && r < 0.88) {
-        const t = Math.atan2(v, u);
-        const q = Math.hypot((t - Math.round(t / step) * step) * 0.852, r - 0.852) / 0.022;
-        if (q < 1) h += 0.02 * Math.sqrt(1 - q * q);
-      }
-      // Two families of engraved waves crossing, cut away around the mark, which stands on a low step of its own.
-      const plinth = smooth(0.03, 0.1, around[i]);
-      if (r < 0.675 && plinth < 1) {
-        const wave = swell * Math.cos(petals * Math.atan2(v, u)) * smooth(0, 0.5, r);
-        h -= 0.0065 * smooth(0.675, 0.66, r) * (1 - plinth) * Math.max(cut(r + wave), cut(r - wave));
-      }
-      all[i] = (h + 0.012 * plinth + RAISED * mark[i]) * half;
+      // One fine step inside the rim, and a field that dips a little below it.
+      all[i] = (STEP * smooth(0.795, 0.81, r) + RAISED * mark[i]) * half;
     }
   }
   const near = blur(all, 7);
@@ -132,38 +105,57 @@ function shape(d: Drawing, seed: number): Face {
   return {
     mark, all,
     low: near.map((n, i) => Math.min(1, Math.max(0, (n - all[i]) / 5) + Math.max(0, (wide[i] - all[i]) / 22))),
-    high: near.map((n, i) => Math.min(1, Math.max(0, (all[i] - n) / 9))),
+    high: near.map((n, i) => Math.min(1, Math.max(0, (all[i] - n) / 7))),
   };
 }
 
 /** The marks of both faces as solid metal, every point lifted off the field. Their slopes come from the relief. */
 function solid(faces: Face[]) {
-  const G = 256;
-  const step = N / G;
+  // Slopes take small squares, for smooth edges seen from the side; the flat top takes large ones.
+  const fine = 2;
+  const block = 16;
   const position: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
   faces.forEach(({ mark }, back) => {
-    const h = (i: number, j: number) => mark[Math.min(N - 1, j * step) * N + Math.min(N - 1, i * step)];
-    const at = new Int32Array((G + 1) * (G + 1)).fill(-1);
-    const point = (i: number, j: number) => {
-      const key = j * (G + 1) + i;
+    const h = (x: number, y: number) => mark[Math.min(N - 1, y) * N + Math.min(N - 1, x)];
+    const at = new Int32Array((N + 1) * (N + 1)).fill(-1);
+    const point = (px: number, py: number) => {
+      const key = py * (N + 1) + px;
       if (at[key] < 0) {
         at[key] = position.length / 3;
-        const x = ((i * step + 0.5) / N) * 2 - 1;
-        const y = 1 - ((j * step + 0.5) / N) * 2;
+        const x = ((px + 0.5) / N) * 2 - 1;
+        const y = 1 - ((py + 0.5) / N) * 2;
         // A touch under the field where it starts, so nothing flickers.
-        const z = FIELD - 0.003 + RAISED * h(i, j);
+        const z = FIELD - 0.003 + RAISED * h(px, py);
         position.push(back ? -x : x, y, back ? -z : z);
         uv.push((back ? 0.75 : 0.25) + x / 4, 0.5 + y / 2);
       }
       return at[key];
     };
-    for (let j = 0; j < G; j++) {
-      for (let i = 0; i < G; i++) {
-        if (!(h(i, j) || h(i + 1, j) || h(i, j + 1) || h(i + 1, j + 1))) continue;
-        const [a, b, c, d] = [point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)];
-        index.push(a, b, c, a, c, d);
+    const square = (x: number, y: number, w: number) => {
+      const [a, b, c, d] = [point(x, y), point(x, y + w), point(x + w, y + w), point(x + w, y)];
+      index.push(a, b, c, a, c, d);
+    };
+    for (let y = 0; y < N; y += block) {
+      for (let x = 0; x < N; x += block) {
+        let low = 1;
+        let high = 0;
+        for (let j = 0; j <= block; j += fine) {
+          for (let i = 0; i <= block; i += fine) {
+            const v = h(x + i, y + j);
+            low = Math.min(low, v);
+            high = Math.max(high, v);
+          }
+        }
+        if (!high) continue;
+        if (low > 0.999) {
+          square(x, y, block);
+          continue;
+        }
+        for (let j = y; j < y + block; j += fine) {
+          for (let i = x; i < x + block; i += fine) if (h(i, j) || h(i + fine, j) || h(i, j + fine) || h(i + fine, j + fine)) square(i, j, fine);
+        }
       }
     }
   });
@@ -175,8 +167,8 @@ function solid(faces: Face[]) {
 let ours: Face | undefined;
 
 export function press(job: Job): Pressed {
-  if (job.back) ours = shape(job.back, 12);
-  const faces = [shape(job.front, job.seed), ours!];
+  if (job.back) ours = shape(job.back);
+  const faces = [shape(job.front), ours!];
   const relief = new Uint8Array(N * N * 8);
   const colour = new Uint8Array(N * N * 8);
   const half = N / 2;
@@ -198,9 +190,9 @@ export function press(job: Job): Pressed {
           let v = job.metal[0][n] + (job.metal[1][n] - job.metal[0][n]) * across;
           // Pure colours are too clean for metal: a step down.
           v = v * 0.9 + 0.06 * job.ink[n] + 0.04 * job.steel[n];
-          v += (job.mark[n] - v) * MARK_LIFT * mark[i];
-          v += (255 - v) * 0.22 * high[i];
-          v += (job.ink[n] - v) * 0.72 * low[i];
+          v += (job.mark[n] - v) * job.lean * mark[i];
+          v += (255 - v) * 0.34 * high[i];
+          v += (job.ink[n] - v) * 0.6 * low[i];
           colour[o + n] = v;
         }
         relief[o + 3] = colour[o + 3] = 255;

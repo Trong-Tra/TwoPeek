@@ -5,7 +5,7 @@ import {
   Mesh, MeshBasicMaterial, NoColorSpace, PlaneGeometry, PMREMGenerator, RGBAFormat, Scene, SRGBColorSpace, Vector2, type Texture, type WebGLRenderer,
 } from "three";
 import { coinOf, palette } from "@/lib/palette";
-import { FIELD, N, RING, type Drawing, type Job, type Pressed, type Rgb } from "./relief";
+import { FIELD, N, type Job, type Pressed, type Rgb } from "./relief";
 
 /** A colour part of the way from one to another. */
 export const blend = (from: string, to: string, t: number) => `#${new Color(from).lerp(new Color(to), t).getHexString()}`;
@@ -129,47 +129,15 @@ function drawKeyhole(g: CanvasRenderingContext2D) {
   }
 }
 
-/** Letters along a circle, `r` being their middle: over the top, or under the bottom, both reading left to right. */
-function drawRing(g: CanvasRenderingContext2D, text: string, font: string, r: number, size: number, under: boolean) {
-  g.fillStyle = palette.page;
-  g.font = `700 ${size}px ${font}`;
-  g.textAlign = "center";
-  g.textBaseline = "alphabetic";
-  const gap = size * 0.2;
-  const wide = [...text].map((c) => g.measureText(c).width + gap);
-  let a = -wide.reduce((s, w) => s + w, 0) / 2 / r;
-  [...text].forEach((c, i) => {
-    a += wide[i] / 2 / r;
-    g.save();
-    g.translate(N / 2, N / 2);
-    g.rotate(under ? -a : a);
-    g.fillText(c, 0, (under ? r : -r) + size * 0.36);
-    g.restore();
-    a += wide[i] / 2 / r;
-  });
-}
-
+/** A mark as pixels, to press a face from. */
 const paint = (f: (g: CanvasRenderingContext2D) => void) => {
   const c = document.createElement("canvas");
   c.width = c.height = N;
   const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.scale(N / 512, N / 512);
   f(g);
   return g.getImageData(0, 0, N, N).data.buffer;
 };
-
-/** The drawings a face is pressed from: its mark, and the letters round it. */
-function drawFace(mark: (g: CanvasRenderingContext2D) => void, words: [string, string], font: string): Drawing {
-  return {
-    mark: paint((g) => {
-      g.scale(N / 512, N / 512);
-      mark(g);
-    }),
-    type: paint((g) => {
-      drawRing(g, words[0], font, (RING * N) / 2, 50, false);
-      drawRing(g, words[1], font, (RING * N) / 2, 50, true);
-    }),
-  };
-}
 
 /** A token's coin, ready to wear. */
 export type Mark = { solid: BufferGeometry; relief: Texture; colour: Texture };
@@ -184,8 +152,6 @@ const picture = (data: Uint8Array, space: string) => {
   t.needsUpdate = true;
   return t;
 };
-
-const seedOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 let press: Worker | undefined;
 const waiting = new Map<number, (p: Pressed) => void>();
@@ -206,12 +172,12 @@ export async function strike(name: string, font: string): Promise<Mark> {
     const q = new Color(c).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
     return [q.r * 255, q.g * 255, q.b * 255] as Rgb;
   };
-  const front = drawFace((g) => drawMark(g, name, font), [coin.name.toUpperCase(), name.toUpperCase()], font);
-  const back = first ? drawFace(drawKeyhole, ["TWOPEEK", "SEALED BATCH"], font) : undefined;
-  const job: Job = { id: jobs++, front, back, seed: seedOf(name), metal: [rgb(coin.metal[0]), rgb(coin.metal[1])], mark: rgb(coin.mark), steel: rgb(palette.steel), ink: rgb(palette.ink) };
+  const front = paint((g) => drawMark(g, name, font));
+  const back = first ? paint(drawKeyhole) : undefined;
+  const job: Job = { id: jobs++, front, back, metal: [rgb(coin.metal[0]), rgb(coin.metal[1])], mark: rgb(coin.mark), lean: coin.lean, steel: rgb(palette.steel), ink: rgb(palette.ink) };
   const p = await new Promise<Pressed>((done) => {
     waiting.set(job.id, done);
-    press!.postMessage(job, [front, back].flatMap((d) => (d ? [d.mark, d.type] : [])));
+    press!.postMessage(job, [front, back].flatMap((d) => (d ? [d] : [])));
   });
   const solid = new BufferGeometry();
   solid.setAttribute("position", new BufferAttribute(p.position, 3));
