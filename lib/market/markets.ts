@@ -1,7 +1,9 @@
-// The pairs /app trades. Each pair has a reference price (a Pyth account) and
-// the Orca pool its batch leftover routes to. The list comes from
-// public/data/pools.<cluster>.json, written by scripts/orca-pools.mjs; until
-// that file exists, SOL/USDC on Orca's public devnet pool stands in.
+// The pairs /app trades. Each pair's price comes from its Orca pool, the pool
+// its batch leftover routes to. The list comes from
+// public/data/pools.<network>.json: TwoPeek's test pools on devnet
+// (scripts/orca-pools.mjs) and Orca's own pools on mainnet
+// (scripts/mainnet-pools.mjs). Without a file, SOL/USDC on Orca's public
+// devnet pool stands in.
 import { DEVNET_SOL_USDC_POOL, DEVUSDC_MINT, WSOL_MINT } from "./orca";
 import { SOL_USD_FEED } from "./pyth";
 
@@ -12,11 +14,12 @@ export type MarketDef = {
   /** "SOL": what the UI calls the base. */
   base: string;
   pool: string;
-  pyth: string;
+  /** A Pyth price account, where the pools file names one. */
+  pyth?: string;
   baseToken: Token;
   quoteToken: Token;
   baseIsA: boolean;
-  /** True when the pool is one of TwoPeek's test pools, seeded at Pyth's price. */
+  /** True for TwoPeek's own test pools (devnet), false for anyone else's. */
   ours: boolean;
 };
 
@@ -25,7 +28,7 @@ export type PoolsFile = {
   markets: {
     pair: string;
     pool: string;
-    pyth: string;
+    pyth?: string;
     base: Token;
     quote: Token;
     baseIsA: boolean;
@@ -56,6 +59,6 @@ export function marketsFrom(file: PoolsFile | null): MarketDef[] {
     baseToken: m.base,
     quoteToken: m.quote,
     baseIsA: m.baseIsA,
-    ours: true,
+    ours: file.cluster !== "mainnet",
   }));
 }

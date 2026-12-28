@@ -24,4 +24,12 @@ describe("markets", () => {
     });
     expect(m[0]).toMatchObject({ pair: "BTC/USDC", base: "BTC", baseIsA: false, ours: true });
   });
+
+  it("marks mainnet pools as Orca's, not ours", () => {
+    const m = marketsFrom({
+      cluster: "mainnet",
+      markets: [{ pair: "SOL/USDC", pool: "P", base: { symbol: "SOL", mint: "s", decimals: 9 }, quote: { symbol: "USDC", mint: "u", decimals: 6 }, baseIsA: true }],
+    });
+    expect(m[0]).toMatchObject({ base: "SOL", ours: false });
+  });
 });

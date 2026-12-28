@@ -59,6 +59,7 @@ async function pollPrice(d: MarketDef) {
     set(d.pair, onPrice(m, S, mockPrice(now), Math.floor(now / 1000)));
     return;
   }
+  if (!d.pyth) return;
   try {
     const data = await fetchAccount(feedRpc(), d.pyth);
     if (!data) throw new Error("price account not found");
