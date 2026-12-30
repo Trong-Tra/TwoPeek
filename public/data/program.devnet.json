@@ -4,37 +4,37 @@
   "markets": [
     {
       "pair": "SOL/USDC",
-      "market": "4oUGYgWKFwUQZ4tUJaJhUz7YCiBqUjEAzynVeY7YLSwv",
+      "market": "Dc411nBfKAMBsPWAB4kjmAT5AkXgRCpxmTCGEWjhC1Xv",
       "pool": "CkG3xtEjpnWFgsSwJ7LMAJUHPgdmohyBxfSqFj6oD5uT",
       "base": "HTwPU8qxXPGUeTChjVYWoosJ1vL2bLEqNFdLJu9s4RGT",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "10000000",
       "leaderSpan": 4,
-      "perLeader": 4,
+      "perLeader": 2,
       "revealLen": 6,
       "bond": "10000000"
     },
     {
       "pair": "BTC/USDC",
-      "market": "2Bx89LNA5yuJEjuZkhQTfmoQNnvkBbCRVCJJz5FBbvxL",
+      "market": "Ho7P8hytgvSwbJjd1hAdrYJVGjpnTxPym1yggcbMUdZs",
       "pool": "EqBsV1Cq2mNtWMTExTtTXqjxtJjix132jRi63D8D3N7v",
       "base": "51coeQhr1wG7pvEq1udVapbkSt7QyegoeNX7zPkUZ8Dc",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "1000000",
       "leaderSpan": 4,
-      "perLeader": 4,
+      "perLeader": 2,
       "revealLen": 6,
       "bond": "10000000"
     },
     {
       "pair": "ETH/USDC",
-      "market": "ECjH1h2M2vLBzxN8WFKSxXnZ92SRmXoyjxS8Wtb49TVo",
+      "market": "MDgMfvrdDw8QRqddo877qH14NPpeH3DFmgY2HtDRWDM",
       "pool": "6LUTMkuxLHxhBpwcoNzGjGu3RRSCLjaEJ4yrDtC8v5XX",
       "base": "7yCPAobrKHcbFwKdwvEw5Xyi4xt9RXKTQaM6G1Ymwh4T",
       "quote": "6pJGGi8sLRD8prygJvcgWZU4TYVFerzGi9ndjS5LTdjo",
       "baseLot": "1000000",
       "leaderSpan": 4,
-      "perLeader": 4,
+      "perLeader": 2,
       "revealLen": 6,
       "bond": "10000000"
     }

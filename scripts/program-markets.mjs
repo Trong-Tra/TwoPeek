@@ -15,10 +15,10 @@ const CLUSTER = process.env.CLUSTER ?? "devnet";
 const POOLS = process.env.POOLS ?? `public/data/pools.${CLUSTER}.json`;
 const OUT = process.env.OUT ?? `public/data/program.${CLUSTER}.json`;
 const KEYPAIR = process.env.KEYPAIR ?? `${homedir()}/.config/twopeek/devnet-pools.json`;
-// Schedule 4-4-6 (SCHEDULE=4-2-2 for another), lots of 0.01 base, a 0.01 SOL
+// Schedule 4-2-6 (SCHEDULE=4-4-6 for another), lots of 0.01 base, a 0.01 SOL
 // bond. Each window spans more slots than a public RPC takes to land a
 // transaction (3 to 4 slots on devnet), so seals and reveals get in.
-const [leaderSpan, perLeader, revealLen] = (process.env.SCHEDULE ?? "4-4-6").split("-").map(BigInt);
+const [leaderSpan, perLeader, revealLen] = (process.env.SCHEDULE ?? "4-2-6").split("-").map(BigInt);
 const SCHEDULE = { leaderSpan, perLeader, revealLen, bond: 10_000_000n };
 
 const { payer, ix, send: sendIxs, exists, account } = await client({ rpcUrl: RPC, keypair: KEYPAIR });
