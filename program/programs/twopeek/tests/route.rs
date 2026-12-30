@@ -118,3 +118,42 @@ fn routing_waits_for_settle_and_closes_after_its_window() {
     w.claim(&keeper, &solana_signer::Signer::pubkey(&people[0].0), B, people[0].1).unwrap();
     assert_eq!(w.held(&solana_signer::Signer::pubkey(&people[0].0)), (0, 1_000_000_000));
 }
+
+#[test]
+fn an_order_orca_cant_serve_is_left_out_and_the_rest_still_route() {
+    let mut w = world();
+    let pool = w.pool_price_per_lot();
+    // Alice tolerates 65/SOL. Bob tolerates only 0.2% over the pool's price,
+    // less than Orca's 1% fee: Orca can't serve him, but that mustn't stop Alice.
+    let tight = (pool * 1.002) as u64;
+    let orders = [o(BUY, 20, 650_000, 1), o(BUY, 20, tight, 2)];
+    let people = run(&mut w, &orders);
+    // What the program will reckon Orca charges for Alice's 20 lots.
+    let est = twopeek::quote::cost_to_buy(w.pool(), false, 20 * LOT as u128).unwrap();
+    let keeper = user(&mut w.svm);
+    w.route(&keeper, B).unwrap();
+    let st = w.batch_state(B);
+    let (a, b) = (st.orders[0], st.orders[1]);
+    assert_eq!((a.routed_base, b.routed_base), (20 * LOT, 0), "Alice routes, Bob is left out");
+    println!("estimate {est}, Orca charged {}", a.routed_quote);
+    // The estimate never promises better than Orca gives, and is close to it.
+    assert!(est as u64 >= a.routed_quote && (est as f64 - a.routed_quote as f64) / (a.routed_quote as f64) < 1e-4, "estimate {est}, actual {}", a.routed_quote);
+    for (t, c) in &people {
+        w.claim(&keeper, &solana_signer::Signer::pubkey(t), B, *c).unwrap();
+    }
+    let bob = solana_signer::Signer::pubkey(&people[1].0);
+    assert_eq!(w.held(&bob), (0, 1_000_000_000), "Bob's tokens come back whole");
+}
+
+#[test]
+fn a_lone_order_that_tolerates_less_than_the_fee_does_not_route() {
+    let mut w = world();
+    let pool = w.pool_price_per_lot();
+    let orders = [o(BUY, 10, (pool * 1.005) as u64, 1)];
+    let people = run(&mut w, &orders);
+    let keeper = user(&mut w.svm);
+    w.route(&keeper, B).unwrap();
+    assert_eq!(w.batch_state(B).orders[0].routed_base, 0);
+    w.claim(&keeper, &solana_signer::Signer::pubkey(&people[0].0), B, people[0].1).unwrap();
+    assert_eq!(w.held(&solana_signer::Signer::pubkey(&people[0].0)), (0, 1_000_000_000));
+}

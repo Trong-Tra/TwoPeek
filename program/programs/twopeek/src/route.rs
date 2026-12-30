@@ -8,12 +8,11 @@ use anchor_lang::solana_program::program::invoke_signed;
 use anchor_spl::token::{Token, TokenAccount};
 
 use crate::error::TwoPeekError;
+use crate::quote::{tolerated, Pool};
 use crate::state::*;
 
 const MIN_SQRT_PRICE: u128 = 4_295_048_016;
 const MAX_SQRT_PRICE: u128 = 79_226_673_515_401_279_992_447_579_055;
-/// Orca's fee rate unit: hundredths of a basis point.
-const FEE_ONE: u128 = 1_000_000;
 const SWAP_V2: [u8; 8] = [43, 4, 237, 11, 26, 201, 30, 98];
 const MEMO_PROGRAM: Pubkey = anchor_lang::pubkey!("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 
@@ -23,10 +22,6 @@ pub fn pool_mints(data: &[u8]) -> Result<(Pubkey, Pubkey)> {
     let a = Pubkey::try_from(&data[101..133]).unwrap();
     let b = Pubkey::try_from(&data[181..213]).unwrap();
     Ok((a, b))
-}
-
-fn fee_rate(data: &[u8]) -> u128 {
-    u16::from_le_bytes([data[45], data[46]]) as u128
 }
 
 fn isqrt(n: u128) -> u128 {
@@ -114,42 +109,35 @@ pub fn route_leftover(ctx: Context<RouteLeftover>) -> Result<()> {
     let b = &a.batch;
     require!(b.state == BATCH_SETTLED && b.route_by != 0 && slot < b.route_by, TwoPeekError::NothingToRoute);
     let buy = b.long_side == SIDE_BUY;
-    let parts: Vec<(usize, u64)> = b.orders.iter().enumerate().filter(|(_, o)| routable(b, o)).map(|(i, o)| (i, o.size - o.fill)).collect();
-    require!(!parts.is_empty(), TwoPeekError::NothingToRoute);
-    let units: u128 = parts.iter().map(|(_, u)| *u as u128).sum();
+    // The orders left over, most tolerant first: buyers paying most, sellers
+    // asking least. Ties keep reveal order.
+    let mut side: Vec<(usize, u64, u64)> = b.orders.iter().enumerate().filter(|(_, o)| routable(b, o)).map(|(i, o)| (i, o.size - o.fill, o.limit)).collect();
+    require!(!side.is_empty(), TwoPeekError::NothingToRoute);
+    side.sort_by(|x, y| if buy { y.2.cmp(&x.2) } else { x.2.cmp(&y.2) }.then(x.0.cmp(&y.0)));
     let lot = m.base_lot as u128;
 
-    // One price limit for the whole swap: the strictest order's limit, less
-    // Orca's fee, so the fee-inclusive price still keeps every order's limit.
-    let (fee, now) = {
-        let d = a.pool.try_borrow_data()?;
-        (fee_rate(&d), u128::from_le_bytes(d[65..81].try_into().unwrap()))
-    };
-    let limit_per_lot = if buy {
-        let w = parts.iter().map(|(i, _)| b.orders[*i].limit).min().unwrap() as u128;
-        w * (FEE_ONE - fee) / FEE_ONE
-    } else {
-        let w = parts.iter().map(|(i, _)| b.orders[*i].limit).max().unwrap() as u128;
-        (w * FEE_ONE).div_ceil(FEE_ONE - fee)
-    };
-    // Orca prices token B in token A atoms. Quote per base atom is limit/lot.
-    let sqrt_limit = if m.base_is_a { sqrt_price_x64(limit_per_lot, lot) } else { sqrt_price_x64(lot, limit_per_lot.max(1)) };
-    // Buying base pays quote in; selling base pays base in.
-    let a_to_b = if buy { !m.base_is_a } else { m.base_is_a };
-    // A to B pushes Orca's price down, B to A up. If the pool is already past
-    // the strictest limit, Orca can't help these orders: done, nothing routed.
-    if (a_to_b && sqrt_limit >= now) || (!a_to_b && sqrt_limit <= now) {
+    // Orca's price for them, fee and price impact included, worked out from
+    // the pool: the largest group Orca can fill inside every member's
+    // tolerance goes; the rest are left out and refunded at claim.
+    let pool = Pool::read(&a.pool.try_borrow_data()?);
+    let k = tolerated(pool, m.base_is_a, buy, lot, &side);
+    if k == 0 {
         ctx.accounts.batch.route_by = 0;
         return Ok(());
     }
+    let parts: Vec<(usize, u64)> = side[..k].iter().map(|x| (x.0, x.1)).collect();
+    let units: u128 = parts.iter().map(|(_, u)| *u as u128).sum();
+    // All of them at the strictest limit among them: what the group accepts.
+    // Orca checks it, so nobody pays more (or gets less) than they allowed.
+    let bound = u64::try_from(units * side[k - 1].2 as u128).map_err(|_| TwoPeekError::Overflow)?;
+    // Buying base pays quote in; selling base pays base in. No price limit:
+    // the threshold above is the one that counts.
+    let a_to_b = if buy { !m.base_is_a } else { m.base_is_a };
+    let sqrt_limit = if a_to_b { MIN_SQRT_PRICE } else { MAX_SQRT_PRICE };
     let base_amount = u64::try_from(units * lot).map_err(|_| TwoPeekError::Overflow)?;
-    let (amount, threshold, specified_is_input) = if buy {
-        // Exactly the missing base out, paying at most what these orders locked for it.
-        let most: u128 = parts.iter().map(|(i, u)| *u as u128 * b.orders[*i].limit as u128).sum();
-        (base_amount, u64::try_from(most).map_err(|_| TwoPeekError::Overflow)?, false)
-    } else {
-        (base_amount, 0, true)
-    };
+    // Buy: exactly the missing base out, at most `bound` quote in.
+    // Sell: exactly the base in, at least `bound` quote out.
+    let (amount, threshold, specified_is_input) = (base_amount, bound, !buy);
 
     let (own_a, own_b) = if m.base_is_a { (&a.base_escrow, &a.quote_escrow) } else { (&a.quote_escrow, &a.base_escrow) };
     let mut data = SWAP_V2.to_vec();

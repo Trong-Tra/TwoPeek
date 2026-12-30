@@ -8,6 +8,7 @@ use anchor_lang::prelude::*;
 pub mod clearing;
 pub mod error;
 pub mod order;
+pub mod quote;
 pub mod route;
 pub mod schedule;
 pub mod settle;

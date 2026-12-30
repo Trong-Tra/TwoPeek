@@ -363,6 +363,12 @@ impl World {
         send(&mut self.svm, &[cu, ix(accounts, twopeek::instruction::RouteLeftover {})], by, &[])
     }
 
+    /// The pool's state now, as the program reads it.
+    pub fn pool(&self) -> twopeek::quote::Pool {
+        let fx = fixture();
+        twopeek::quote::Pool::read(&self.svm.get_account(&key(&fx.accounts["whirlpool"].address)).unwrap().data)
+    }
+
     /// Orca's price now, as quote atoms per lot (the pool has tUSDC as token A).
     pub fn pool_price_per_lot(&self) -> f64 {
         let fx = fixture();
