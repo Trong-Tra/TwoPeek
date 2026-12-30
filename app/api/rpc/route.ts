@@ -9,6 +9,7 @@ const ALLOWED = new Set([
   "getMultipleAccounts",
   "getSignatureStatuses",
   "getSlot",
+  "getSlotLeaders",
   "getTransaction",
   "sendTransaction",
   "getEpochInfo",

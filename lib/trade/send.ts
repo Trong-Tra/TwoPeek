@@ -112,3 +112,6 @@ export async function accountsData(rpc: Chain, as: Address[]): Promise<(Uint8Arr
   const { value } = await rpc.getMultipleAccounts(as, { encoding: "base64", commitment: "confirmed" }).send();
   return value.map((v) => (v ? Uint8Array.from(atob(v.data[0]), (c) => c.charCodeAt(0)) : null));
 }
+
+/** The validator leading each slot from `start`, `n` of them. */
+export const slotLeaders = async (rpc: Chain, start: bigint, n: number): Promise<string[]> => (await rpc.getSlotLeaders(start, n).send()).map(String);
