@@ -116,10 +116,6 @@ log(`batch ${id}: commit ${w.commitStart}..${w.commitEnd}, reveal ..${w.revealEn
 // Both transactions are signed ahead (the trading key needs no prompt), so
 // each goes out the moment its window opens.
 const sealTx = await c.prepare([fee, ...orders.map((o) => c.ix("commit", { signer: key, owner: me, trader, market: m.market, batch, commitment: o.commitment, system_program: SYSTEM }, u64(id), o.hash))]);
-await untilSlot(w.commitStart);
-const sealed = await c.submit(sealTx);
-log(`the trading key sealed both in slot ${sealed.slot}`);
-
 const revealTx = await c.prepare([
   fee,
   ...orders.map((o) =>
@@ -133,12 +129,18 @@ const revealTx = await c.prepare([
     ),
   ),
 ]);
-await untilSlot(w.commitEnd);
-const sentAt = await c.slot().catch(() => "?");
+// Both are signed ahead, so nothing but sending stands between a window opening and its order.
+await untilSlot(w.commitStart);
+// The reveal goes out the slot the window opens, not when the seal's confirmation comes back:
+// by then the seal has long landed, and waiting on it sends the reveal slots late.
+const sealing = c.submit(sealTx);
+const sentAt = await untilSlot(w.commitEnd);
 const opened = await c.submit(revealTx).catch((e) => {
   log(`reveal sent at ${sentAt} for window ${w.commitEnd}..${w.revealEnd}, landed in ${e.slot ?? "no slot"}`);
   throw e;
 });
+const sealed = await sealing;
+log(`the trading key sealed both in slot ${sealed.slot}`);
 log(`the trading key opened both in slot ${opened.slot} (sent at ${sentAt})`);
 
 await untilSlot(w.revealEnd);

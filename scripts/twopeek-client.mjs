@@ -108,13 +108,19 @@ export async function client({ rpcUrl, keypair }) {
     return { sig: getSignatureFromTransaction(tx), wire: getBase64EncodedWireTransaction(tx) };
   }
 
-  /** Sends a prepared transaction and waits for `confirmed`; throws with the program logs on failure. */
-  async function submit({ sig, wire }, { poll = 400, tries = 150 } = {}) {
-    await patient(() => rpc.sendTransaction(wire, { encoding: "base64", skipPreflight: !process.env.PREFLIGHT, preflightCommitment: "processed" }).send());
+  /**
+   * Sends a prepared transaction and waits for `confirmed`; throws with the program logs on failure.
+   * Until the chain has seen it, the same signed bytes go out again every poll: one signature, so it
+   * can only land once, and a copy that reaches the next leader lands sooner.
+   */
+  async function submit({ sig, wire }, { poll = 400, tries = 150, resends = 20 } = {}) {
+    const out = () => rpc.sendTransaction(wire, { encoding: "base64", skipPreflight: !process.env.PREFLIGHT, preflightCommitment: "processed", maxRetries: 0n }).send();
+    await patient(out);
     for (let i = 0; i < tries; i++) {
       await new Promise((r) => setTimeout(r, poll));
       const { value } = await rpc.getSignatureStatuses([sig]).send().catch(() => ({ value: [null] }));
       const s = value[0];
+      if (!s && i < resends) out().catch(() => {});
       if (s?.err) {
         const t = await rpc.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }).send().catch(() => null);
         const err = new Error(`${sig} failed: ${JSON.stringify(s.err, (_, v) => (typeof v === "bigint" ? String(v) : v))}\n${(t?.meta?.logMessages ?? []).join("\n")}`);
