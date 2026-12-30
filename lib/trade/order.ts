@@ -58,7 +58,7 @@ export type Progress =
   | { step: "done"; batch: bigint; lots: bigint; quote: bigint; batchLots: bigint; batchPrice: bigint }
   | { step: "failed"; why: string };
 
-const E = { NotCommitting: 6005, NotRevealing: 6006, BatchClosed: 6007, BatchRolls: 6009, NotDone: 6014, NothingToRoute: 6021 };
+const E = { NotCommitting: 6005, NotRevealing: 6006, BatchClosed: 6007, BatchRolls: 6009, AlreadyOpen: 6010, NotDone: 6014, NothingToRoute: 6021 };
 /** Tries before giving up on sealing: each is a later batch, the same sealed order. */
 const SEAL_TRIES = 5;
 /** Slots before a window opens that a seal goes out: a little less than one takes to land (about 5 from a browser). */
@@ -165,6 +165,11 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
         opened = true;
       } catch (e) {
         if (code(e) === E.BatchRolls) break;
+        // Another copy of the reveal got there first: the order is open.
+        if (code(e) === E.AlreadyOpen) {
+          opened = true;
+          break;
+        }
         // Landed a moment early: sign again and send.
         const at = await slotNow(rpc);
         if (code(e) === E.NotRevealing && at < w.revealEnd) {
