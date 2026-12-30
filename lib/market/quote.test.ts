@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costToBuy, proceedsOfSale, type PoolState } from "./quote";
+import { allInCents, costToBuy, proceedsOfSale, worstCents, type PoolState } from "./quote";
 
 // Printed from the program's own quote.rs: the browser must agree to the atom.
 const POOLS: PoolState[] = [
@@ -38,5 +38,38 @@ describe("Orca quotes", () => {
 
   it("can't take more than the pool holds", () => {
     expect(costToBuy(POOLS[0], true, POOLS[0].liquidity)).toBeNull();
+  });
+});
+
+describe("all-in price", () => {
+  // Pool 1 is about the devnet tSOL/tUSDC pool: tUSDC is A, ~60 USDC per SOL, 1% fee.
+  const p = POOLS[1];
+
+  it("is the pool's price plus the fee for a buy, less it for a sell", () => {
+    const buy = allInCents(p, false, true, 100n, 9, 6)!;
+    const sell = allInCents(p, false, false, 100n, 9, 6)!;
+    const mid = (buy + sell) / 2n;
+    expect(Number(buy - sell) / Number(mid)).toBeGreaterThan(0.019);
+    expect(Number(buy - sell) / Number(mid)).toBeLessThan(0.022);
+  });
+
+  it("is enough for the program: cost never above lots at that price", () => {
+    for (const lots of [1n, 7n, 100n, 2500n]) {
+      const c = allInCents(p, false, true, lots, 9, 6)!;
+      const cost = costToBuy(p, false, lots * 10_000_000n)!;
+      expect(cost).toBeLessThanOrEqual(lots * c * 100n); // perLot = cents · 10^(6-4)
+      const g = allInCents(p, false, false, lots, 9, 6)!;
+      expect(proceedsOfSale(p, false, lots * 10_000_000n)!).toBeGreaterThanOrEqual(lots * g * 100n);
+    }
+  });
+
+  it("gives tolerance on the right side", () => {
+    expect(worstCents(6_000n, true, 5)).toBe(6_030n);
+    expect(worstCents(6_000n, false, 5)).toBe(5_970n);
+    expect(worstCents(6_000n, true, 0)).toBe(6_000n);
+  });
+
+  it("has no price for nothing", () => {
+    expect(allInCents(p, false, true, 0n, 9, 6)).toBeNull();
   });
 });

@@ -81,10 +81,11 @@ async function pollPrice(d: MarketDef) {
   try {
     const data = await fetchAccount(feedRpc(), d.pool);
     if (!data) throw new Error("pool not found");
-    const fine = baseCents(decodeWhirlpool(data), d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals, CHART_PLACES);
+    const pool = decodeWhirlpool(data);
+    const fine = baseCents(pool, d.baseIsA, d.baseToken.decimals, d.quoteToken.decimals, CHART_PLACES);
     if (e !== epoch) return;
     errors.set(d.pair, null);
-    set(d.pair, onPrice(get(d.pair), S, fine / PER_CENT, Math.floor(Date.now() / 1000), fine));
+    set(d.pair, { ...onPrice(get(d.pair), S, fine / PER_CENT, Math.floor(Date.now() / 1000), fine), pool });
   } catch (err) {
     if (e !== epoch) return;
     errors.set(d.pair, err instanceof Error ? err.message : String(err));

@@ -36,7 +36,7 @@ function Order({ o, base }: { o: MyOrder; base: string }) {
       </div>
       <p className="mt-1.5 flex justify-between gap-3 text-[13px] text-muted">
         <span>
-          Limit {formatUnits(o.limit, 2)}
+          {o.side === "buy" ? "Up to" : "Down to"} {formatUnits(o.limit, 2)}
           {filled && o.fill < o.size ? `, part of ${formatAmount(o.size)}` : ""}
           {o.rolls ? `, rolled ${o.rolls}×` : ""}
         </span>

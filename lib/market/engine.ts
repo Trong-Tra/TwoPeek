@@ -2,6 +2,7 @@
 // from the feed, and the pair's price from its Orca pool. Simulated: the other traders'
 // orders. Each real batch window that closes either settles (simulated flow
 // around that price, cleared by lib/clearing) or rolls by the fork rule.
+import type { PoolState } from "./quote";
 import { batchById, settleOutcome, targetBatch, turnOf, type Schedule } from "../batch";
 import type { Side } from "../clearing";
 import type { FeedSlot } from "../feed/window";
@@ -45,6 +46,8 @@ export type Market = {
   hours: Candle[];
   /** The real price in chart units: finer than `ref`, for the chart and the headline. */
   fine: bigint | null;
+  /** The Orca pool's liquidity, price and fee, for the all-in price (null on mock). */
+  pool: PoolState | null;
   mine: MyOrder[];
   /** Recent slots → skipped. */
   recent: Map<bigint, boolean>;
@@ -54,7 +57,7 @@ export type Market = {
 export const KEEP_TICKS = 900;
 const WARM_TICKS = 240;
 
-export const emptyMarket = (): Market => ({ ref: null, refTime: null, fine: null, ticks: [], hours: [], mine: [], recent: new Map(), slot: null });
+export const emptyMarket = (): Market => ({ ref: null, refTime: null, fine: null, pool: null, ticks: [], hours: [], mine: [], recent: new Map(), slot: null });
 
 const timeOf = (m: Market) => (m.refTime ?? 0) * 1000;
 

@@ -18,7 +18,8 @@ import { Digits } from "./Digits";
 import type { Point } from "./fly";
 
 /** The order as it was when the form was sent. `quote` is in 1e-4 USDC. */
-export type Draft = { side: Side; size: bigint; limit: bigint; quote: bigint };
+/** An order being sealed. `limit` is the worst price it takes: `allIn` (Orca's price, fee in) moved by `tol` tenths of a percent. */
+export type Draft = { side: Side; size: bigint; limit: bigint; quote: bigint; allIn: bigint; tol: number };
 export type Step = "review" | "sealing" | "sealed" | "leaving";
 /** The parts of the form the review grows out of. */
 export type FormParts = { amount: RefObject<HTMLElement | null>; quote: RefObject<HTMLElement | null>; amountBox: RefObject<HTMLElement | null>; quoteBox: RefObject<HTMLElement | null> };
@@ -209,9 +210,9 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
 
   const price = `${formatUnits(draft.limit, 2)}`;
   const review: [string, string][] = [
-    [buy ? "Price, at most" : "Price, at least", price],
+    ["Price now, fee included", formatUnits(draft.allIn, 2)],
+    [`Tolerance ${draft.tol / 10}%`, `${buy ? "up to" : "down to"} ${price}`],
     ["Bond, back when it opens", "0.01 SOL"],
-    ["If it finds no match", "Nothing is swapped"],
   ];
   const rows: [string, string][] =
     order && end === "filled" && order.price !== null
@@ -221,7 +222,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
           ["Bond", "0.01 SOL, returned"],
         ]
       : end === "unfilled"
-        ? [review[0], ["Swapped", "Nothing"], ["Bond", failed ? "Not taken" : "0.01 SOL, returned"]]
+        ? [review[1], ["Swapped", "Nothing"], ["Bond", failed ? "Not taken" : "0.01 SOL, returned"]]
         : review;
 
   const got = order && end === "filled" && order.price !== null ? (buy ? `+${formatAmount(order.fill)}` : `+${formatUnits(order.fill * order.price, 4, 2)}`) : "";
@@ -229,12 +230,12 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
     failed && read
       ? ["Didn’t go through", order?.note ?? "Nothing moved from your wallet."]
       : end === "unfilled"
-      ? ["Not filled", "No match within your limit"]
+      ? ["Not filled", "The price moved past your tolerance"]
       : order?.rolls
         ? ["Still sealed", "It joins the next batch: only one leader was left"]
         : order
           ? ["Sealed", "Nobody can read it until its batch opens"]
-          : ["Sealing your order", `${buy ? "Buy" : "Sell"} ${amount.text} ${base} at ${price} or ${buy ? "less" : "more"}`];
+          : ["Sealing your order", `${buy ? "Buy" : "Sell"} ${amount.text} ${base} near ${formatUnits(draft.allIn, 2)}, within ${draft.tol / 10}%`];
 
   const away = step === "leaving";
   const fade = (on: boolean) => `transition-opacity motion-reduce:transition-none ${on && !away ? "opacity-100 duration-500 starting:opacity-0" : "opacity-0 duration-200"}`;

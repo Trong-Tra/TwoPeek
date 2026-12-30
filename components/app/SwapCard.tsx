@@ -1,9 +1,11 @@
 "use client";
 
-// Seal a swap into the batch taking orders now. No quote: nobody knows the
-// price until the batch settles. You set a limit, and fill at the batch's one
-// price or not at all. On devnet the order goes to the program, from your
-// wallet's test tokens; on mainnet it is simulated.
+// Seal a swap into the batch taking orders now. The form works out Orca's
+// all-in price for the amount from the pool (fee and price impact, the way
+// the program reckons it) and adds your tolerance: the order fills at the
+// batch's one price, or through Orca, as long as that stays within it. On
+// devnet the order goes to the program, from your wallet's test tokens; on
+// mainnet it is simulated.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import { useIsMock, useNetwork } from "@/components/feed/useFeed";
@@ -13,29 +15,24 @@ import { Switch } from "@/components/landing/Switch";
 import { CORNER } from "@/components/landing/type";
 import type { Side } from "@/lib/clearing";
 import { quickAmounts } from "@/lib/market/quick";
+import { allInCents, worstCents } from "@/lib/market/quote";
 import { formatAmount, formatUnits, parseUnits } from "@/lib/market/units";
 import { Digits } from "./Digits";
 import { Segments } from "./Segments";
 import type { Point } from "./fly";
 import { OrderFlow, type Draft, type Step } from "./OrderFlow";
-import { sealOrder, useMarket } from "./useMarket";
+import { sealOrder, useMarket, useMarkets } from "./useMarket";
 import { leaveWallet, placeOrder, readyFor, useTrade } from "./useTrade";
 
-/** Quick amounts, and the one filled in at the start, per base token. */
-/** How far the limit sits from the last price, in tenths of a percent. */
-const ROOM = [
+/**
+ * Tolerance: how far past the all-in price the order still goes through, in
+ * tenths of a percent. The all-in price already has Orca's fee in it, so this
+ * covers only the price moving before the batch opens.
+ */
+const TOLERANCE = [
   { value: 1, text: "0.1%" },
   { value: 5, text: "0.5%" },
   { value: 10, text: "1%" },
-];
-/**
- * TwoPeek's devnet test pools charge Orca's 1% fee, so an order alone in its
- * batch reaches the pool only with a limit past that.
- */
-const DEVNET_ROOM = [
-  { value: 15, text: "1.5%" },
-  { value: 20, text: "2%" },
-  { value: 30, text: "3%" },
 ];
 
 const clean = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/(\.\d\d).+/, "$1").slice(0, 9);
@@ -57,13 +54,12 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
   const amounts = quick.picks.map((v) => ({ value: v, text: v }));
   const [side, setSide] = useState<Side>("buy");
   const [amount, setAmount] = useState(quick.start);
-  const rooms = real ? DEVNET_ROOM : ROOM;
-  const [room, setRoom] = useState(real ? 20 : 5);
-  const [typed, setTyped] = useState("");
+  const [tol, setTol] = useState(5);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [step, setStep] = useState<Step>("review");
   const [id, setId] = useState<string | null>(null);
   const m = useMarket(pair);
+  const def = useMarkets().find((d) => d.pair === pair);
   const order = (id && m.mine.find((o) => o.id === id)) || null;
   const amountEl = useRef<HTMLInputElement>(null);
   const quoteEl = useRef<HTMLSpanElement>(null);
@@ -73,10 +69,11 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
   const buy = side === "buy";
 
   const size = parseUnits(amount, 2); // lots of 0.01 base
-  const gap = last === null ? 0n : (last * BigInt(room)) / 1000n;
-  const suggested = last === null ? null : buy ? last + gap : last - gap;
-  const limit = typed ? parseUnits(typed.replace(/,/g, ""), 2) : suggested;
+  // Orca's price for this amount, fee and price impact in, from the pool; the last price without one (mock).
+  const allIn = !size ? last : m.pool && def ? allInCents(m.pool, def.baseIsA, buy, size, def.baseToken.decimals, def.quoteToken.decimals) : last;
+  const limit = allIn === null ? null : worstCents(allIn, buy, tol);
   const quote = size !== null && limit !== null ? size * limit : null; // lots × cents = 1e-4 USDC
+  const about = size !== null && allIn !== null ? size * allIn : null;
   const valid = ready && size !== null && size > 0n && limit !== null && limit > 0n;
 
   // The 3D coins are made ready once the page is quiet, so an order starts without a wait.
@@ -90,10 +87,9 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
     return () => clearTimeout(t);
   }, [waiting, buy, base]);
 
-  /** What was typed, written the way every later step shows it: "1.50" SOL becomes 1.5, a price of "60" becomes 60.00. */
+  /** What was typed, written the way every later step shows it: "1.50" SOL becomes 1.5. */
   function tidy() {
     if (size !== null) setAmount(formatAmount(size));
-    if (typed && limit !== null) setTyped(formatUnits(limit, 2));
   }
 
   /** The one button: review, then seal, then back to a fresh form. */
@@ -107,7 +103,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
       tidy();
       setId(null);
       setStep("review");
-      setDraft({ side, size, limit, quote });
+      setDraft({ side, size, limit, quote, allIn: allIn ?? limit, tol });
       button.current?.focus({ preventScroll: true });
       // On a phone the top of the form may be under the header by now: show as much as fits above the button.
       const r = form.getBoundingClientRect();
@@ -177,10 +173,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
             tone="bg-white"
             options={SIDES}
             value={side}
-            onChange={(s) => {
-              setSide(s);
-              setTyped("");
-            }}
+            onChange={setSide}
           />
 
           <div ref={amountBox} data-box className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
@@ -197,37 +190,27 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
           </div>
 
           <div ref={quoteBox} data-box className={`flex flex-1 flex-col justify-between bg-white ${INNER}`}>
-            <label data-box className={BOX}>
-              <span className="text-[15px] text-muted">{buy ? "Pay at most" : "Sell for at least"}</span>
+            <div data-box className={`${BOX} cursor-default`}>
+              <span className="text-[15px] text-muted">{m.pool ? (buy ? "Price, Orca’s fee included" : "Price, Orca’s fee taken") : "Price now"}</span>
               <span className="flex items-baseline gap-3">
-                <input
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={typed}
-                  onChange={(e) => setTyped(clean(e.target.value))}
-                  onBlur={tidy}
-                  className={`${FIELD} text-[2.5rem] leading-[1.25]`}
-                  placeholder={suggested !== null ? formatUnits(suggested, 2) : "0.00"}
-                />
+                <span className={`${FIELD} text-[2.5rem] leading-[1.25]`}>
+                  <Digits text={allIn !== null ? formatUnits(allIn, 2) : "0.00"} />
+                </span>
                 <span className="whitespace-nowrap text-[15px] font-medium text-muted">USDC per {base}</span>
               </span>
-            </label>
+            </div>
             <div className="px-4 pb-4">
-              <Segments
-                label={`Limit, ${buy ? "above" : "below"} the last price`}
-                options={rooms.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
-                value={typed ? null : room}
-                onChange={(v) => {
-                  setRoom(v);
-                  setTyped("");
-                }}
-              />
+              <Segments label="Tolerance" options={TOLERANCE} value={tol} onChange={setTol} />
             </div>
           </div>
 
           <dl className="space-y-1 px-2 py-1.5 text-[15px]">
+            <div className="flex justify-between">
+              <dt className="text-muted">{buy ? "You pay about" : "You get about"}</dt>
+              <dd className="font-medium tabular-nums">{about !== null ? formatUnits(about, 4, 2) : "0.00"} USDC</dd>
+            </div>
             <div className="flex items-baseline justify-between">
-              <dt className="text-muted">{buy ? "Most you pay" : "Least you get"}</dt>
+              <dt className="text-muted">{buy ? "At most, with tolerance" : "At least, with tolerance"}</dt>
               <dd className="text-xl font-medium tracking-[-0.03em]">
                 <span className="flex items-baseline gap-1.5">
                   <span ref={quoteEl} data-glide>

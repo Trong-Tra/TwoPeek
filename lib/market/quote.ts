@@ -64,3 +64,26 @@ export function proceedsOfSale(p: PoolState, baseIsA: boolean, base: bigint): bi
   const x = mulDiv(l, s2 - s, s2, false);
   return x === null ? null : mulDiv(x, ONE_X64, s, false);
 }
+
+/**
+ * Orca's all-in price for `lots` (0.01 base each), in cents per whole base,
+ * rounded against the trader: the price a buy must allow (up) or the most a
+ * sell can ask (down) for the program's route step to take it, if the pool
+ * stays where it is. Null if the pool can't fill it.
+ */
+export function allInCents(p: PoolState, baseIsA: boolean, buy: boolean, lots: bigint, baseDecimals: number, quoteDecimals: number): bigint | null {
+  if (lots <= 0n || p.liquidity === 0n) return null;
+  const base = lots * 10n ** BigInt(baseDecimals - 2);
+  const quote = buy ? costToBuy(p, baseIsA, base) : proceedsOfSale(p, baseIsA, base);
+  if (quote === null) return null;
+  // cents per base = quote atoms · 10^4 / (lots · 10^quoteDecimals)
+  const num = quote * 10_000n;
+  const den = lots * 10n ** BigInt(quoteDecimals);
+  return buy ? (num + den - 1n) / den : num / den;
+}
+
+/** The worst price an order accepts: `tol` (tenths of a percent) past the all-in price. */
+export function worstCents(allIn: bigint, buy: boolean, tol: number): bigint {
+  const room = (allIn * BigInt(tol) + 999n) / 1000n;
+  return buy ? allIn + room : allIn - room;
+}
