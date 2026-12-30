@@ -34,7 +34,7 @@ export function Program() {
               ["commit", "You or your key", "Seals an order’s hash into a batch and puts up the bond. Moves no tokens."],
               ["reveal", "You or your key", "Opens the order. Checks the hash and the fork rule, then takes what it can spend from your wallet, on your approval."],
               ["settle", "Anyone", "One price for the batch, or rolls it over. Splits forfeited bonds."],
-              ["route_leftover", "Anyone", "Sends the unfilled part to the pair’s Orca pool, within every limit."],
+              ["route_leftover", "Anyone", "Sends the unfilled orders Orca can serve to the pair’s Orca pool, each within its worst price; the rest are refunded."],
               ["claim", "Anyone", "Pays each order’s fill and refund to its owner’s wallet."],
               ["carry", "You or your key", "Moves a sealed order from a rolled batch to a later one."],
             ]}

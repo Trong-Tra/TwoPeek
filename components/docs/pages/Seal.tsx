@@ -7,7 +7,7 @@ export function Seal() {
     <>
       <Section id="seal" title="Seal it" aside={<Code name="Seal an order in the browser" code={HASH_CODE} />}>
         <p>
-          An order is a <strong>side</strong>, a <strong>size</strong> and a <strong>limit</strong>: the most you’ll pay per SOL, or the least you’ll take.
+          An order is a <strong>side</strong>, a <strong>size</strong> and a <strong>worst price</strong>: the most you’ll pay per SOL, or the least you’ll take. The app sets it from Orca’s all-in price and your tolerance.
         </p>
         <p>
           Your browser adds a random salt and hashes it with your wallet, the market and the order. Only the hash goes to the chain, so leaders can count the

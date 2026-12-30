@@ -6,6 +6,8 @@ export const UPDATES: { date: string; items: string[] }[] = [
       "Trading is open on devnet. Connect a wallet, take free test tokens in the same pop-up, approve once, and seal real orders: they fill in their batch, or through our Orca test pools when nobody matches them.",
       "Approve once: your tokens stay in your wallet until an order opens, and a key kept in your browser seals and opens your orders without asking again. There are no deposits.",
       "Devnet batches now take orders for 4 slots, 2 from each leader, and open them over the next 6.",
+      "The swap form quotes Orca’s all-in price, fee and price impact included, worked out the way the program does, and you pick a tolerance instead of a limit.",
+      "At the Orca step the program now leaves out only the orders Orca can’t serve within their worst price, and routes the rest.",
     ],
   },
   {
