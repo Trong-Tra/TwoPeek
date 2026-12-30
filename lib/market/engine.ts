@@ -34,6 +34,22 @@ export type MyOrder = {
   until?: bigint;
   /** Why it didn't go through, for a failed order. */
   note?: string;
+  /** For a devnet order: what the chain shows of its way through, for the receipt. */
+  receipt?: Receipt;
+};
+
+/** A devnet order's path on chain: its batch's window, who led each slot of it, and each transaction. */
+export type Receipt = {
+  commitStart: bigint;
+  commitEnd: bigint;
+  revealEnd: bigint;
+  /** The leader of each slot in [commitStart, commitEnd). */
+  leaders: string[];
+  legs: { what: "seal" | "open" | "carry" | "settle" | "route" | "claim"; sig: string; slot: bigint }[];
+  /** Lots filled inside the batch, at the batch price, and through Orca. */
+  batchLots: bigint;
+  batchPrice: bigint | null;
+  orcaLots: bigint;
 };
 
 export type Market = {

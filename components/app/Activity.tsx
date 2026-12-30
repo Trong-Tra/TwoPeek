@@ -7,14 +7,17 @@ import { EASE } from "@/components/landing/type";
 import type { Tick } from "@/lib/market/candles";
 import type { MyOrder } from "@/lib/market/engine";
 import { formatAmount, formatUnits } from "@/lib/market/units";
+import { Receipt } from "./Receipt";
 import { Segments } from "./Segments";
 
 const STAGE = { sealed: 1, revealed: 2, filled: 3, unfilled: 3, failed: 0 };
 const SAYS = { sealed: "Sealed", revealed: "Opening", filled: "Filled", unfilled: "Not filled", failed: "Didn’t go through" };
 const row = { layout: "position" as const, initial: { opacity: 0, y: -16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE } };
 
-function Order({ o, base }: { o: MyOrder; base: string }) {
+function Order({ o, base, first }: { o: MyOrder; base: string; first: boolean }) {
   const filled = o.status === "filled" && o.price !== null;
+  // The newest devnet order shows its receipt; older ones open it on a tap.
+  const [open, setOpen] = useState(first);
   return (
     <motion.li {...row} className="py-2.5">
       <div className="flex justify-between gap-3 font-medium">
@@ -40,8 +43,15 @@ function Order({ o, base }: { o: MyOrder; base: string }) {
           {filled && o.fill < o.size ? `, part of ${formatAmount(o.size)}` : ""}
           {o.rolls ? `, rolled ${o.rolls}×` : ""}
         </span>
-        <span className="font-mono">{o.hash.slice(0, 8)}</span>
+        {o.receipt ? (
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="cursor-pointer underline underline-offset-2 hover:text-text">
+            {open ? "Hide receipt" : "Receipt"}
+          </button>
+        ) : (
+          <span className="font-mono">{o.hash.slice(0, 8)}</span>
+        )}
       </p>
+      {o.receipt && open && <Receipt r={o.receipt} base={base} />}
     </motion.li>
   );
 }
@@ -90,7 +100,7 @@ export function Activity({ orders, ticks, base = "SOL" }: { orders: MyOrder[]; t
           <p className="pt-4 leading-snug text-muted">No orders yet. Seal one and follow your ball through the batch.</p>
         ) : (
           <ul className="divide-y divide-line">
-            <AnimatePresence initial={false}>{mine ? orders.slice(0, 20).map((o) => <Order key={o.id} o={o} base={base} />) : recent.map((t) => <Batch key={String(t.id)} t={t} base={base} />)}</AnimatePresence>
+            <AnimatePresence initial={false}>{mine ? orders.slice(0, 20).map((o, i) => <Order key={o.id} o={o} base={base} first={i === 0} />) : recent.map((t) => <Batch key={String(t.id)} t={t} base={base} />)}</AnimatePresence>
           </ul>
         )}
       </motion.div>

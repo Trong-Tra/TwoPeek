@@ -10,9 +10,10 @@ import { address, createSolanaRpc, type Address, type KeyPairSigner } from "@sol
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import type { Side } from "@/lib/clearing";
 import { runOrder, type Progress, type TradeMarket } from "@/lib/trade/order";
-import { perLot } from "@/lib/trade/program";
+import type { MyOrder, Receipt } from "@/lib/market/engine";
+import { perLot, windowOf } from "@/lib/trade/program";
 import { enableIxs, enabled, KEY_LOW, readiness, type Readiness } from "@/lib/trade/setup";
-import type { Chain } from "@/lib/trade/send";
+import { slotLeaders, type Chain } from "@/lib/trade/send";
 import { connect, devnetWallets, disconnect, onWallets, tradingKey, walletSend } from "./wallet";
 import { putRealOrder } from "./useMarket";
 
@@ -231,25 +232,49 @@ export async function placeOrder(nd: Need, onSealed: (id: string) => void): Prom
   const c = await cost(nd);
   const id = `real${++n}`;
   const owner = address(state.account.address);
-  const base = { id, side: nd.side, size: nd.size, limit: nd.limit, hash: "", rolls: 0, fill: 0n, price: null, time: null, real: true };
-  let batch = 0n;
-  const until = (b: bigint) => b * c.m.schedule.leaderSpan + c.m.schedule.perLeader + c.m.schedule.revealLen;
+  const sched = c.m.schedule;
+  const until = (b: bigint) => windowOf(b, sched).revealEnd;
+  const cents = (perLotAtoms: bigint) => perLotAtoms / 10n ** BigInt(c.qd - 4);
+  // The order as the page shows it; each step changes some of it and puts it again.
+  let o: MyOrder = { id, side: nd.side, size: nd.size, limit: nd.limit, hash: "", batch: 0n, status: "sealed", rolls: 0, fill: 0n, price: null, time: null, real: true };
+  let receipt: Receipt | null = null;
+  const put = (patch: Partial<MyOrder>) => {
+    o = { ...o, ...patch, ...(receipt ? { receipt } : {}) };
+    putRealOrder(nd.pair, o);
+  };
+  /** The batch's window and who led each of its slots, looked up once per batch. */
+  const lookUp = (batch: bigint) => {
+    const w = windowOf(batch, sched);
+    receipt = { commitStart: w.commitStart, commitEnd: w.commitEnd, revealEnd: w.revealEnd, leaders: [], legs: receipt?.legs ?? [], batchLots: 0n, batchPrice: null, orcaLots: 0n };
+    void slotLeaders(chain(), w.commitStart, Number(w.commitEnd - w.commitStart))
+      .then((leaders) => {
+        if (receipt && receipt.commitStart === w.commitStart) {
+          receipt = { ...receipt, leaders };
+          put({});
+        }
+      })
+      .catch(() => {});
+  };
   let told = false;
   const show = (p: Progress) => {
     if (p.step === "sealed") {
-      batch = p.batch;
-      putRealOrder(nd.pair, { ...base, batch, until: until(batch), status: "sealed" });
+      lookUp(p.batch);
+      put({ batch: p.batch, until: until(p.batch), status: "sealed" });
       if (!told) onSealed(id);
       told = true;
-    } else if (p.step === "rolled") putRealOrder(nd.pair, { ...base, batch: p.batch, until: until(p.batch), status: "sealed", rolls: 1 });
-    else if (p.step === "opened") putRealOrder(nd.pair, { ...base, batch, until: until(batch), status: "revealed" });
-    else if (p.step === "done") {
+    } else if (p.step === "rolled") put({ status: "sealed", rolls: o.rolls + 1 });
+    else if (p.step === "opened") put({ status: "revealed" });
+    else if (p.step === "leg") {
+      if (receipt) receipt = { ...receipt, legs: [...receipt.legs, p.leg] };
+      put({});
+    } else if (p.step === "done") {
+      if (receipt) receipt = { ...receipt, batchLots: p.batchLots, batchPrice: p.batchPrice > 0n ? cents(p.batchPrice) : null, orcaLots: p.lots - p.batchLots };
       // The average price paid across the batch and Orca, in cents per whole token.
       const price = p.lots > 0n ? p.quote / p.lots / 10n ** BigInt(c.qd - 4) : null;
-      putRealOrder(nd.pair, { ...base, batch, until: until(batch), status: p.lots > 0n ? "filled" : "unfilled", fill: p.lots, price, time: Date.now() });
+      put({ status: p.lots > 0n ? "filled" : "unfilled", fill: p.lots, price, time: Date.now() });
       void check().catch(() => {});
     } else if (p.step === "failed") {
-      putRealOrder(nd.pair, { ...base, batch, until: batch ? until(batch) : undefined, status: "failed", note: p.why });
+      put({ status: "failed", note: p.why, until: o.batch ? until(o.batch) : undefined });
       if (!told) onSealed(id);
       told = true;
     }
