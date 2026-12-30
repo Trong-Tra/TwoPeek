@@ -9,7 +9,7 @@ Needs Node 20+.
 ```sh
 npm install
 npm run dev     # http://localhost:3000
-npm run build   # static export in out/
+npm run build   # production build (pages, plus the devnet API routes)
 npm run fast    # the finished site on localhost:3000: many times lighter than dev; PORT changes the port
 npm test
 ```
