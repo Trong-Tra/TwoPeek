@@ -4,7 +4,7 @@ import "server-only";
 
 /** Helius devnet, with the key from HELIUS_API_KEY. */
 export function devnetRpcUrl(): string | null {
-  const k = process.env.HELIUS_API_KEY ?? process.env["HELIUS-API-KEY"];
+  const k = process.env.HELIUS_API_KEY;
   return k ? `https://devnet.helius-rpc.com/?api-key=${k}` : null;
 }
 
