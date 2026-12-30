@@ -130,7 +130,8 @@ const revealTx = await c.prepare([
   ),
 ]);
 // Both are signed ahead, so nothing but sending stands between a window opening and its order.
-await untilSlot(w.commitStart);
+// A seal takes 3 to 5 slots to land: send it 2 early, so it lands inside a 4-slot window.
+await untilSlot(w.commitStart - 2n);
 // The reveal goes out the slot the window opens, not when the seal's confirmation comes back:
 // by then the seal has long landed, and waiting on it sends the reveal slots late.
 const sealing = c.submit(sealTx);
