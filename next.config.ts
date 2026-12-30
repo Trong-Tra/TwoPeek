@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
-// Static export: out/ can be hosted anywhere. Cache Components and Partial
-// Prefetching are not supported with output: 'export' (Next 16 docs).
+// Hosted on Vercel: pages are static, and two server routes run beside them
+// (app/api/rpc, app/api/faucet) so devnet keys stay on the server.
 const nextConfig: NextConfig = {
-  output: "export",
   images: { unoptimized: true },
   turbopack: {
     rules: {
