@@ -9,7 +9,7 @@ import { rng } from "../rng";
 import { addPrice, PER_CENT, type Candle, type Tick } from "./candles";
 import { scaleOf, simulateBatch, simulateOrders } from "./sim";
 
-export type OrderStatus = "sealed" | "revealed" | "filled" | "unfilled";
+export type OrderStatus = "sealed" | "revealed" | "filled" | "unfilled" | "failed";
 
 export type MyOrder = {
   id: string;
@@ -27,6 +27,12 @@ export type MyOrder = {
   price: bigint | null;
   /** When it filled, in ms. */
   time: number | null;
+  /** Sent to the program on devnet: the chain moves it on, not the simulation. */
+  real?: boolean;
+  /** The slot its batch's reveal ends, where its schedule isn't the default. */
+  until?: bigint;
+  /** Why it didn't go through, for a failed order. */
+  note?: string;
 };
 
 export type Market = {
@@ -83,7 +89,7 @@ export function onPrice(m: Market, s: Schedule, cents: bigint, publishTime: numb
 function closeBatch(m: Market, s: Schedule, id: bigint): Market {
   const b = batchById(s, id);
   const o = settleOutcome(s, b, (x) => m.recent.get(x) !== true);
-  const mineIn = m.mine.filter((x) => x.batch === id && (x.status === "sealed" || x.status === "revealed"));
+  const mineIn = m.mine.filter((x) => !x.real && x.batch === id && (x.status === "sealed" || x.status === "revealed"));
   if (o.result === "rolls") {
     const mine = m.mine.map((x) => (mineIn.includes(x) ? { ...x, batch: id + 1n, status: "sealed" as const, rolls: x.rolls + 1 } : x));
     return { ...m, mine, ticks: push(m.ticks, { id, price: null, volume: 0n, rolled: true }) };
@@ -118,7 +124,7 @@ export function onSlot(m: Market, s: Schedule, f: FeedSlot): Market {
   // Orders reveal when their commit window closes.
   next = {
     ...next,
-    mine: next.mine.map((x) => (x.status === "sealed" && f.slot >= batchById(s, x.batch).commitEnd ? { ...x, status: "revealed" as const } : x)),
+    mine: next.mine.map((x) => (!x.real && x.status === "sealed" && f.slot >= batchById(s, x.batch).commitEnd ? { ...x, status: "revealed" as const } : x)),
   };
   // Batches whose reveal just ended close now.
   const t = turnOf(s, f.slot);
@@ -133,6 +139,12 @@ export function seal(m: Market, s: Schedule, o: NewOrder, id: string): Market {
   if (m.slot === null) return m;
   const b = targetBatch(s, m.slot);
   return { ...m, mine: [{ ...o, id, batch: b.id, status: "sealed", rolls: 0, fill: 0n, price: null, time: null }, ...m.mine] };
+}
+
+/** Puts a real order in, or replaces the one with its id. */
+export function putOrder(m: Market, o: MyOrder): Market {
+  const i = m.mine.findIndex((x) => x.id === o.id);
+  return { ...m, mine: i < 0 ? [o, ...m.mine] : m.mine.map((x, j) => (j === i ? o : x)) };
 }
 
 /** How many simulated orders are sealed in batch `id` so far at `slot` (they arrive through the window). */

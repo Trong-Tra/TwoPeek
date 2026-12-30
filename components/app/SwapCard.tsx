@@ -2,10 +2,11 @@
 
 // Seal a swap into the batch taking orders now. No quote: nobody knows the
 // price until the batch settles. You set a limit, and fill at the batch's one
-// price or not at all. Orders are simulated until the program exists.
+// price or not at all. On devnet the order goes to the program, from your
+// wallet's test tokens; on mainnet it is simulated.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useReducedMotion } from "motion/react";
-import { useIsMock } from "@/components/feed/useFeed";
+import { useIsMock, useNetwork } from "@/components/feed/useFeed";
 import { PillLabel } from "@/components/landing/PillLabel";
 import { SIDES } from "@/components/landing/sides";
 import { Switch } from "@/components/landing/Switch";
@@ -18,6 +19,7 @@ import { Segments } from "./Segments";
 import type { Point } from "./fly";
 import { OrderFlow, type Draft, type Step } from "./OrderFlow";
 import { sealOrder, useMarket } from "./useMarket";
+import { leaveWallet, placeOrder, readyFor, useTrade } from "./useTrade";
 
 /** Quick amounts, and the one filled in at the start, per base token. */
 /** How far the limit sits from the last price, in tenths of a percent. */
@@ -25,6 +27,15 @@ const ROOM = [
   { value: 1, text: "0.1%" },
   { value: 5, text: "0.5%" },
   { value: 10, text: "1%" },
+];
+/**
+ * TwoPeek's devnet test pools charge Orca's 1% fee, so an order alone in its
+ * batch reaches the pool only with a limit past that.
+ */
+const DEVNET_ROOM = [
+  { value: 15, text: "1.5%" },
+  { value: 20, text: "2%" },
+  { value: 30, text: "3%" },
 ];
 
 const clean = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/(\.\d\d).+/, "$1").slice(0, 9);
@@ -36,13 +47,18 @@ const INNER = "rounded-2xl";
 const BOX = `block cursor-text ${INNER} bg-white px-5 pb-3 pt-3.5 ring-ink transition-shadow duration-300 focus-within:ring-2`;
 export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL" }: { ready: boolean; last: bigint | null; onSealed: (id: string, from: Point) => void; pair?: string; base?: string }) {
   const mock = useIsMock();
+  const net = useNetwork();
+  /** Orders go to the program: devnet, off the mock feed. */
+  const real = !mock && net === "devnet";
+  const t = useTrade();
   const still = useReducedMotion() ?? false;
   // Fixed once the form opens on a pair (it remounts per pair), so the choices don't shift as the price moves.
   const [quick] = useState(() => quickAmounts(base, last));
   const amounts = quick.picks.map((v) => ({ value: v, text: v }));
   const [side, setSide] = useState<Side>("buy");
   const [amount, setAmount] = useState(quick.start);
-  const [room, setRoom] = useState(5);
+  const rooms = real ? DEVNET_ROOM : ROOM;
+  const [room, setRoom] = useState(real ? 20 : 5);
   const [typed, setTyped] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [step, setStep] = useState<Step>("review");
@@ -81,17 +97,20 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
   }
 
   /** The one button: review, then seal, then back to a fresh form. */
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!draft) {
       if (!valid || quote === null) return;
+      // On devnet: a wallet, test tokens and the one approval first, in a pop-up if any is missing.
+      if (real && !(await readyFor({ pair, side, size, limit }))) return;
       tidy();
       setId(null);
       setStep("review");
       setDraft({ side, size, limit, quote });
       button.current?.focus({ preventScroll: true });
       // On a phone the top of the form may be under the header by now: show as much as fits above the button.
-      const r = e.currentTarget.getBoundingClientRect();
+      const r = form.getBoundingClientRect();
       const up = Math.min(HEADER - r.top, innerHeight - 12 - r.bottom);
       if (up > 0) scrollBy({ top: -up, behavior: still ? "auto" : "smooth" });
     } else if (step === "review") setStep("sealing");
@@ -100,6 +119,12 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
 
   async function onDropped(from: Point) {
     if (!draft) return;
+    if (real) {
+      const id = await placeOrder({ pair, side: draft.side, size: draft.size, limit: draft.limit }, (id) => onSealed(id, from));
+      setId(id);
+      setStep("sealed");
+      return;
+    }
     const sealed = await sealOrder({ side: draft.side, size: draft.size, limit: draft.limit }, pair);
     setId(sealed);
     setStep("sealed");
@@ -110,10 +135,24 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
     if (e.key === "Escape" && draft && step === "review") setStep("leaving");
   }
 
-  const label = draft && step !== "leaving" ? (step === "review" ? "Confirm and seal" : "New order") : !ready ? "Waiting for the chain" : !valid ? "Enter an amount" : buy ? "Seal buy order" : "Seal sell order";
+  const label =
+    draft && step !== "leaving"
+      ? step === "review"
+        ? "Confirm and seal"
+        : "New order"
+      : !ready
+        ? "Waiting for the chain"
+        : real && t.stage === "checking"
+          ? "Checking your wallet…"
+          : !valid
+            ? "Enter an amount"
+            : buy
+              ? "Seal buy order"
+              : "Seal sell order";
+  const who = t.account ? `${t.account.address.slice(0, 4)}…${t.account.address.slice(-4)}` : null;
 
   return (
-    <form aria-label="Seal a swap" onSubmit={onSubmit} onKeyDown={onKeyDown} className={`flex h-full flex-col gap-3 bg-mist p-3 ${CORNER}`}>
+    <form aria-label="Seal a swap" onSubmit={(e) => void onSubmit(e)} onKeyDown={onKeyDown} className={`flex h-full flex-col gap-3 bg-mist p-3 ${CORNER}`}>
       <div ref={body} className="relative flex flex-1 flex-col">
         {draft && (
           <OrderFlow
@@ -176,7 +215,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
             <div className="px-4 pb-4">
               <Segments
                 label={`Limit, ${buy ? "above" : "below"} the last price`}
-                options={ROOM.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
+                options={rooms.map((r) => ({ ...r, text: `${buy ? "+" : "−"}${r.text}` }))}
                 value={typed ? null : room}
                 onChange={(v) => {
                   setRoom(v);
@@ -209,7 +248,7 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
       <button
         ref={button}
         type="submit"
-        disabled={!draft && !valid}
+        disabled={(!draft && !valid) || (real && t.stage === "checking")}
         className="group w-full cursor-pointer rounded-full bg-ink py-4 text-lg font-medium text-white [transition:scale_.3s,opacity_.3s] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
       >
         {/* Re-keyed on each label, so a new one rises in. */}
@@ -222,7 +261,23 @@ export function SwapCard({ ready, last, onSealed, pair = "SOL/USDC", base = "SOL
         </PillLabel>
       </button>
       <style>{"@keyframes seal-in{from{transform:translateY(110%)}}"}</style>
-      {!mock && <p className="text-center text-[13px] text-muted">Simulated orders. No wallet, no tokens move.</p>}
+      {real ? (
+        <p className="text-center text-[13px] text-muted">
+          {who ? (
+            <>
+              Devnet, test tokens · {who} ·{" "}
+              <button type="button" onClick={() => void leaveWallet()} className="cursor-pointer underline underline-offset-2 hover:text-text">
+                Disconnect
+              </button>
+            </>
+          ) : (
+            "Devnet: real transactions with free test tokens."
+          )}
+        </p>
+      ) : (
+        !mock && <p className="text-center text-[13px] text-muted">Simulated on mainnet. Real trades run on devnet.</p>
+      )}
+      {real && t.error && !t.dialog && <p className="text-center text-[13px] text-muted">{t.error}</p>}
     </form>
   );
 }

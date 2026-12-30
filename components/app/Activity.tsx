@@ -9,8 +9,8 @@ import type { MyOrder } from "@/lib/market/engine";
 import { formatAmount, formatUnits } from "@/lib/market/units";
 import { Segments } from "./Segments";
 
-const STAGE = { sealed: 1, revealed: 2, filled: 3, unfilled: 3 };
-const SAYS = { sealed: "Sealed", revealed: "Opening", filled: "Filled", unfilled: "Not filled" };
+const STAGE = { sealed: 1, revealed: 2, filled: 3, unfilled: 3, failed: 0 };
+const SAYS = { sealed: "Sealed", revealed: "Opening", filled: "Filled", unfilled: "Not filled", failed: "Didn’t go through" };
 const row = { layout: "position" as const, initial: { opacity: 0, y: -16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE } };
 
 function Order({ o, base }: { o: MyOrder; base: string }) {
@@ -28,7 +28,7 @@ function Order({ o, base }: { o: MyOrder; base: string }) {
         {[1, 2, 3].map((i) => (
           <span key={i} className="h-1 overflow-hidden rounded-full bg-mist">
             <span
-              className={`block h-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none ${o.status === "unfilled" ? "bg-muted/50" : "bg-you"}`}
+              className={`block h-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none ${o.status === "unfilled" || o.status === "failed" ? "bg-muted/50" : "bg-you"}`}
               style={{ transform: `scaleX(${STAGE[o.status] >= i ? 1 : 0})` }}
             />
           </span>

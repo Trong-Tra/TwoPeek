@@ -19,6 +19,7 @@ import { Segments } from "./Segments";
 import { SwapCard } from "./SwapCard";
 import { fly, type Point } from "./fly";
 import { PairPicker } from "./PairPicker";
+import { TradeDialog } from "./TradeDialog";
 import { marketPriceError, marketsAsOf, useMarket, useMarkets, watchPair } from "./useMarket";
 
 /** Hours each candle covers. */
@@ -137,6 +138,7 @@ export function TradeApp() {
           <Activity orders={m.mine} ticks={m.ticks} base={def.base} />
         </Enter>
       </div>
+      <TradeDialog />
     </main>
   );
 }

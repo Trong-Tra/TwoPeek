@@ -94,7 +94,8 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
   const tiles = buy ? [quote, amount] : [amount, quote];
 
   const joined = step === "sealing" || step === "sealed" || (step === "leaving" && order !== null);
-  const end = read && (order?.status === "filled" || order?.status === "unfilled") ? order.status : null;
+  const end = read && (order?.status === "filled" || order?.status === "unfilled" || order?.status === "failed") ? (order.status === "failed" ? "unfilled" : order.status) : null;
+  const failed = order?.status === "failed";
 
   /** The white boxes and the amounts, between their place in the form and their place here. */
   function glide(way: "in" | "out", withAmounts: boolean) {
@@ -202,7 +203,7 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
   // The slot empties as the batch nears its end.
   const [sealedAt, setSealedAt] = useState<{ batch: bigint; slot: bigint } | null>(null);
   if (order && slot !== null && sealedAt?.batch !== order.batch) setSealedAt({ batch: order.batch, slot });
-  const until = order && batchById(S, order.batch).revealEnd;
+  const until = order && (order.until ?? batchById(S, order.batch).revealEnd);
   const left = !until || !sealedAt || slot === null ? 1 : Math.max(0, Math.min(1, Number(until - slot) / Math.max(1, Number(until - sealedAt.slot))));
   const open = step === "sealing" ? 1 : end === "filled" ? 0 : end === "unfilled" ? 1 : Math.max(0.14, left);
 
@@ -215,17 +216,19 @@ export function OrderFlow({ draft, base, step, order, slot, parts, onDropped, on
   const rows: [string, string][] =
     order && end === "filled" && order.price !== null
       ? [
-          ["Batch price", formatUnits(order.price, 2)],
+          [order.real ? (buy ? "Price paid" : "Price got") : "Batch price", formatUnits(order.price, 2)],
           [buy ? "You paid" : "You sold", buy ? `${formatUnits(order.fill * order.price, 4, 2)} USDC` : `${formatAmount(order.fill)} ${base}`],
           ["Bond", "0.01 SOL, returned"],
         ]
       : end === "unfilled"
-        ? [review[0], ["Swapped", "Nothing"], ["Bond", "0.01 SOL, returned"]]
+        ? [review[0], ["Swapped", "Nothing"], ["Bond", failed ? "Not taken" : "0.01 SOL, returned"]]
         : review;
 
   const got = order && end === "filled" && order.price !== null ? (buy ? `+${formatAmount(order.fill)}` : `+${formatUnits(order.fill * order.price, 4, 2)}`) : "";
   const says =
-    end === "unfilled"
+    failed && read
+      ? ["Didn’t go through", order?.note ?? "Nothing moved from your wallet."]
+      : end === "unfilled"
       ? ["Not filled", "No match within your limit"]
       : order?.rolls
         ? ["Still sealed", "It joins the next batch: only one leader was left"]

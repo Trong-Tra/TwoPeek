@@ -9,7 +9,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_SCHEDULE as S } from "@/lib/batch";
 import { mockHistory, mockPrice } from "@/lib/feed/mock";
 import { fetchAccount, lastActivity } from "@/lib/feed/rpc";
-import { emptyMarket, onPrice, onSlot, seal, type Market, type NewOrder } from "@/lib/market/engine";
+import { emptyMarket, onPrice, onSlot, putOrder, seal, type Market, type MyOrder, type NewOrder } from "@/lib/market/engine";
 import { FALLBACK, marketsFrom, type MarketDef, type PoolsFile } from "@/lib/market/markets";
 import { CHART_PLACES, fromCents, HOUR, PER_CENT, type Candle } from "@/lib/market/candles";
 import { flatSince, historyUrl, parseHistory, withHistory, type Gecko } from "@/lib/market/history";
@@ -237,4 +237,9 @@ export async function sealOrder(o: Omit<NewOrder, "hash">, pair: string = DEFAUL
   const id = `o${++n}`;
   set(pair, seal(get(pair), S, { ...o, hash }, id));
   return id;
+}
+
+/** A real order, as the chain moves it on (see useTrade). */
+export function putRealOrder(pair: string, o: MyOrder) {
+  set(pair, putOrder(get(pair), o));
 }
