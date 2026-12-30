@@ -23,7 +23,7 @@ Each batch's commit window spans two leader turns, so no single block leader see
 ## Operating Context
 
 - Demo runs in a desktop browser at 1440×900 and must also hold at 390×844.
-- `/app` shows real slots and real Orca pool prices on devnet or mainnet; other orders are simulated. `?feed=mock` keeps a demo running with no network, so it never depends on devnet being up.
+- `/app` shows real slots and real Orca pool prices on devnet or mainnet. On devnet you trade for real with free test tokens; other people's orders are simulated, and so are orders on mainnet. `?feed=mock` keeps a demo running with no network, so it never depends on devnet being up.
 - Solana slots are ~200 ms since SIMD-0525 (Oct 2026); a leader turn is `LEADER_SPAN` slots (4 today, SIMD-0497 may make it 2). With the default batch, orders close after ~0.8 s and it settles after ~1.2 s; shown honestly.
 
 ## Capabilities and Constraints

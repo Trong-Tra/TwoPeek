@@ -73,8 +73,8 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 
 ## M3 · Wallet (Jan 6–7)
 
-- [ ] `feat(wallet): wallet-standard connect` — Phantom/Solflare via wallet-adapter; button shows `7xKq…9fP2`.
-- [ ] `feat(wallet): deposit/withdraw ui` — pre-funded balance panel (so commits move no tokens).
+- [x] `feat(wallet): wallet-standard connect` — any Wallet Standard wallet, no adapter; the form shows `7xKq…9fP2`.
+- [x] `feat(wallet): approve once` — replaces deposits: one signature approves the test tokens and sets the browser's trading key; a faucet pop-up gives test tokens to a wallet without them.
 
 ## M4 · Research data in the app (Jan 8)
 
@@ -92,14 +92,14 @@ Read-only. Mainnet slots and leaders (public data); nothing is signed.
 - [x] `feat(program): carry and expiry` — sealed orders in a rolled batch move to the next one; a batch nobody settles within 150 slots gives everything back.
 - [x] `test: shared clearing-price vectors` — `tests/vectors/clearing.json`; Vitest and the Anchor tests both check it, so the receipt can never disagree with the chain.
 - [ ] `feat(relayer): auto-reveal` — small TS script that reveals for users who opted in.
-- [ ] `feat(web): send real txs` — seal/reveal/claim from the UI on devnet.
+- [x] `feat(web): send real txs` — seal/reveal/settle/route/claim from the UI on devnet, signed ahead and sent the slot each window opens (`scripts/trade-e2e.mjs` checks it with a test wallet).
 - [x] `test(program): bankrun tests` — happy path, no-reveal bond loss, single-leader rollover. (LiteSVM, in `program/programs/twopeek/tests/`; Orca's real program on a snapshot of the devnet pool; a full 32-order settle is 44k CU.)
 - [x] `test(program): end to end on real slots` — `scripts/program-e2e.mjs` on the v3 build, locally via `scripts/local-validator.sh`; devnet after the redeploy.
 - [x] `chore(program): deploy to devnet` — program id 7Vr7…xgvhA (SBPF v3); one market per pair on the test tokens (`scripts/program-markets.mjs`, `public/data/program.devnet.json`).
 
 ## M6 · Ship (Jan 14–16)
 
-- [ ] `chore: deploy` — static hosting of `out/`, devnet program id in config.
+- [ ] `chore: deploy` — Vercel, with `HELIUS_API_KEY` and `FAUCET_SECRET` set; devnet program id in config.
 - [ ] `docs: readme + demo script` — how it works in 5 lines, limits stated honestly.
 - [ ] Demo video (2–3 min) and pitch deck numbers checked against the researcher's final run.
 

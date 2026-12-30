@@ -85,4 +85,4 @@ Keep it smooth: animate `transform`, `opacity` and `clip-path`; no backdrop blur
 
 ## Voice
 
-Short, plain sentences to "you". No notes about mock or simulated data on the page (the owner asked for this), but never call mock data real or live, and keep saying that trading isn’t open yet. Never "bulletproof", "zero MEV", "fully private" or "unbreakable".
+Short, plain sentences to "you". No notes about mock or simulated data on the page (the owner asked for this), but never call mock data real or live, and say plainly that trading runs on devnet with test tokens. Never "bulletproof", "zero MEV", "fully private" or "unbreakable".
