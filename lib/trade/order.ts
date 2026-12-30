@@ -31,7 +31,7 @@ import {
   type BatchAccount,
   type Schedule,
 } from "./program";
-import { accountData, blockhash, fire, land, prepare, send, slotNow, TxFailed, untilSlot, type Chain, type Signed } from "./send";
+import { accountData, blockhash, fire, land, prepare, slotNow, TxFailed, untilSlot, type Chain, type Signed } from "./send";
 
 /** A market as public/data/program.<cluster>.json names it, with the pool's side. */
 export type TradeMarket = {
@@ -56,7 +56,12 @@ export type Progress =
   | { step: "settled"; batch: bigint }
   /** Lots filled in the batch and through Orca, and the quote atoms that changed hands for them. */
   | { step: "done"; batch: bigint; lots: bigint; quote: bigint; batchLots: bigint; batchPrice: bigint }
-  | { step: "failed"; why: string };
+  | { step: "failed"; why: string }
+  /** A transaction of yours that landed: for the receipt. */
+  | { step: "leg"; leg: Leg };
+
+/** One transaction on the order's way: what it did, its signature and the slot it landed in. */
+export type Leg = { what: "seal" | "open" | "carry" | "settle" | "route" | "claim"; sig: string; slot: bigint };
 
 const E = { NotCommitting: 6005, NotRevealing: 6006, BatchClosed: 6007, BatchRolls: 6009, AlreadyOpen: 6010, NotDone: 6014, NothingToRoute: 6021 };
 /** Tries before giving up on sealing: each is a later batch, the same sealed order. */
@@ -106,6 +111,7 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
   let sealedIn: bigint | null = null;
   let ahead: { id: bigint; tx: Signed } | null = null;
   let revealing: Promise<void> | null = null;
+  const sealSigs: Signed["sig"][] = [];
   for (let k = 0; k < SEAL_TRIES && sealedIn === null; k++) {
     const bh = await blockhash(rpc);
     // Room for signing before the send slot.
@@ -116,6 +122,7 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
       prepare(rpc, key, [priorityFee(), ix("commit", { signer: key, owner, trader, market: m.market, batch, commitment, system_program: SYSTEM }, u64(id), hash)], bh),
       prepare(rpc, key, [priorityFee(), revealIx(batch)], bh),
     ]);
+    sealSigs.push(tx.sig);
     const sentAt = await untilSlot(rpc, w.commitStart - LEAD, 100);
     log(`seal for batch ${id} sent at ${sentAt}, window ${w.commitStart}..${w.commitEnd}`);
     // Again each slot until the window opens; a copy sent later would land after it.
@@ -140,6 +147,8 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
     log(`seal for batch ${id}: ${st ? `landed in ${st.slot}${st.err ? ", refused" : ""}` : "not seen yet"}`);
   }
   if (sealedIn === null) throw new Error("Devnet didn't take the order in time. Nothing moved; try again.");
+  const sealLeg = await landedOf(rpc, sealSigs);
+  if (sealLeg) on({ step: "leg", leg: { what: "seal", ...sealLeg } });
   on({ step: "sealed", batch: sealedIn, slot: await slotNow(rpc) });
 
   // Open it the slot the batch closes. A batch with a skipped leader rolls:
@@ -149,6 +158,7 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
     const w = windowOf(id, s);
     const batch = await batchPda(m.market, id);
     let reveal: Signed;
+    const revealSigs: Signed["sig"][] = [];
     if (ahead?.id === id && roll === 0) {
       // Already on its way since the window closed.
       reveal = ahead.tx;
@@ -157,6 +167,7 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
       reveal = await prepare(rpc, key, [priorityFee(), revealIx(batch)]);
       await burst(rpc, reveal, w.commitEnd, 3n);
     }
+    revealSigs.push(reveal.sig);
     log(`reveal for batch ${id}, window ${w.commitEnd}..${w.revealEnd}`);
     let opened = false;
     for (let attempt = 0; attempt < 3 && !opened; attempt++) {
@@ -174,12 +185,16 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
         const at = await slotNow(rpc);
         if (code(e) === E.NotRevealing && at < w.revealEnd) {
           reveal = await prepare(rpc, key, [priorityFee(), revealIx(batch)]);
+          revealSigs.push(reveal.sig);
           continue;
         }
+        if (code(e) === E.NotRevealing) throw new Error("The batch closed before your order could open. Your tokens never left your wallet; its 0.01 SOL bond goes to the batch.");
         throw e;
       }
     }
     if (opened) {
+      const openLeg = await landedOf(rpc, revealSigs);
+      if (openLeg) on({ step: "leg", leg: { what: "open", ...openLeg } });
       on({ step: "opened", batch: id });
       break;
     }
@@ -189,7 +204,8 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
     await settle(rpc, key, m, id);
     on({ step: "rolled", batch: id });
     const to = batchOpeningFrom((await slotNow(rpc)) + 2n, s);
-    await send(rpc, key, [priorityFee(), ix("carry", { signer: key, owner, trader, market: m.market, from: batch, to: await batchPda(m.market, to), commitment, system_program: SYSTEM }, u64(to))]);
+    const carried = await sendLeg(rpc, key, [priorityFee(), ix("carry", { signer: key, owner, trader, market: m.market, from: batch, to: await batchPda(m.market, to), commitment, system_program: SYSTEM }, u64(to))]);
+    on({ step: "leg", leg: { what: "carry", ...carried } });
     id = to;
     on({ step: "sealed", batch: id, slot: await slotNow(rpc) });
   }
@@ -198,12 +214,14 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
   const w = windowOf(id, s);
   const batch = await batchPda(m.market, id);
   await untilSlot(rpc, w.revealEnd);
-  let b = await settle(rpc, key, m, id);
+  let b = await settle(rpc, key, m, id, on);
   on({ step: "settled", batch: id });
   if (b.state === BATCH_SETTLED && b.routeBy !== 0n) {
-    await route(rpc, key, m, b, batch, baseEscrow, quoteEscrow).catch((e) => {
+    const routed = await route(rpc, key, m, b, batch, baseEscrow, quoteEscrow).catch((e) => {
       if (code(e) !== E.NothingToRoute) throw e;
+      return null;
     });
+    if (routed) on({ step: "leg", leg: { what: "route", ...routed } });
   }
   // The fill is settled now: show it, then claim it into the wallet.
   const c = decodeCommitment((await accountData(rpc, commitment))!);
@@ -221,7 +239,8 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
   const claim = ix("claim", { market: m.market, batch, commitment, owner, payer: key.address, owner_base: ownerBase, owner_quote: ownerQuote, base_escrow: baseEscrow, quote_escrow: quoteEscrow, token_program: TOKEN });
   for (let i = 0; i < 3; i++) {
     try {
-      await send(rpc, key, [claim]);
+      const claimed = await sendLeg(rpc, key, [claim]);
+      on({ step: "leg", leg: { what: "claim", ...claimed } });
       return;
     } catch {
       // Already claimed, or the chain was slow: look again.
@@ -230,6 +249,19 @@ async function run(rpc: Chain, key: KeyPairSigner, owner: Address, m: TradeMarke
     }
   }
   log("claim didn't go through; it can be claimed later by anyone");
+}
+
+/** Signs and sends, waits for it, and returns where it landed. */
+async function sendLeg(rpc: Chain, key: KeyPairSigner, ixs: Parameters<typeof prepare>[2]): Promise<{ sig: string; slot: bigint }> {
+  const t = await prepare(rpc, key, ixs);
+  return { sig: t.sig, slot: await land(rpc, t) };
+}
+
+/** Of these signatures, the one that landed without error, and its slot. */
+async function landedOf(rpc: Chain, sigs: Signed["sig"][]): Promise<{ sig: string; slot: bigint } | null> {
+  const v = (await rpc.getSignatureStatuses(sigs).send().catch(() => null))?.value ?? [];
+  const i = v.findIndex((x) => x && !x.err);
+  return i < 0 ? null : { sig: sigs[i], slot: v[i]!.slot };
 }
 
 /** Sends `tx` once a slot for `slots` slots from `from`: the same bytes, so it lands once. */
@@ -248,30 +280,32 @@ async function readBatch(rpc: Chain, batch: Address): Promise<BatchAccount> {
 }
 
 /** Settles batch `id` unless someone already has; returns it as it stands. */
-async function settle(rpc: Chain, key: KeyPairSigner, m: TradeMarket, id: bigint): Promise<BatchAccount> {
+async function settle(rpc: Chain, key: KeyPairSigner, m: TradeMarket, id: bigint, on?: (p: Progress) => void): Promise<BatchAccount> {
   const batch = await batchPda(m.market, id);
   let b = await readBatch(rpc, batch);
   if (b.state === BATCH_OPEN) {
-    await send(rpc, key, [ix("settle", { settler: key, market: m.market, batch, slot_hashes: SLOT_HASHES })]).catch((e) => {
+    const done = await sendLeg(rpc, key, [ix("settle", { settler: key, market: m.market, batch, slot_hashes: SLOT_HASHES })]).catch((e) => {
       if (code(e) !== E.BatchClosed) throw e;
+      return null;
     });
+    if (done) on?.({ step: "leg", leg: { what: "settle", ...done } });
     b = await readBatch(rpc, batch);
   }
   if (b.state !== BATCH_SETTLED && b.state !== BATCH_ROLLED) throw new Error("The batch didn't settle.");
   return b;
 }
 
-/** Swaps the part of the batch nobody matched through the market's Orca pool, at one price within every limit. */
+/** Swaps the part of the batch nobody matched through the market's Orca pool; the program leaves out orders Orca can't serve. */
 async function route(rpc: Chain, key: KeyPairSigner, m: TradeMarket, b: BatchAccount, batch: Address, baseEscrow: Address, quoteEscrow: Address) {
   const [{ swapInstructions }, { WhirlpoolDeployment }] = await Promise.all([import("@orca-so/whirlpools"), import("@orca-so/whirlpools-client")]);
   const left = b.orders.filter((x) => x.side === b.longSide).reduce((t, x) => t + (x.size - x.fill), 0n);
-  if (left === 0n) return;
+  if (left === 0n) return null;
   const params = b.longSide === 0 ? { outputAmount: left * m.baseLot, mint: m.base } : { inputAmount: left * m.baseLot, mint: m.base };
   // Orca's SDK picks the tick arrays and oracle for this direction; the program checks them.
   const { instructions } = await swapInstructions(rpc, params, m.pool, { signer: createNoopSigner(m.market), whirlpoolDeployment: WhirlpoolDeployment.devnet } as never);
   const sw = instructions.find((i) => i.programAddress === WHIRLPOOL)!.accounts!;
   const at = (i: number) => sw[i].address;
-  await send(rpc, key, [
+  return sendLeg(rpc, key, [
     computeLimit(400_000),
     priorityFee(),
     ix("route_leftover", {
