@@ -122,7 +122,7 @@ export function FeedPill() {
         </dl>
         {!mock && (
           <p className="border-t border-line px-3 pb-2 pt-3 text-[13px] leading-normal text-muted">
-            Prices come from each pair’s Orca pool on {c}.{c === "mainnet" && " Chart history from GeckoTerminal."} Orders are simulated.
+            Prices come from each pair’s Orca pool on {c}.{c === "mainnet" && " Chart history from GeckoTerminal."} {c === "devnet" ? "Your orders go on chain; other people’s are simulated." : "Orders are simulated."}
           </p>
         )}
       </div>

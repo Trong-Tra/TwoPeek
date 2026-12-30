@@ -34,7 +34,7 @@ export function Closing() {
         </div>
         <motion.div style={{ opacity: words }} className={`absolute inset-x-0 bottom-0 flex flex-col gap-8 pb-20 sm:flex-row sm:pb-8 sm:items-end sm:justify-between lg:pb-12 ${GUTTER}`}>
           <Rise>
-            <p className={`max-w-[30ch] ${LEAD}`}>The app is there to try. Trading isn’t open yet; it comes to devnet first.</p>
+            <p className={`max-w-[30ch] ${LEAD}`}>Trade on devnet now, with free test tokens. Mainnet comes later.</p>
             <div ref={button} className="mt-6">
               <Pill href="/app">Open the app</Pill>
             </div>

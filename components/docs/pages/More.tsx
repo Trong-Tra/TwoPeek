@@ -24,15 +24,15 @@ export function Status() {
         head={["Part", "State"]}
         rows={[
           ["Batch rules and clearing price", "Built and tested"],
-          ["Site and swap screen", "Built, to try out"],
-          ["On-chain program", "On devnet, with a market per pair; the Orca step is tested, not on devnet yet"],
+          ["Site and swap screen", "Built; trades on devnet"],
+          ["On-chain program", "On devnet, with a market per pair, the Orca step included"],
           ["Feed server", "Built and tested; not hosted yet"],
-          ["Sending orders from the app", "Next"],
-          ["Wallets", "Next, on devnet first"],
+          ["Sending orders from the app", "On devnet, with free test tokens"],
+          ["Wallets", "Any Wallet Standard wallet, on devnet"],
         ]}
       />
       <p className="mt-8 max-w-[62ch] text-[17px] leading-[1.55] text-pretty text-muted">
-        You can seal orders on the swap screen and watch them go through batches. No wallet is connected and no tokens move.
+        On devnet you can connect a wallet, take free test tokens, approve once and seal real orders: they fill in a batch or through our Orca test pools. Other people’s orders in the batch panel are still simulated. Mainnet shows real prices with simulated orders.
       </p>
       <div className="mt-6">
         <Pill href="/app">Open the app</Pill>

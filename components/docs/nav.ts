@@ -143,7 +143,7 @@ export const GROUPS: DocGroup[] = [
       {
         slug: "status",
         title: "What works today",
-        lead: "What is built, what is on devnet, and what comes next. Trading isn’t open yet.",
+        lead: "What is built, what is on devnet, and what comes next.",
         sections: [],
       },
       { slug: "updates", title: "Updates", lead: "What changed, newest first.", sections: [] },

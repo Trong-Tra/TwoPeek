@@ -1,6 +1,14 @@
 /** What changed, newest first. Shown on the docs page; add to the top. */
 export const UPDATES: { date: string; items: string[] }[] = [
   {
+    date: "Dec 31, 2026",
+    items: [
+      "Trading is open on devnet. Connect a wallet, take free test tokens in the same pop-up, approve once, and seal real orders: they fill in their batch, or through our Orca test pools when nobody matches them.",
+      "Approve once: your tokens stay in your wallet until an order opens, and a key kept in your browser seals and opens your orders without asking again. There are no deposits.",
+      "Devnet batches now take orders for 4 slots, 2 from each leader, and open them over the next 6.",
+    ],
+  },
+  {
     date: "Dec 28, 2026",
     items: [
       "These docs are now separate pages, grouped down the left, with next and previous at the foot of each.",

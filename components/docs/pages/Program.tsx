@@ -30,19 +30,19 @@ export function Program() {
             label="The program's instructions"
             head={["Instruction", "Who", "What it does"]}
             rows={[
-              ["open_vault, deposit, withdraw", "You", "Your own vault for a market. Only you can withdraw from it."],
-              ["commit", "You", "Seals an order’s hash into a batch and puts up the bond. Moves no tokens."],
-              ["reveal", "You", "Opens the order. Checks the hash and the fork rule, and locks what it can spend."],
+              ["set_key", "You", "Names your trading key, which may seal and open your orders. Your wallet signs."],
+              ["commit", "You or your key", "Seals an order’s hash into a batch and puts up the bond. Moves no tokens."],
+              ["reveal", "You or your key", "Opens the order. Checks the hash and the fork rule, then takes what it can spend from your wallet, on your approval."],
               ["settle", "Anyone", "One price for the batch, or rolls it over. Splits forfeited bonds."],
               ["route_leftover", "Anyone", "Sends the unfilled part to the pair’s Orca pool, within every limit."],
-              ["claim", "Anyone", "Pays each order back to its owner’s vault."],
-              ["carry", "You", "Moves a sealed order from a rolled batch to a later one."],
+              ["claim", "Anyone", "Pays each order’s fill and refund to its owner’s wallet."],
+              ["carry", "You or your key", "Moves a sealed order from a rolled batch to a later one."],
             ]}
           />
         }
       >
         <p>An order passes through the program in this order: commit while the batch is open, reveal once it closes, then settle, the Orca step if any, and claim.</p>
-        <p>Your tokens sit in your own vault the whole time. A commit moves none of them, so nobody can tell from balances what you sealed.</p>
+        <p>Your tokens stay in your own wallet until your order opens. You approve once, naming your trader record; when an order opens, the program takes exactly its amount and nothing more. A commit moves none of them, so nobody can tell from balances what you sealed.</p>
       </Section>
 
       <Section
@@ -54,7 +54,7 @@ export function Program() {
             head={["Account", "Found from", "Holds"]}
             rows={[
               ["Market", "base, quote, Orca pool", "The pair’s schedule, bond and pool"],
-              ["Vault", "market, owner", "Your balances in that market"],
+              ["Trader", "owner", "Your trading key; the address your approvals name"],
               ["Batch", "market, batch id", "Opened orders, the price and the fills"],
               ["Commitment", "market, owner, hash", "One sealed order and its bond"],
             ]}
