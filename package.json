@@ -12,16 +12,23 @@
     "vectors": "jiti scripts/vectors.mts"
   },
   "dependencies": {
+    "@orca-so/whirlpools": "^8.0.1",
     "@react-three/fiber": "^9.8.2",
+    "@solana-program/system": "^0.10.0",
+    "@solana-program/token": "^0.9.0",
+    "@solana/kit": "^5.5.1",
+    "@solana/wallet-standard-features": "^1.5.0",
+    "@wallet-standard/app": "^1.1.1",
+    "@wallet-standard/base": "^1.1.1",
+    "@wallet-standard/features": "^1.1.1",
     "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@orca-so/whirlpools": "^8.0.1",
-    "@solana/kit": "^5.5.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
