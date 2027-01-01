@@ -1,16 +1,16 @@
-# TwoPeek feed server: Blood v0.0.22, built from source here, run on a slim
+# TwoPeek feed server: Blood v0.0.30, built from source here, run on a slim
 # image. Render builds linux/amd64; the arm64 archive is for local builds.
 # Context is the repo root (the tests read tests/vectors):
 #   docker build -f server/Dockerfile -t twopeek-feed .
 FROM debian:trixie-slim AS build
 ARG TARGETARCH
-ARG BLOOD=0.0.22
+ARG BLOOD=0.0.30
 RUN apt-get update && apt-get install -y --no-install-recommends clang lld ca-certificates curl git \
  && rm -rf /var/lib/apt/lists/*
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) host=linux-x86_64; sum=f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b ;; \
-      arm64) host=linux-arm64; sum=2a40114ff137097ea3910351f8859762712af567d5d4387ccf92ed15071da468 ;; \
+      amd64) host=linux-x86_64; sum=634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab ;; \
+      arm64) host=linux-arm64; sum=db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387 ;; \
       *) echo "no Blood for $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     curl -fsSL "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-$host.tar.gz" -o /tmp/blood.tgz; \
