@@ -1,6 +1,6 @@
 # Blood notes
 
-What we find using Blood (pinned v0.0.22) for the TwoPeek feed server. Each entry: what we ran, what we expected, what happened, outcome.
+What we find using Blood (pinned v0.0.30; v0.0.22 until Jan 1, 2027) for the TwoPeek feed server. Each entry: what we ran, what we expected, what happened, outcome.
 
 ## Measurements
 
@@ -33,6 +33,24 @@ wss to `api.mainnet-beta.solana.com` (`slotSubscribe`, Blood's TLS), `getSlotLea
 | Binary | 1.9 MB (`feedsrv`, with TLS, the HTTP client and SSE) |
 
 Every compile error while writing it was our misuse, and each diagnostic named the fix: linear `WsConn` must close on every path, `WorkerLane` has no default layer, `try` wraps one failure, enum errors aren't struct patterns, `std.time.millis` takes `i64`. **Outcome:** nothing to report upstream.
+
+### 2027-01-01 · upgrade to v0.0.30, and a 30-minute run on devnet
+
+Moved the server from v0.0.22 to v0.0.30. What it took, all named by Blood's own messages:
+
+- `Grant` needs `source: .Blood` (the manifest parser said so).
+- TLS became a capability in v0.0.27: `follow` and `ingest` now say `needs { tls.Tls }`, `main` provides `tls.Unaudited` (the same pure-Blood TLS the server used before), and `tls` is a direct `Dep` with `caps: [.Fs]` instead of a `Grant` (`blood pkg add tls --dry-run` named both steps).
+- `ResponseHead.headers.set` raises `http.InvalidHeader`; the old `let _ = try ...` tripped the new `silent_try_discard` advice, so it is `?? ()` now.
+- `toolchain: "0.0.30"` in `package.blood`; the Dockerfile pulls the v0.0.30 archives by their published SHA-256.
+
+| What | v0.0.22 | v0.0.30 |
+|---|---|---|
+| Binary (macOS arm64) | 2.0 MB | 1.9 MB |
+| Tests | 7 pass | 7 pass, also inside the Docker build |
+| Memory, local | 12.0–12.1 MB RSS | 12.0–14.4 MB RSS over 32 min |
+| Memory, Docker (linux/arm64) | 2.2 MiB | 2.1 MiB; image 107 MB |
+
+The 30-minute run: wss to `api.devnet.solana.com`, one SSE client on `/feed`, 6,993 slot events. Once, the stream timed out (`ws transport: timed out`), five reconnects timed out too, then it connected again and kept streaming. At the same time a plain `curl` to the same endpoint took 67 s to answer, and `getSlotLeaders` over HTTPS timed out, so the stall was devnet's public endpoint, not Blood: the server timed out and retried as written. **Outcome:** not a Blood issue; nothing to report.
 
 ## Findings
 

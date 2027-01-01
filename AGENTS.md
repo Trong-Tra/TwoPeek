@@ -10,13 +10,13 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 - **Styling:** Tailwind CSS; brand tokens live as CSS variables in `app/globals.css`. Fonts via `next/font`: Host Grotesk (landing page and `/app`), JetBrains Mono (hashes, addresses).
 - **Motion:** Motion (`motion/react`) for UI; React Three Fiber + drei for the 3D scenes (hero, one batch and the closing only). Every animation has a reduced-motion path (`prefers-reduced-motion`).
 - **Chain:** `@solana/kit` for RPC and transactions; wallets through the Wallet Standard (`@wallet-standard/app`), no adapter. Trading is devnet only for now: the wallet approves once, and a key kept in the browser seals and opens orders (`lib/trade`, `components/app/useTrade.ts`).
-- **Feed server: Blood** (blood-lang.org), pinned to **v0.0.22**, in `server/`. A small native binary that subscribes to Solana RPC, computes batch state and streams it to the site (SSE). Deployed from a Dockerfile to Render's free tier. Chosen on purpose: we are early adopters of Blood and report what we find upstream.
+- **Feed server: Blood** (blood-lang.org), pinned to **v0.0.30**, in `server/`. A small native binary that subscribes to Solana RPC, computes batch state and streams it to the site (SSE). Deployed from a Dockerfile to Render's free tier. Chosen on purpose: we are early adopters of Blood and report what we find upstream.
 - **On-chain program: Anchor (Rust)**, later (PLAN.md M5).
 - **Tests:** Vitest for logic, Playwright for screenshots and e2e.
 
 ## Blood rules (pre-alpha language; read before writing any `.blood`)
 
-- Load the Blood skill from `.claude/skills/blood/SKILL.md` (copied from the Blood repo at tag v0.0.22, `skills/blood/`). Follow its "Write this / Not" table: `pub`/`priv` on every item, `let x: T = ..` then reassign (no `let mut`), `"$x ${expr}"`, `.Some(x)`/`.None`, `fn f() -> T needs {..} fails {..}`, `//` comments only.
+- Load the Blood skill from `.claude/skills/blood/SKILL.md` (copied from the Blood repo at tag v0.0.30, `skills/blood/`). Follow its "Write this / Not" table: `pub`/`priv` on every item, `let x: T = ..` then reassign (no `let mut`), `"$x ${expr}"`, `.Some(x)`/`.None`, `fn f() -> T needs {..} fails {..}`, `//` comments only.
 - Look things up, don't guess: `blood guide <topic>`, `blood show --docs SYM`, `blood map --sig 'std.*'`.
 - Blood's crypto and TLS are unaudited pre-alpha (its own docs say so). The server is read-only and holds no keys; keep it that way unless the user decides otherwise.
 - **Blood is a deliberate choice, not a risk to engineer around.** No fallback to another server stack, no papering over odd behaviour.
