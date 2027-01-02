@@ -6,13 +6,14 @@ export const NETWORKS: readonly Network[] = ["devnet", "mainnet"];
 export const DEFAULT_NETWORK: Network = "devnet";
 
 /**
- * Public RPC that answers a browser. Solana's own mainnet endpoint refuses any
- * request from a web page (403), so mainnet goes through PublicNode's free
- * endpoint. Either can be swapped with NEXT_PUBLIC_RPC_DEVNET / _MAINNET.
+ * Where the browser sends its reads. Devnet: Solana's public endpoint.
+ * Mainnet: our own /api/rpc, which forwards to FluxRPC with the key kept on
+ * the server (PublicNode when none is set). Either can be swapped with
+ * NEXT_PUBLIC_RPC_DEVNET / _MAINNET.
  */
 export const PUBLIC_RPC: Record<Network, string> = {
   devnet: "https://api.devnet.solana.com",
-  mainnet: "https://solana-rpc.publicnode.com",
+  mainnet: "/api/rpc?net=mainnet",
 };
 
 export const isNetwork = (x: unknown): x is Network => x === "devnet" || x === "mainnet";

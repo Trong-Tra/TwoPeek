@@ -6,7 +6,7 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 
 ## Stack
 
-- **Web app: Next.js (App Router) + TypeScript (strict) + React.** Hosted on Vercel: static pages plus two server routes, `/api/rpc` (devnet JSON-RPC through Helius, a fixed list of methods) and `/api/faucet` (test tokens). Their keys are Vercel env vars, never `NEXT_PUBLIC`: `HELIUS_API_KEY`, `FAUCET_SECRET`.
+- **Web app: Next.js (App Router) + TypeScript (strict) + React.** Hosted on Vercel: static pages plus two server routes, `/api/rpc` (JSON-RPC with the keys kept on the server: devnet through Helius, `?net=mainnet` read-only through FluxRPC; a fixed list of methods each) and `/api/faucet` (test tokens). Their keys are Vercel env vars, never `NEXT_PUBLIC`: `HELIUS_API_KEY`, `FLUX_API_KEY`, `FAUCET_SECRET`.
 - **Styling:** Tailwind CSS; brand tokens live as CSS variables in `app/globals.css`. Fonts via `next/font`: Host Grotesk (landing page and `/app`), JetBrains Mono (hashes, addresses).
 - **Motion:** Motion (`motion/react`) for UI; React Three Fiber + drei for the 3D scenes (hero, one batch and the closing only). Every animation has a reduced-motion path (`prefers-reduced-motion`).
 - **Chain:** `@solana/kit` for RPC and transactions; wallets through the Wallet Standard (`@wallet-standard/app`), no adapter. Trading is devnet only for now: the wallet approves once, and a key kept in the browser seals and opens orders (`lib/trade`, `components/app/useTrade.ts`).
@@ -27,7 +27,7 @@ Read `PLAN.md` for what to build next, `PRODUCT.md` for who it is for, and `DESI
 - `app/` = routes and layouts only. `components/` = UI. `lib/` = pure logic and data (`batch.ts`, `clearing.ts`, `feed/`), with `*.test.ts` beside each file.
 - Logic in `lib/` is pure TypeScript with no React or browser imports, so it is testable and can be checked against the program's vectors.
 - `server/` = Blood package for the feed server, with `*_tests.blood` beside its logic files and a `Dockerfile`.
-- `/app` reads **real chain data by default**: slots from public RPC, and each pair's price from its Orca pool, on devnet or mainnet (the switch, or `?net=`; mainnet RPC is PublicNode because Solana's own endpoint refuses browsers). `?feed=mock` or `NEXT_PUBLIC_FEED=mock` runs on `lib/feed/mock.ts` for a demo with no network. Keep both sources behind the same interface.
+- `/app` reads **real chain data by default**: slots from public RPC, and each pair's price from its Orca pool, on devnet or mainnet (the switch, or `?net=`; mainnet reads go through `/api/rpc` to FluxRPC, PublicNode if `FLUX_API_KEY` is unset, since Solana's own endpoint refuses browsers). `?feed=mock` or `NEXT_PUBLIC_FEED=mock` runs on `lib/feed/mock.ts` for a demo with no network. Keep both sources behind the same interface.
 - Chain-derived state flows: feed source → `lib/feed` store → React via `useSyncExternalStore`. Components never call RPC directly. Sources, best first: **live** (Blood server), **replay** (the last minutes of real slots fetched from public RPC and played back at slot speed), **offline** (a bundled snapshot of real data). The UI labels real sources; mock data gets no label, and is never called real or live.
 - Slots, leaders, skips and pool prices are real data. On devnet your own orders are real transactions on test tokens; other traders' orders in the batch panel stay simulated. Mainnet orders are simulated, and the page says so.
 - `LEADER_SPAN` (4 today; SIMD-0497 may make it 2) and batch length are values, never hardcoded in logic.
