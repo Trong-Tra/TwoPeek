@@ -1,0 +1,16 @@
+{
+  "name": "TwoPeek Test USDC",
+  "symbol": "tUSDC",
+  "description": "A test token for TwoPeek on Solana devnet. Free from the faucet at https://twopeek.vercel.app/app; worth nothing.",
+  "image": "https://twopeek.vercel.app/tokens/tusdc.png",
+  "external_url": "https://twopeek.vercel.app/app",
+  "properties": {
+    "files": [
+      {
+        "uri": "https://twopeek.vercel.app/tokens/tusdc.png",
+        "type": "image/png"
+      }
+    ],
+    "category": "image"
+  }
+}
